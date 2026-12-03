@@ -3,7 +3,7 @@
   "claims": [],
   "domain_runtime_dependencies": [],
   "evidence_maturity": "architecture_only",
-  "lifecycle": "local_scaffold",
+  "lifecycle": "public_repository",
   "owner_group": "SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION",
   "planned_owned_schema_ids": [
     "probantia_registry.record_node.v1",
@@ -14,6 +14,7 @@
     "probantia_registry.roster.v1",
     "probantia_registry.public_projection.v1"
   ],
+  "public_remote": "https://github.com/anulum/probantia-registry",
   "qualified_owned_schema_ids": [],
   "repository_name": "PROBANTIA-REGISTRY",
   "tooling_python": {
