@@ -42,10 +42,10 @@ jobs:
     - name: Prepare local cache directories
       run: mkdir -p .tool-cache/tmp .tool-cache/uv-cache .tool-cache/pre-commit .tool-cache/reports
     - name: Select the verified uv release
-      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
       with:
-        version: 0.13.4
-        checksum: 2b428396f12572d4429cf210ca234dd599a33b3af0958a4d5ed569d63e3f344f
+        version: 0.13.12
+        checksum: 0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee
         python-version: 3.13.16
         python-arch: x86_64
         enable-cache: true
@@ -63,11 +63,11 @@ jobs:
     - name: Verify the original CodeQL bundle
       run: |-
         mkdir -p .tool-cache/codeql
-        curl --fail --location --proto '=https' --tlsv1.2 --max-time 300 --output .tool-cache/codeql/bundle.tar.gz https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.2/codeql-bundle-linux64.tar.gz
+        curl --fail --location --proto '=https' --tlsv1.2 --max-time 300 --output .tool-cache/codeql/bundle.tar.gz https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.6/codeql-bundle-linux64.tar.gz
         sha256sum --check --strict <<'CHECKSUM'
-        f002864be6dd8d5d7bdb123aaf7291ec8e291012bd9f70b6d2362f730db52aeb  .tool-cache/codeql/bundle.tar.gz
+        89824352b54c92eaff54dfcd27cfada6cb579a4c09d6668eba01a32d5a63745d  .tool-cache/codeql/bundle.tar.gz
         CHECKSUM
-        test "$(wc -c < .tool-cache/codeql/bundle.tar.gz)" -eq 692996129
+        test "$(wc -c < .tool-cache/codeql/bundle.tar.gz)" -eq 696152722
     - name: Initialise the actual Python analysis
       uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934
       with:

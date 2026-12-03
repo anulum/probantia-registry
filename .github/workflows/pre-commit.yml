@@ -42,10 +42,10 @@ jobs:
     - name: Prepare local cache directories
       run: mkdir -p .tool-cache/tmp .tool-cache/uv-cache .tool-cache/pre-commit .tool-cache/reports
     - name: Select the verified uv release
-      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
       with:
-        version: 0.13.4
-        checksum: 2b428396f12572d4429cf210ca234dd599a33b3af0958a4d5ed569d63e3f344f
+        version: 0.13.12
+        checksum: 0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee
         python-version: 3.13.16
         python-arch: x86_64
         enable-cache: true

@@ -264,13 +264,13 @@ def test_actual_installed_metadata_changes_refuse(
 ) -> None:
     """Change only disposable copied metadata in a real separately installed environment."""
     site = isolated_environment / "lib/python3.13/site-packages"
-    name = "packaging-26.3.dist-info/METADATA"
+    name = "packaging-26.4.dist-info/METADATA"
     path = site / name
     original = path.read_bytes()
     path.unlink()
     try:
         if mutation == "changed":
-            path.write_bytes(original.replace(b"Version: 26.3", b"Version: 26.4"))
+            path.write_bytes(original.replace(b"Version: 26.4", b"Version: 26.5"))
         elif mutation == "directory":
             path.mkdir()
         elif mutation == "linked":

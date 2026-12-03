@@ -7,4 +7,4 @@
 # PROBANTIA-REGISTRY — bounded repository workflows
 
 # Instrument only the real unsupported Python test fixture.
-coverage==7.17.3
+coverage==7.18.0
