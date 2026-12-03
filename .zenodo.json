@@ -1,0 +1,19 @@
+{
+  "creators": [
+    {
+      "affiliation": "ANULUM",
+      "name": "Šotek, Miroslav",
+      "orcid": "0009-0009-3560-0851"
+    }
+  ],
+  "description": "Architecture-only repository validation tooling and design for an append-only, content-addressed scientific record graph with signed dispositions, intake provenance, rosters and a generated public projection. No store or record schema is released.",
+  "keywords": [
+    "scientific records",
+    "preregistration",
+    "append-only ledger",
+    "evidence provenance"
+  ],
+  "license": "AGPL-3.0-or-later",
+  "title": "Probantia Registry",
+  "upload_type": "software"
+}

@@ -1,0 +1,31 @@
+{
+  "capabilities": [],
+  "claims": [],
+  "domain_runtime_dependencies": [],
+  "evidence_maturity": "architecture_only",
+  "lifecycle": "local_scaffold",
+  "owner_group": "SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION",
+  "planned_owned_schema_ids": [
+    "probantia_registry.record_node.v1",
+    "probantia_registry.freeze_chain.v1",
+    "probantia_registry.attempt_index.v1",
+    "probantia_registry.disposition_event.v1",
+    "probantia_registry.intake_provenance.v1",
+    "probantia_registry.roster.v1",
+    "probantia_registry.public_projection.v1"
+  ],
+  "qualified_owned_schema_ids": [],
+  "repository_name": "PROBANTIA-REGISTRY",
+  "tooling_python": {
+    "actual_version": "3.13.16",
+    "design_baseline": "3.13",
+    "development_lock_sha256": "067991d12827971059717ac0457af118510c572998d42162ac35825c48b280b6",
+    "supported_range": ">=3.13.16,<3.14"
+  },
+  "validation_profile": {
+    "id": "gotm.enterprise-repository-tier0.local-scaffold",
+    "profile_sha256": "f453a70eae008c41f8d26a1f495ec3636f64739bcedb9caac0bdf8774300905c",
+    "revision": "2026-10-04",
+    "standard_sha256": "8421674a61444474447fad2f4d2bfc54dc5a1ea12ae988785e57dbcab385938c"
+  }
+}

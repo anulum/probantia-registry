@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "capabilities": {
+      "maxItems": 0,
+      "type": "array"
+    },
+    "claims": {
+      "maxItems": 0,
+      "type": "array"
+    },
+    "domain_runtime_dependencies": {
+      "maxItems": 0,
+      "type": "array"
+    },
+    "evidence_maturity": {
+      "const": "architecture_only"
+    },
+    "lifecycle": {
+      "const": "local_scaffold"
+    },
+    "owner_group": {
+      "const": "SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION"
+    },
+    "planned_owned_schema_ids": {
+      "const": [
+        "probantia_registry.record_node.v1",
+        "probantia_registry.freeze_chain.v1",
+        "probantia_registry.attempt_index.v1",
+        "probantia_registry.disposition_event.v1",
+        "probantia_registry.intake_provenance.v1",
+        "probantia_registry.roster.v1",
+        "probantia_registry.public_projection.v1"
+      ]
+    },
+    "qualified_owned_schema_ids": {
+      "maxItems": 0,
+      "type": "array"
+    },
+    "repository_name": {
+      "const": "PROBANTIA-REGISTRY"
+    },
+    "tooling_python": {
+      "additionalProperties": false,
+      "properties": {
+        "actual_version": {
+          "const": "3.13.16"
+        },
+        "design_baseline": {
+          "const": "3.13"
+        },
+        "development_lock_sha256": {
+          "const": "067991d12827971059717ac0457af118510c572998d42162ac35825c48b280b6"
+        },
+        "supported_range": {
+          "const": ">=3.13.16,<3.14"
+        }
+      },
+      "required": [
+        "actual_version",
+        "design_baseline",
+        "development_lock_sha256",
+        "supported_range"
+      ],
+      "type": "object"
+    },
+    "validation_profile": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "const": "gotm.enterprise-repository-tier0.local-scaffold"
+        },
+        "profile_sha256": {
+          "const": "f453a70eae008c41f8d26a1f495ec3636f64739bcedb9caac0bdf8774300905c"
+        },
+        "revision": {
+          "const": "2026-10-04"
+        },
+        "standard_sha256": {
+          "const": "8421674a61444474447fad2f4d2bfc54dc5a1ea12ae988785e57dbcab385938c"
+        }
+      },
+      "required": [
+        "id",
+        "profile_sha256",
+        "revision",
+        "standard_sha256"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "capabilities",
+    "claims",
+    "domain_runtime_dependencies",
+    "evidence_maturity",
+    "lifecycle",
+    "owner_group",
+    "planned_owned_schema_ids",
+    "qualified_owned_schema_ids",
+    "repository_name",
+    "tooling_python",
+    "validation_profile"
+  ],
+  "title": "Probantia Registry local repository metadata",
+  "type": "object"
+}

@@ -1,0 +1,17 @@
+<!--
+SPDX-License-Identifier: AGPL-3.0-or-later
+Commercial license available
+© Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+© Code 2020–2026 Miroslav Šotek. All rights reserved.
+ORCID: 0009-0009-3560-0851
+Contact: www.anulum.li | protoscience@anulum.li
+PROBANTIA-REGISTRY — repository foundation
+-->
+
+# Probantia Registry
+
+Probantia Registry is being built as the append-only, content-addressed record graph of the group's science, with signed dispositions, intake provenance, rosters and a generated public projection. Its current executable surface is repository validation tooling. It has no append, project or withdraw command, no registered record format and no stored record.
+
+Records are never edited or deleted, and a restricted record's existence is omitted where its disclosure is not authorised.
+
+Read [Architecture](ARCHITECTURE.md), [validation tooling](validation-tooling.md), [data boundaries](THREAT_MODEL.md) and the [repository boundary decision](adr/0001-repository-boundary.md).
