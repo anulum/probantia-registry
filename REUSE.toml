@@ -18,3 +18,15 @@ path = ["docs/assets/*.jpg", "docs/assets/*.png"]
 precedence = "override"
 SPDX-FileCopyrightText = "1998-2026 Miroslav Šotek <protoscience@anulum.li>"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+[[annotations]]
+path = ["docs/assets/brand/**", "docs/assets/protoscience_logo.png"]
+precedence = "override"
+SPDX-FileCopyrightText = "1998-2026 Miroslav Šotek <protoscience@anulum.li>"
+SPDX-License-Identifier = "LicenseRef-Owner-Supplied-Emblem"
+
+[[annotations]]
+path = ["docs/assets/probantia_registry_header.png"]
+precedence = "override"
+SPDX-FileCopyrightText = "2020-2026 Miroslav Šotek <protoscience@anulum.li>"
+SPDX-License-Identifier = "AGPL-3.0-or-later AND LicenseRef-Owner-Supplied-Emblem"

@@ -56,10 +56,25 @@ EXCLUDED = frozenset(
 SELECTED_ORIGINALS = {
     "LICENSE": "d8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee",
     "LICENSES/AGPL-3.0-or-later.txt": "d8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee",
-    "REUSE.toml": "3083927b27b6e5c41869c9885b5213097e5d568f8a22e8b32bdf393b1b660c3d",
+    "LICENSES/LicenseRef-Owner-Supplied-Emblem.txt": "00e131fa4077ff0df1e0643a5d16ca7b3cde390632a21daaa8106b5fc7e41b9c",
+    "REUSE.toml": "742998c5447d1e887cb432e2198e8b7db249def94821f08d67bdc35ec86cd6f2",
     "docs/assets/anulum_logo.png": "fe4b3b24226e87045d4aac09284f30ee8a83bd95f9af0509272a063e284067d3",
     "docs/assets/anulum_logo_company.jpg": "d98a731a2b4b3b8880979d2e2f2c5cb722cc45d3f75b988e81c301902c7d1143",
+    "docs/assets/brand/PROTOSCIENCE.svg": "4e9ce3e8daad06abfd40adaacf6cc1eb0fb9d5de54ce870f6811716f6cba4763",
+    "docs/assets/brand/PROTOSCIENCE_transparent.png": "b92ca43e3d9efb4450404700bab83d98d32dcaf1bd29cafead7c609f9ef5df2f",
+    "docs/assets/brand/SDE_emblem_color.svg": "9b9e3ba72ced09132762ea1b88ad957e725f504da5399f5de690d0ed00df8639",
+    "docs/assets/brand/SDE_emblem_color_2048.png": "b5d71ee63dd14c4561efd706b243b98a37a90700844919cc4723a56ae4919a5c",
+    "docs/assets/brand/SDE_emblem_white.svg": "a7ba140ff7866865cde8718b9bd32a7e658d7bb4c52889c19198662d6e8a0f0e",
+    "docs/assets/brand/SDE_emblem_white_2048.png": "b7ccd9f5a72bbec517d88bea38c03bf8f095a2515b42988a3ecdfbe97a44048c",
+    "docs/assets/brand/SDE_logo_color.svg": "281f05a299b88ea7060bad22f1e8ee8b182a48606945430aca7a495976cb6233",
+    "docs/assets/brand/SDE_logo_color_2048.png": "91bb1f44bbc7d47b5ca0d949288e37c95f4c7af2f6610d7346fe6ac62d8f96a9",
+    "docs/assets/brand/SDE_logo_white.svg": "e8c3cac13655c10a6d027ee5c4a52ab4caf3eaf657e81b6a05e705c385196aa7",
+    "docs/assets/brand/SDE_logo_white_2048.png": "817b8435f8749cd8e7e6eeb01b35a49dcdc0f3d2ba613f9d44e49f7037a67aa7",
+    "docs/assets/brand/anulum_aaa.svg": "350b0de8ade43bc49fcc36a3970f9fc6bbcc0e4f263f379d660f88e31cb30115",
+    "docs/assets/brand/anulum_aaa_transparent.png": "ff8aed2b25fc66a5f8092df7d7580a9e298c82d0f65716b81c852a1eed3a4e5e",
     "docs/assets/fortis_studio_logo.jpg": "844c5d764c8ad0a030e8f7b83c7e878bb4ebec42ea6e40223f65f344769568c0",
+    "docs/assets/probantia_registry_header.png": "4f78fb7454ca9a88cee5e7ced2ee9c90e5369a9eab6c4eca4900ca0b0352430d",
+    "docs/assets/protoscience_logo.png": "2d6a47a48250952212f9502d1f74801f3911547650b0091826b9ae24b97b5550",
 }
 COMMENT_SUFFIXES = frozenset({".py", ".md", ".yml", ".yaml", ".toml", ".cff", ".in", ".txt"})
 COMMENT_NAMES = frozenset(
