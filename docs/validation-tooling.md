@@ -183,6 +183,23 @@ Run a single named check as its own scoped operation with .venv/bin/python tools
 
 ## Workflow policy API
 
+Six of the seven workflows are read-only. The policy holds each of them to read-only token authority, the selected
+tooling environment and an approved operation sequence.
+
+The Scorecard workflow is the single exception. Publishing a result to the OpenSSF Scorecard service, which the
+Scorecard badge reads, needs a GitHub identity token. The service accepts a publishing workflow only without
+top-level or job-level environment variables or defaults, and only with steps from its allow list, so the read-only
+contract cannot apply to it. The policy holds that one job to an exact shape instead:
+
+- triggers: pushes to main and a weekly schedule;
+- no top-level authority;
+- job authority `contents: read` and `id-token: write`;
+- a checkout step, then the commit-pinned Scorecard action with publication on and a rejected publication failing
+  the run.
+
+Any other field, step, input or authority refuses. The publishing action or an identity token in any other workflow
+also refuses. This check does not establish that the Scorecard service accepts a published result.
+
 ::: check_workflow_policy
 
 ::: workflow_rules

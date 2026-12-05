@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from workflow_rules import MAX_BYTES, WorkflowIssue
+from workflow_rules import MAX_BYTES, PUBLICATION_TRIGGERS, WorkflowIssue
 from workflow_yaml import load_workflow_yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +33,6 @@ ROOT = Path(__file__).resolve().parents[1]
         "security-audit.yml",
         "codeql.yml",
         "sbom.yml",
-        "scorecard.yml",
     ],
 )
 def test_actual_workflow_source_decodes_without_losing_native_scalar_types(filename: str) -> None:
@@ -44,6 +43,18 @@ def test_actual_workflow_source_decodes_without_losing_native_scalar_types(filen
     assert value["permissions"] == {"contents": "read"}
     assert value["on"] == {"push": {}, "pull_request": {}, "workflow_dispatch": {}}
     assert type(value["jobs"]["validation"]["timeout-minutes"]) is int
+
+
+def test_actual_publication_workflow_decodes_with_native_scalar_types() -> None:
+    """Preserve the publication triggers, its empty top-level authority and boolean inputs."""
+    name = ".github/workflows/scorecard.yml"
+    value = load_workflow_yaml((ROOT / name).read_bytes(), name)
+    assert isinstance(value, dict)
+    assert value["permissions"] == {}
+    assert value["on"] == PUBLICATION_TRIGGERS
+    job = value["jobs"]["publication"]
+    assert type(job["timeout-minutes"]) is int
+    assert job["steps"][1]["with"]["publish_results"] is True
 
 
 def test_github_boolean_resolution_does_not_mutate_the_other_native_loader() -> None:

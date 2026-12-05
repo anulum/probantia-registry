@@ -24,6 +24,7 @@ from workflow_rules import (
     WorkflowIssue,
     WorkflowReport,
     check_job_policy,
+    check_publication_workflow,
 )
 from workflow_yaml import load_workflow_yaml
 
@@ -42,8 +43,37 @@ def _read(root: Path, name: str) -> bytes | WorkflowIssue:
     return data
 
 
+def _read_only_workflow_issues(name: str, value: dict[object, object]) -> list[WorkflowIssue]:
+    """Hold one of the six read-only workflows to its selected top level."""
+    reasons: list[WorkflowIssue] = []
+    if set(value) - {"name", "on", "permissions", "concurrency", "defaults", "env", "jobs"}:
+        reasons.append(WorkflowIssue(name, "workflow_fields_not_selected"))
+    expected_env = {
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "UV_LINK_MODE": "hardlink",
+        "UV_CACHE_DIR": "$" + "{{ github.workspace }}/.tool-cache/uv-cache",
+        "TMPDIR": "$" + "{{ github.workspace }}/.tool-cache/tmp",
+        "PRE_COMMIT_HOME": "$" + "{{ github.workspace }}/.tool-cache/pre-commit",
+    }
+    if value.get("env") != expected_env:
+        reasons.append(WorkflowIssue(name, "tooling_environment_not_selected"))
+    if value.get("on") != {"push": {}, "pull_request": {}, "workflow_dispatch": {}}:
+        reasons.append(WorkflowIssue(name, "required_trigger_surface_filtered"))
+    if value.get("permissions") != {"contents": "read"}:
+        reasons.append(WorkflowIssue(name, "permissions_not_read_only"))
+    expected_group = "$" + "{{ github.workflow }}-" + "$" + "{{ github.ref }}"
+    if value.get("concurrency") != {"group": expected_group, "cancel-in-progress": True}:
+        reasons.append(WorkflowIssue(name, "concurrency_not_selected"))
+    if value.get("defaults") != {"run": {"shell": "bash"}}:
+        reasons.append(WorkflowIssue(name, "shell_defaults_not_selected"))
+    return reasons
+
+
 def validate_workflow_policy(root: Path) -> WorkflowReport:
-    """Inspect the seven required source-selected read-only workflow definitions.
+    """Inspect the seven required source-selected workflow definitions.
+
+    Six are read-only. The seventh, the Scorecard publication, is the single
+    job allowed an identity token, and is held to its own exact contract.
 
     Parameters
     ----------
@@ -93,29 +123,11 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
         if not isinstance(value, dict):
             reasons.append(WorkflowIssue(name, "workflow_not_object"))
             continue
-        if set(value) - {"name", "on", "permissions", "concurrency", "defaults", "env", "jobs"}:
-            reasons.append(WorkflowIssue(name, "workflow_fields_not_selected"))
-        expected_env = {"PYTHONDONTWRITEBYTECODE": "1"}
-        if filename != "scorecard.yml":
-            expected_env.update(
-                {
-                    "UV_LINK_MODE": "hardlink",
-                    "UV_CACHE_DIR": "$" + "{{ github.workspace }}/.tool-cache/uv-cache",
-                    "TMPDIR": "$" + "{{ github.workspace }}/.tool-cache/tmp",
-                    "PRE_COMMIT_HOME": "$" + "{{ github.workspace }}/.tool-cache/pre-commit",
-                }
-            )
-        if value.get("env") != expected_env:
-            reasons.append(WorkflowIssue(name, "tooling_environment_not_selected"))
-        if value.get("on") != {"push": {}, "pull_request": {}, "workflow_dispatch": {}}:
-            reasons.append(WorkflowIssue(name, "required_trigger_surface_filtered"))
-        if value.get("permissions") != {"contents": "read"}:
-            reasons.append(WorkflowIssue(name, "permissions_not_read_only"))
-        expected_group = "$" + "{{ github.workflow }}-" + "$" + "{{ github.ref }}"
-        if value.get("concurrency") != {"group": expected_group, "cancel-in-progress": True}:
-            reasons.append(WorkflowIssue(name, "concurrency_not_selected"))
-        if value.get("defaults") != {"run": {"shell": "bash"}}:
-            reasons.append(WorkflowIssue(name, "shell_defaults_not_selected"))
+        reasons.extend(
+            check_publication_workflow(name, value)
+            if ROLES[filename] == "publication"
+            else _read_only_workflow_issues(name, value)
+        )
         pending: list[object] = [value]
         while pending:
             item = pending.pop()
@@ -130,7 +142,13 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
         if not isinstance(jobs, dict):
             reasons.append(WorkflowIssue(name, "jobs_not_object"))
             continue
-        expected_jobs = {"validation", "gate"} if filename == "ci.yml" else {"validation"}
+        expected_jobs = (
+            {"validation", "gate"}
+            if filename == "ci.yml"
+            else {"publication"}
+            if ROLES[filename] == "publication"
+            else {"validation"}
+        )
         if set(jobs) != expected_jobs:
             reasons.append(WorkflowIssue(name, "job_set_not_classified"))
         for job_id, job in jobs.items():

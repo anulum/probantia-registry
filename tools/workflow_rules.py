@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-PROVENANCE_SHA256 = "ed8e32a79bfefa40f2986d6c2e1ebbf63056ab26006f9da06a1a348db8bdc357"
+PROVENANCE_SHA256 = "1b4587645c3d84e0f04af1e78e3b2859b32ae061ec668e2de375e2d85ed0a0e4"
 ROLES = {
     "ci.yml": "correctness",
     "pre-commit.yml": "hook-parity",
@@ -20,16 +20,35 @@ ROLES = {
     "security-audit.yml": "audit",
     "codeql.yml": "analysis",
     "sbom.yml": "inventory",
-    "scorecard.yml": "analysis",
+    "scorecard.yml": "publication",
 }
 CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 SETUP_UV = "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951"
 CODEQL_INIT = "github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934"
 CODEQL_ANALYZE = "github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934"
-SCORECARD = (
-    "docker://ghcr.io/ossf/scorecard-action@sha256:"
-    "7a62770a1e88f3bcaed20cbf9a57206c6531eb77653e415ca3c3c6e8d140877b"
-)
+PUBLICATION_ACTION = "ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5"
+PUBLICATION_SCOPE = "$" + "{{ github.event.repository.private == false }}"
+PUBLICATION_TRIGGERS: dict[str, object] = {
+    "push": {"branches": ["main"]},
+    "schedule": [{"cron": "47 5 * * 1"}],
+}
+PUBLICATION_STEPS: list[dict[str, object]] = [
+    {
+        "name": "Read the exact source",
+        "uses": CHECKOUT,
+        "with": {"persist-credentials": False, "fetch-depth": 0},
+    },
+    {
+        "name": "Analyse and publish the Scorecard result",
+        "uses": PUBLICATION_ACTION,
+        "with": {
+            "results_file": "scorecard-results.json",
+            "results_format": "json",
+            "publish_results": True,
+            "fail_on_publish_error": True,
+        },
+    },
+]
 UV_CHECKSUM = "0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee"
 MAX_BYTES = 262_144
 
@@ -69,13 +88,6 @@ APPROVED_OPERATIONS: dict[str, list[tuple[str, str]]] = {
     "docs.yml": [*BASE_OPERATIONS, ("run", "make docs")],
     "pre-commit.yml": [*BASE_OPERATIONS, ("run", "make native-tools"), ("run", "make hook-check")],
     "sbom.yml": [*BASE_OPERATIONS, ("run", "make native-tools"), ("run", "make sbom")],
-    "scorecard.yml": [
-        ("uses", "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"),
-        (
-            "uses",
-            "docker://ghcr.io/ossf/scorecard-action@sha256:7a62770a1e88f3bcaed20cbf9a57206c6531eb77653e415ca3c3c6e8d140877b",
-        ),
-    ],
     "security-audit.yml": [
         *BASE_OPERATIONS,
         ("run", "make native-tools"),
@@ -181,6 +193,56 @@ def _action_valid(action: str, inputs: object) -> bool:
     return False
 
 
+def check_publication_workflow(name: str, value: dict[object, object]) -> list[WorkflowIssue]:
+    """Inspect the top level of the one publication workflow.
+
+    Publishing a Scorecard result needs an identity token, and the Scorecard
+    service accepts a publishing workflow only without top-level environment
+    variables or defaults and without workflow-level write permissions. This
+    workflow is therefore held to its exact fields, triggers and empty
+    top-level authority instead of the read-only workflow contract.
+
+    Parameters
+    ----------
+    name : str
+        Trusted repository-relative workflow name.
+    value : dict
+        Received YAML workflow object.
+
+    Returns
+    -------
+    list of WorkflowIssue
+        Every observed top-level violation.
+    """
+    reasons: list[WorkflowIssue] = []
+    if set(value) != {"name", "on", "permissions", "jobs"}:
+        reasons.append(WorkflowIssue(name, "publication_workflow_fields_not_selected"))
+    if value.get("on") != PUBLICATION_TRIGGERS:
+        reasons.append(WorkflowIssue(name, "publication_triggers_not_selected"))
+    if value.get("permissions") != {}:
+        reasons.append(WorkflowIssue(name, "workflow_permissions_not_empty"))
+    return reasons
+
+
+def _publication_job_issues(name: str, job: dict[object, object]) -> list[WorkflowIssue]:
+    """Hold the publication job, the only one with an identity token, to its exact shape."""
+    reasons: list[WorkflowIssue] = []
+    if set(job) != {"name", "runs-on", "timeout-minutes", "if", "permissions", "steps"}:
+        reasons.append(WorkflowIssue(name, "publication_job_fields_not_selected"))
+    timeout = job.get("timeout-minutes")
+    if type(timeout) is not int or not 1 <= timeout <= 30:
+        reasons.append(WorkflowIssue(name, "job_timeout_unbounded"))
+    if job.get("runs-on") != "ubuntu-24.04":
+        reasons.append(WorkflowIssue(name, "runner_not_selected"))
+    if job.get("permissions") != {"contents": "read", "id-token": "write"}:
+        reasons.append(WorkflowIssue(name, "publication_permissions_not_selected"))
+    if job.get("if") != PUBLICATION_SCOPE:
+        reasons.append(WorkflowIssue(name, "publication_scope_changed"))
+    if job.get("steps") != PUBLICATION_STEPS:
+        reasons.append(WorkflowIssue(name, "publication_steps_not_selected"))
+    return reasons
+
+
 def check_job_policy(name: str, job: object, *, aggregate: bool) -> list[WorkflowIssue]:
     """Inspect one complete job against its selected role and bounded operations.
 
@@ -203,6 +265,8 @@ def check_job_policy(name: str, job: object, *, aggregate: bool) -> list[Workflo
     reasons: list[WorkflowIssue] = []
     if not isinstance(job, dict):
         return [WorkflowIssue(name, "job_not_object")]
+    if ROLES[Path(name).name] == "publication":
+        return _publication_job_issues(name, job)
     allowed_job_keys = {
         "name",
         "runs-on",
@@ -267,23 +331,7 @@ def check_job_policy(name: str, job: object, *, aggregate: bool) -> list[Workflo
         if isinstance(action, str) and command is None:
             actions.append(action)
             operations.append(("uses", action))
-            if action == SCORECARD:
-                expected = {
-                    "INPUT_RESULTS_FILE": "scorecard-results.json",
-                    "INPUT_RESULTS_FORMAT": "json",
-                    "INPUT_REPO_TOKEN": "$" + "{{ github.token }}",
-                    "INPUT_INTERNAL_DEFAULT_TOKEN": "$" + "{{ github.token }}",
-                    "INPUT_PUBLISH_RESULTS": "false",
-                    "INPUT_FILE_MODE": "archive",
-                    "INPUT_INTERNAL_PUBLISH_BASE_URL": "https://api.scorecard.dev",
-                }
-                if (
-                    step.get("env") != expected
-                    or Path(name).name != "scorecard.yml"
-                    or "with" in step
-                ):
-                    reasons.append(WorkflowIssue(name, "scorecard_contract_changed"))
-            elif "env" in step:
+            if "env" in step:
                 reasons.append(WorkflowIssue(name, "action_environment_not_selected"))
             elif not _action_valid(action, step.get("with")):
                 reasons.append(WorkflowIssue(name, "action_or_inputs_not_selected"))
@@ -322,7 +370,6 @@ def check_job_policy(name: str, job: object, *, aggregate: bool) -> list[Workflo
             "security-audit.yml": {"make source-audit", "make native-tools"},
             "sbom.yml": {"make sbom", "make native-tools"},
             "codeql.yml": set(),
-            "scorecard.yml": set(),
         }[Path(name).name]
         if CHECKOUT not in actions or not required.issubset(runs):
             reasons.append(WorkflowIssue(name, "required_surface_omitted"))
@@ -330,13 +377,6 @@ def check_job_policy(name: str, job: object, *, aggregate: bool) -> list[Workflo
             CODEQL_INIT not in actions or CODEQL_ANALYZE not in actions
         ):
             reasons.append(WorkflowIssue(name, "codeql_analysis_omitted"))
-        if Path(name).name == "scorecard.yml":
-            expected_if = (
-                "$"
-                + "{{ github.event_name == 'pull_request' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}"
-            )
-            if SCORECARD not in actions or job.get("if") != expected_if:
-                reasons.append(WorkflowIssue(name, "scorecard_scope_changed"))
-        elif "if" in job:
+        if "if" in job:
             reasons.append(WorkflowIssue(name, "required_job_can_skip"))
     return reasons

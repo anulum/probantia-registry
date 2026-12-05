@@ -64,8 +64,16 @@
         "sha256": "146e65261c0431842c628d0274edaf3055cafc8d9b10d68250636f213ad4a171"
       },
       "source_url": "https://github.com/ossf/scorecard-action/tree/23f22cd43608bae7a1f1fa2603d7314dee9538a5",
-      "transitive_image_tag": "ghcr.io/ossf/scorecard-action:v2.5.0",
-      "transitive_image_digest_qualified": false
+      "transitive_image_tag": "ghcr.io/ossf/scorecard-action:v2.6.0",
+      "transitive_image_digest_qualified": false,
+      "transitive_image_observation": {
+        "linux_amd64_digest": "sha256:7a62770a1e88f3bcaed20cbf9a57206c6531eb77653e415ca3c3c6e8d140877b",
+        "config_digest": "sha256:c9784515bdbb9647e0f883e81827b87e9c3eb0411295ad1153a06ccb13888635",
+        "source_revision_label_matches": true,
+        "layers_downloaded": false,
+        "image_executed": false,
+        "enforced_by_runner": false
+      }
     }
   ],
   "codeql_bundle": {
@@ -80,16 +88,6 @@
     "bytes": 17324785,
     "github_release_digest": "sha256:0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee"
   },
-  "scorecard_image": {
-    "source_commit": "23f22cd43608bae7a1f1fa2603d7314dee9538a5",
-    "registry": "ghcr.io/ossf/scorecard-action",
-    "tag": "v2.6.0",
-    "linux_amd64_digest": "sha256:7a62770a1e88f3bcaed20cbf9a57206c6531eb77653e415ca3c3c6e8d140877b",
-    "config_digest": "sha256:c9784515bdbb9647e0f883e81827b87e9c3eb0411295ad1153a06ccb13888635",
-    "source_revision_label_matches": true,
-    "layers_downloaded": false,
-    "image_executed": false
-  },
   "python_manifest": {
     "source": "https://github.com/astral-sh/uv/blob/093e301bd35d6fa65f4d3498389c8b13478cdd72/crates/uv-python-managed/download-metadata.json",
     "bytes": 3841164,
@@ -100,7 +98,8 @@
   "residuals": [
     "Hosted ubuntu-24.04 image and runner service are maintained externally; no hosted run is qualified.",
     "Official setup-uv action uses service/cache resolution; exact release checksum and package locks remain mandatory.",
-    "CodeQL and Scorecard service settings and real hosted executions remain unqualified.",
+    "CodeQL service settings and real hosted executions remain unqualified.",
+    "The Scorecard publication job pins ossf/scorecard-action by commit; that action runs its image by the tag v2.6.0, so the image digest observed at selection is recorded but not enforced by the runner. The Scorecard service's acceptance of a published result is not qualified.",
     "Local CPython 3.13.16 uses the separately recorded original source observation. Updated uv selects a newer standalone build of that same version for a fresh bootstrap; neither runtime byte equivalence nor hosted execution is qualified."
   ],
   "workflow_definitions_prepared": true,

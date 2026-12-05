@@ -35,7 +35,6 @@ def _job(filename: str) -> dict[str, object]:
         "security-audit.yml",
         "codeql.yml",
         "sbom.yml",
-        "scorecard.yml",
     ],
 )
 def test_actual_complete_job_roles_and_selected_actions_are_admitted(filename: str) -> None:
@@ -193,19 +192,115 @@ def test_real_codeql_analysis_cannot_be_dropped_or_published() -> None:
     }
 
 
-def test_source_matched_scorecard_entrypoint_and_no_publish_contract_are_required() -> None:
-    """Preserve the actual immutable image, complete inputs and supported execution context."""
-    job = _job("scorecard.yml")
+def _publication() -> dict[str, object]:
+    document = yaml.safe_load((ROOT / ".github/workflows/scorecard.yml").read_text())
+    job: dict[str, object] = document["jobs"]["publication"]
+    return job
+
+
+def _publication_codes(job: object) -> set[str]:
+    reasons = check_job_policy(".github/workflows/scorecard.yml", job, aggregate=False)
+    return {x.code for x in reasons}
+
+
+def test_actual_publication_job_is_the_single_identity_token_exception() -> None:
+    """Admit the real Scorecard publication job exactly as maintained."""
+    assert _publication_codes(_publication()) == set()
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "code"),
+    [
+        ("env", {"CI_JOB_CLASS": "publication"}, "publication_job_fields_not_selected"),
+        ("container", "ubuntu:24.04", "publication_job_fields_not_selected"),
+        ("timeout-minutes", 0, "job_timeout_unbounded"),
+        ("timeout-minutes", True, "job_timeout_unbounded"),
+        ("runs-on", "self-hosted", "runner_not_selected"),
+        ("permissions", {"contents": "read"}, "publication_permissions_not_selected"),
+        (
+            "permissions",
+            {"contents": "read", "id-token": "write", "security-events": "write"},
+            "publication_permissions_not_selected",
+        ),
+        ("if", "true", "publication_scope_changed"),
+    ],
+)
+def test_publication_job_field_mutations_are_refused(field: str, value: object, code: str) -> None:
+    """Refuse a job environment, a container, unbounded time, another runner, other authority or scope."""
+    job = _publication()
+    job[field] = value
+    assert code in _publication_codes(job)
+
+
+@pytest.mark.parametrize(
+    ("index", "key", "value"),
+    [
+        (1, "uses", "ossf/scorecard-action@v2.6.0"),
+        (
+            1,
+            "uses",
+            "docker://ghcr.io/ossf/scorecard-action@sha256:"
+            "7a62770a1e88f3bcaed20cbf9a57206c6531eb77653e415ca3c3c6e8d140877b",
+        ),
+        (1, "env", {"INPUT_PUBLISH_RESULTS": "true"}),
+        (1, "if", "false"),
+        (0, "with", {"persist-credentials": True, "fetch-depth": 0}),
+        (0, "run", "true"),
+    ],
+)
+def test_publication_step_mutations_are_refused(index: int, key: str, value: object) -> None:
+    """Refuse a renamed or image-referenced action, a step environment, a skip and a run step."""
+    job = _publication()
     steps = job["steps"]
     assert isinstance(steps, list)
-    steps[-1]["env"]["INPUT_PUBLISH_RESULTS"] = "true"
-    assert "scorecard_contract_changed" in {
-        x.code for x in check_job_policy(".github/workflows/scorecard.yml", job, aggregate=False)
-    }
-    steps.pop()
-    assert "scorecard_scope_changed" in {
-        x.code for x in check_job_policy(".github/workflows/scorecard.yml", job, aggregate=False)
-    }
+    steps[index][key] = value
+    assert "publication_steps_not_selected" in _publication_codes(job)
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [("publish_results", False), ("fail_on_publish_error", False), ("results_format", "sarif")],
+)
+def test_publication_inputs_are_exact(key: str, value: object) -> None:
+    """Refuse turning publication off, hiding a rejected result or changing the result format."""
+    job = _publication()
+    steps = job["steps"]
+    assert isinstance(steps, list)
+    steps[1]["with"][key] = value
+    assert "publication_steps_not_selected" in _publication_codes(job)
+
+
+def test_publication_job_cannot_gain_or_lose_a_step() -> None:
+    """Refuse an added upload step and a missing Scorecard step."""
+    job = _publication()
+    steps = job["steps"]
+    assert isinstance(steps, list)
+    steps.append(
+        {
+            "name": "Upload",
+            "uses": "github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934",
+            "with": {"sarif_file": "scorecard-results.json"},
+        }
+    )
+    assert "publication_steps_not_selected" in _publication_codes(job)
+    del steps[1:]
+    assert "publication_steps_not_selected" in _publication_codes(job)
+
+
+def test_publication_action_and_identity_token_are_refused_in_read_only_jobs() -> None:
+    """Keep the publishing action and its identity token out of the six read-only workflows."""
+    publication_steps = _publication()["steps"]
+    assert isinstance(publication_steps, list)
+    job = _job("docs.yml")
+    steps = job["steps"]
+    assert isinstance(steps, list)
+    steps.append(copy.deepcopy(publication_steps[1]))
+    codes = {x.code for x in check_job_policy(".github/workflows/docs.yml", job, aggregate=False)}
+    assert "action_or_inputs_not_selected" in codes
+    job = _job("docs.yml")
+    job["permissions"] = {"contents": "read", "id-token": "write"}
+    codes = {x.code for x in check_job_policy(".github/workflows/docs.yml", job, aggregate=False)}
+    assert "job_permissions_not_read_only" in codes
 
 
 def test_actual_aggregate_refuses_missing_failed_or_hidden_required_result() -> None:

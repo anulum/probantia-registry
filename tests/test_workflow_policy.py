@@ -272,3 +272,47 @@ def test_selected_workflow_receipt_states_the_repository_lifecycle() -> None:
     receipt = json.loads((ROOT / "workflow-provenance.json").read_text(encoding="utf-8"))
     assert receipt["repository_name"] == REPOSITORY_NAME
     assert receipt["lifecycle"] == LIFECYCLE
+
+
+def _publication_workflow(candidate: Path) -> tuple[Path, dict[str, object]]:
+    path = candidate / ".github/workflows/scorecard.yml"
+    document: dict[str, object] = yaml.safe_load(path.read_text())
+    return path, document
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "code"),
+    [
+        ("env", {"PYTHONDONTWRITEBYTECODE": "1"}, "publication_workflow_fields_not_selected"),
+        ("defaults", {"run": {"shell": "bash"}}, "publication_workflow_fields_not_selected"),
+        ("on", {"push": {}}, "publication_triggers_not_selected"),
+        ("permissions", {"contents": "read"}, "workflow_permissions_not_empty"),
+        ("permissions", {"id-token": "write"}, "workflow_permissions_not_empty"),
+        ("jobs", {"validation": {}}, "job_set_not_classified"),
+    ],
+)
+def test_publication_workflow_top_level_mutations_are_refused(
+    candidate: Path,
+    field: str,
+    value: object,
+    code: str,
+) -> None:
+    """Hold the publication workflow to no environment, no defaults, its triggers and no authority."""
+    path, document = _publication_workflow(candidate)
+    document[field] = value
+    path.write_text(yaml.safe_dump(document, sort_keys=False))
+    assert {"path": ".github/workflows/scorecard.yml", "code": code} in _api(candidate, 2)
+
+
+def test_publication_workflow_cannot_run_for_pull_requests(candidate: Path) -> None:
+    """Refuse a pull-request trigger beside the selected push and schedule triggers."""
+    path, document = _publication_workflow(candidate)
+    triggers = document["on"]
+    assert isinstance(triggers, dict)
+    triggers["pull_request"] = {}
+    path.write_text(yaml.safe_dump(document, sort_keys=False))
+    reasons = _api(candidate, 2)
+    assert {
+        "path": ".github/workflows/scorecard.yml",
+        "code": "publication_triggers_not_selected",
+    } in reasons
