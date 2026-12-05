@@ -73,7 +73,7 @@ SELECTED_ORIGINALS = {
     "docs/assets/brand/anulum_aaa.svg": "350b0de8ade43bc49fcc36a3970f9fc6bbcc0e4f263f379d660f88e31cb30115",
     "docs/assets/brand/anulum_aaa_transparent.png": "ff8aed2b25fc66a5f8092df7d7580a9e298c82d0f65716b81c852a1eed3a4e5e",
     "docs/assets/fortis_studio_logo.jpg": "844c5d764c8ad0a030e8f7b83c7e878bb4ebec42ea6e40223f65f344769568c0",
-    "docs/assets/probantia_registry_header.png": "4f78fb7454ca9a88cee5e7ced2ee9c90e5369a9eab6c4eca4900ca0b0352430d",
+    "docs/assets/probantia_registry_header.png": "2ab37cd6e4898226b5323763c0f5e7ac8f60f23473db54d65ced48f957de0740",
     "docs/assets/protoscience_logo.png": "2d6a47a48250952212f9502d1f74801f3911547650b0091826b9ae24b97b5550",
 }
 COMMENT_SUFFIXES = frozenset({".py", ".md", ".yml", ".yaml", ".toml", ".cff", ".in", ".txt"})

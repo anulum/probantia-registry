@@ -112,7 +112,7 @@ Source is licensed under [AGPL-3.0-or-later](LICENSE). A commercial licence is a
   </a>
   <br><br>
   <a href="https://www.anulum.li">
-    <img src="docs/assets/anulum_logo.png" height="70" alt="ANULUM">
+    <img src="docs/assets/brand/anulum_aaa_transparent.png" height="70" alt="ANULUM">
   </a>
   &nbsp;&nbsp;&nbsp;&nbsp;
   <a href="https://www.anulum.li">
