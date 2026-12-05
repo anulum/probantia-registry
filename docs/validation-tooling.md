@@ -181,6 +181,32 @@ Run a single named check as its own scoped operation with .venv/bin/python tools
 
 ::: preflight_checks
 
+## Sharded CI correctness
+
+Locally, make ci runs the full serial preflight. In CI the same work is split so that the slowest part sets the
+wall time instead of the sum:
+
+- the shard plan job lists every test module under tests and assigns each to exactly one of four shards, longest
+  first, using the module durations recorded from the last successful run on main (a module without a record
+  weighs the median, and without any record the plan is a deterministic round robin);
+- the repository checks job runs every preflight check except tests, in the full_preflight_without_tests scope,
+  which never clears the preflight on its own;
+- each test shard first builds the native documentation site that the documentation tests inspect, as the serial
+  preflight's documentation check does before its tests, then runs exactly its planned modules under coverage and
+  records every test phase with the file that defines the test;
+- the combine job states full acceptance only after it verifies the evidence: the checks report passed in the
+  sharded scope, every shard observed exactly its planned modules, each test once and none outside its batch, with
+  no failure or skip, and the raw coverage data of all shards combines to 100 %;
+- on pushes to main a record job folds the verified durations into the timing record for the next plan.
+
+The plan warns when its projected slowest shard exceeds the target, naming the shard count that would fit and any
+module that exceeds the target on its own. Timing data only orders the assignment; it never adds, drops or selects
+a module.
+
+::: ci_shards
+
+::: shard_observations
+
 ## Workflow policy API
 
 Six of the seven workflows are read-only. The policy holds each of them to read-only token authority, the selected

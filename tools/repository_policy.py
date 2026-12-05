@@ -135,6 +135,10 @@ PUBLIC_PATHS = REQUIRED_PATHS | frozenset(
         "tools/repository_tree.py",
         "tools/workflow_rules.py",
         "tools/workflow_yaml.py",
+        "tools/ci_shards.py",
+        "tools/shard_observations.py",
+        "tests/test_ci_shards.py",
+        "tests/test_shard_observations.py",
         "workflow-provenance.json",
         "workflow-provenance.json.license",
     )

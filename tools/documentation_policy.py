@@ -52,6 +52,8 @@ RENDERED_ROOT_DOCUMENTS = frozenset(
 )
 API_MODULES = frozenset(
     {
+        "ci_shards",
+        "shard_observations",
         "check_repository_metadata",
         "check_source_provenance",
         "bootstrap_native_tools",

@@ -88,3 +88,32 @@ test-ci: .venv/bin/python
 	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage combine .tool-cache/ci-coverage
 	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage report --fail-under=100
 	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage json -o .tool-cache/reports/coverage.json
+
+.PHONY: ci-checks shard-plan test-shard shard-combine shard-record
+
+SHARD_COUNT := 4
+
+ci-checks: .venv/bin/python
+	mkdir -p .tool-cache/checks-report
+	.venv/bin/python tools/preflight.py --root . --profile local-scaffold --without-tests --json | tee .tool-cache/checks-report/preflight.json
+
+shard-plan: .venv/bin/python
+	.venv/bin/python tools/ci_shards.py verify-matrix --root . --count $(SHARD_COUNT)
+	.venv/bin/python tools/ci_shards.py plan --root . --count $(SHARD_COUNT) --timings .tool-cache/shard-timings/coverage.json --output .tool-cache/shard-plan
+
+test-shard: .venv/bin/python docs
+	.venv/bin/python tools/ci_shards.py verify --root . --plan .tool-cache/shard-plan --shard "$(SHARD)"
+	mkdir -p .tool-cache/shard-report/coverage
+	COVERAGE_FILE=$(CURDIR)/.tool-cache/shard-report/coverage/data .venv/bin/python -m coverage erase
+	COVERAGE_FILE=$(CURDIR)/.tool-cache/shard-report/coverage/data .venv/bin/python -m coverage run --branch --parallel-mode -m pytest -q -p shard_observations --shard-observations=.tool-cache/shard-report/observations.jsonl --basetemp=.tool-cache/ci-tests $$(cat .tool-cache/shard-plan/shard-$(SHARD).txt)
+
+shard-combine: .venv/bin/python
+	.venv/bin/python tools/ci_shards.py combine --root . --plan .tool-cache/shard-plan --reports .tool-cache/shard-reports --checks .tool-cache/checks-report/preflight.json --run-id "$(RUN_ID)" --attempt "$(RUN_ATTEMPT)"
+	mkdir -p .tool-cache/ci-coverage .tool-cache/reports
+	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage erase
+	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage combine .tool-cache/shard-reports/shard-report-$(RUN_ID)-$(RUN_ATTEMPT)-*/coverage
+	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage report --fail-under=100
+	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage json -o .tool-cache/reports/coverage.json
+
+shard-record: .venv/bin/python
+	.venv/bin/python tools/ci_shards.py record --root . --plan .tool-cache/shard-plan --reports .tool-cache/shard-reports --run-id "$(RUN_ID)" --attempt "$(RUN_ATTEMPT)" --output .tool-cache/shard-timings/coverage.json

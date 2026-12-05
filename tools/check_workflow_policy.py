@@ -18,11 +18,13 @@ from pathlib import Path
 from typing import TextIO
 
 from workflow_rules import (
+    CI_JOBS,
     MAX_BYTES,
     PROVENANCE_SHA256,
     ROLES,
     WorkflowIssue,
     WorkflowReport,
+    check_ci_jobs,
     check_job_policy,
     check_publication_workflow,
 )
@@ -143,7 +145,7 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
             reasons.append(WorkflowIssue(name, "jobs_not_object"))
             continue
         expected_jobs = (
-            {"validation", "gate"}
+            set(CI_JOBS)
             if filename == "ci.yml"
             else {"publication"}
             if ROLES[filename] == "publication"
@@ -151,8 +153,11 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
         )
         if set(jobs) != expected_jobs:
             reasons.append(WorkflowIssue(name, "job_set_not_classified"))
-        for job_id, job in jobs.items():
-            reasons.extend(check_job_policy(name, job, aggregate=job_id == "gate"))
+        if filename == "ci.yml":
+            reasons.extend(check_ci_jobs(name, jobs))
+        else:
+            for job in jobs.values():
+                reasons.extend(check_job_policy(name, job))
     excluded = {
         ".git",
         ".venv",

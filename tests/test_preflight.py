@@ -87,3 +87,17 @@ def test_actual_cli_scoped_json_text_help_and_invocation_errors(tmp_path: Path) 
     closed.close()
     assert main(["--root", str(tmp_path)], output=closed) == 3
     assert main(["--unknown"], output=closed) == 4
+
+
+def test_sharded_scope_defers_tests_and_never_clears_the_full_preflight(tmp_path: Path) -> None:
+    """Defer the tests check to the CI shards and report the separate sharded scope."""
+    report = run_preflight(ROOT, only=("repository-metadata",), without_tests=True)
+    document = report.as_dict()
+    assert document["scope"] == "full_preflight_without_tests"
+    deferred = {x.name: x for x in report.checks}["tests"]
+    assert (deferred.status, deferred.exit_code) == ("deferred", 0)
+    assert report.exit_code == 2 and document["status"] == "refused"
+    stream = io.StringIO()
+    assert main(["--root", str(tmp_path), "--without-tests", "--json"], output=stream) == 3
+    checks = {x["name"]: x for x in json.loads(stream.getvalue())["checks"]}
+    assert checks["tests"]["status"] == "deferred"
