@@ -10,6 +10,9 @@
 from __future__ import annotations
 
 import json
+import platform
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -32,7 +35,8 @@ def test_each_phase_is_recorded_with_its_defining_file(
     target = tmp_path / "nested/observations.jsonl"
     result = pytester.runpytest("-p", "shard_observations", f"--shard-observations={target}")
     result.assert_outcomes(passed=1, skipped=1, failed=1)
-    rows = [json.loads(line) for line in target.read_text().splitlines()]
+    head, *lines = target.read_text().splitlines()
+    rows = [json.loads(line) for line in lines]
     assert {(row["nodeid"].split("::")[1], row["when"], row["outcome"]) for row in rows} >= {
         ("test_pass", "call", "passed"),
         ("test_skip", "setup", "skipped"),
@@ -65,4 +69,51 @@ def test_a_relative_path_survives_a_test_that_changes_directory(
     result = pytester.runpytest("-p", "shard_observations", "--shard-observations=relative.jsonl")
     result.assert_outcomes(passed=2)
     rows = (pytester.path / "relative.jsonl").read_text().splitlines()
-    assert len(rows) == 6
+    assert len(rows) == 7
+    assert "profile" in json.loads(rows[0])
+
+
+def test_the_first_line_is_the_interpreter_profile(
+    pytester: pytest.Pytester, tmp_path: Path
+) -> None:
+    """Open the observations with the optimisation level, assertion mode, versions and plugins."""
+    pytester.makeini("[pytest]\n")
+    pytester.makepyfile(test_sample="def test_pass():\n    pass\n")
+    target = tmp_path / "observations.jsonl"
+    result = pytester.runpytest("-p", "shard_observations", f"--shard-observations={target}")
+    result.assert_outcomes(passed=1)
+    profile = json.loads(target.read_text().splitlines()[0])["profile"]
+    assert profile["python_optimize"] == sys.flags.optimize == 0
+    assert profile["assert_mode"] == "rewrite"
+    assert profile["python"] == platform.python_version()
+    assert profile["pytest"] == pytest.__version__
+    plugins = profile["plugins"]
+    assert isinstance(plugins, list) and plugins == sorted(plugins)
+    assert all(isinstance(item, str) and "==" in item for item in plugins)
+
+
+def test_the_suite_turns_the_optimised_interpreter_warning_into_an_error(
+    pytestconfig: pytest.Config,
+) -> None:
+    """Keep the configured filter that makes an optimised run refuse."""
+    assert "error::pytest.PytestConfigWarning" in pytestconfig.getini("filterwarnings")
+
+
+def test_an_optimised_interpreter_is_refused_and_a_normal_one_passes(tmp_path: Path) -> None:
+    """Run a passing test under python -O and normally, with the same warning filter."""
+    (tmp_path / "pytest.ini").write_text(
+        "[pytest]\nfilterwarnings =\n    error::pytest.PytestConfigWarning\n"
+    )
+    (tmp_path / "test_probe.py").write_text("def test_pass():\n    pass\n")
+    command = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "test_probe.py"]
+    optimised = subprocess.run(
+        [sys.executable, "-O", *command[1:]],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    normal = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True, check=False)
+    assert optimised.returncode != 0
+    assert "PytestConfigWarning" in optimised.stdout + optimised.stderr
+    assert normal.returncode == 0

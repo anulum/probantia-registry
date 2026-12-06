@@ -292,11 +292,11 @@ def test_real_shards_combine_and_record(pytester: pytest.Pytester, tmp_path: Pat
     plan(root, 2, tmp_path / "absent.json", plan_dir)
     _run_shards(pytester, plan_dir, reports, 1)
     checks = _checks_report(tmp_path / "checks.json")
-    assert combine(root, plan_dir, reports, checks, RUN_ID, 1) == {
-        "shards": 2,
-        "modules": 4,
-        "tests": 5,
-    }
+    combined = combine(root, plan_dir, reports, checks, RUN_ID, 1)
+    profile = combined.pop("profile")
+    assert combined == {"shards": 2, "modules": 4, "tests": 5}
+    assert isinstance(profile, dict) and profile["python_optimize"] == 0
+    assert profile["assert_mode"] == "rewrite" and profile["pytest"] == pytest.__version__
     output = tmp_path / "timings/coverage.json"
     record(root, plan_dir, reports, RUN_ID, 1, output)
     recorded = load_timings(output)
@@ -327,19 +327,20 @@ def test_shard_evidence_identity_is_verified(pytester: pytest.Pytester, tmp_path
     first = reports / f"shard-report-{RUN_ID}-1-0/observations.jsonl"
     second = reports / f"shard-report-{RUN_ID}-1-1/observations.jsonl"
     original = first.read_text()
-    rows = [json.loads(line) for line in original.splitlines()]
+    head, _, body = original.partition("\n")
+    rows = [json.loads(line) for line in body.splitlines()]
     foreign = [{**rows[0], "file": "tests/test_alpha.py"}]
     variants = [
         ("\n".join(json.dumps(row) for row in foreign), "observation_outside_batch"),
         (json.dumps({**rows[0], "outcome": "failed"}), "test_failed"),
         (json.dumps({**rows[0], "outcome": "skipped"}), "test_skipped"),
-        (original + original, "duplicate_observation"),
+        (body + body, "duplicate_observation"),
         ("", "planned_module_not_observed"),
         ("not json\n", "observations_malformed"),
         (json.dumps({**rows[0], "when": "other"}), "observations_malformed"),
     ]
     for text, code in variants:
-        first.write_text(text)
+        first.write_text(head + "\n" + text)
         with pytest.raises(ShardRefusal) as refused:
             verify_shards(root, plan_dir, reports, RUN_ID, 1)
         assert refused.value.code == code
@@ -348,10 +349,56 @@ def test_shard_evidence_identity_is_verified(pytester: pytest.Pytester, tmp_path
         verify_shards(root, plan_dir, reports, RUN_ID, 1)
     assert undecodable.value.code == "observations_malformed"
     first.write_text(original)
-    second.write_text(second.read_text() + original)
+    second.write_text(second.read_text() + body)
     with pytest.raises(ShardRefusal) as across:
         verify_shards(root, plan_dir, reports, RUN_ID, 1)
     assert across.value.code == "observation_outside_batch"
+
+
+def test_every_shard_opens_with_the_same_normal_profile(
+    pytester: pytest.Pytester, tmp_path: Path
+) -> None:
+    """Refuse a missing, malformed, optimised, non-rewriting or disagreeing shard profile."""
+    root = _repository(pytester)
+    plan_dir = tmp_path / "plan"
+    reports = tmp_path / "reports"
+    plan(root, 2, tmp_path / "absent.json", plan_dir)
+    _run_shards(pytester, plan_dir, reports, 1)
+    first = reports / f"shard-report-{RUN_ID}-1-0/observations.jsonl"
+    second = reports / f"shard-report-{RUN_ID}-1-1/observations.jsonl"
+    original = first.read_text()
+    head, _, body = original.partition("\n")
+    profile = json.loads(head)["profile"]
+
+    def shaped(**changes: object) -> str:
+        return json.dumps({"profile": {**profile, **changes}})
+
+    variants = [
+        (body, "shard_profile_missing"),
+        ("", "shard_profile_missing"),
+        ("not json", "observations_malformed"),
+        (json.dumps({"profile": profile, "extra": 1}), "observations_malformed"),
+        (json.dumps({"profile": [1]}), "observations_malformed"),
+        (shaped(python_optimize=True), "observations_malformed"),
+        (shaped(pytest=9), "observations_malformed"),
+        (shaped(plugins="all"), "observations_malformed"),
+        (shaped(plugins=[1]), "observations_malformed"),
+        (json.dumps({"profile": {"python_optimize": 0}}), "observations_malformed"),
+        (shaped(python_optimize=1), "shard_profile_abnormal"),
+        (shaped(assert_mode="plain"), "shard_profile_abnormal"),
+    ]
+    for line, code in variants:
+        first.write_text(line + "\n" + body if line and line != body else line)
+        with pytest.raises(ShardRefusal) as refused:
+            verify_shards(root, plan_dir, reports, RUN_ID, 1)
+        assert refused.value.code == code
+    first.write_text(original)
+    second_head, _, second_body = second.read_text().partition("\n")
+    second.write_text(shaped(pytest="0.0") + "\n" + second_body)
+    with pytest.raises(ShardRefusal) as disagree:
+        verify_shards(root, plan_dir, reports, RUN_ID, 1)
+    assert disagree.value.code == "shard_profiles_disagree" and disagree.value.path.endswith("-1")
+    assert json.loads(second_head)["profile"] == profile
 
 
 def test_a_test_reexported_from_another_module_is_refused(

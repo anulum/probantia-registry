@@ -41,6 +41,7 @@ cache_dir = ".tool-cache/mypy"
 testpaths = ["tests"]
 pythonpath = ["tools"]
 addopts = "--strict-config --strict-markers"
+filterwarnings = ["error::pytest.PytestConfigWarning"]
 
 [tool.coverage.run]
 branch = true

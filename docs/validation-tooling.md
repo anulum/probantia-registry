@@ -193,10 +193,13 @@ wall time instead of the sum:
   which never clears the preflight on its own;
 - each test shard first builds the native documentation site that the documentation tests inspect, as the serial
   preflight's documentation check does before its tests, then runs exactly its planned modules under coverage and
-  records every test phase with the file that defines the test;
+  records every test phase with the file that defines the test; its observations open with the interpreter
+  profile (optimisation level, pytest's assertion mode, Python and pytest versions and loaded plugins), and an
+  optimised interpreter is refused before any test, because pytest turns its configuration warning into an error;
 - the combine job states full acceptance only after it verifies the evidence: the checks report passed in the
   sharded scope, every shard observed exactly its planned modules, each test once and none outside its batch, with
-  no failure or skip, and the raw coverage data of all shards combines to 100 %;
+  no failure or skip, every shard ran under the same normal profile (no optimisation, assertion rewriting), and
+  the raw coverage data of all shards combines to 100 %;
 - on pushes to main a record job folds the verified durations into the timing record for the next plan.
 
 The plan warns when its projected slowest shard exceeds the target, naming the shard count that would fit and any

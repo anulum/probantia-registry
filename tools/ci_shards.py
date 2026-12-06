@@ -20,8 +20,10 @@ order the assignment; they never add, drop or select a module.
 - ``verify-matrix`` proves the workflow's shard matrix is exactly ``0 .. count - 1``.
 - ``combine`` states full acceptance only after it verifies the evidence identity:
   the repository checks ran in the sharded scope and passed; every shard observed
-  exactly its planned modules, each test once, with no failure, error or skip; and no
-  observation came from a module outside the shard's batch.
+  exactly its planned modules, each test once, with no failure, error or skip; no
+  observation came from a module outside the shard's batch; and every shard opened its
+  observations with the same normal interpreter profile (no optimisation, pytest's
+  assertion rewriting), which the combined result states.
 - ``record`` folds the verified observations into the per-module timing record.
 
 The plan warns when its projected slowest shard exceeds the target duration, naming
@@ -52,6 +54,8 @@ TARGET_SECONDS = 60.0
 MAX_INPUT_BYTES = 4_194_304
 CHECKS_SCOPE = "full_preflight_without_tests"
 PHASES = {"setup", "call", "teardown"}
+PROFILE_KEYS = {"python_optimize", "assert_mode", "python", "pytest", "plugins"}
+NORMAL_ASSERT_MODE = "rewrite"
 
 
 class ShardRefusal(Exception):
@@ -374,13 +378,38 @@ def verify_matrix(root: Path, count: int) -> None:
         raise ShardRefusal(name, "shard_matrix_not_planned")
 
 
-def _observations(path: Path, name: str) -> list[Observation]:
+def _profile(line: str, name: str) -> dict[str, object]:
+    try:
+        row = json.loads(line)
+    except ValueError as error:
+        raise ShardRefusal(name, "observations_malformed") from error
+    if not isinstance(row, dict) or "profile" not in row:
+        raise ShardRefusal(name, "shard_profile_missing")
+    profile = row["profile"]
+    if (
+        set(row) != {"profile"}
+        or not isinstance(profile, dict)
+        or set(profile) != PROFILE_KEYS
+        or type(profile["python_optimize"]) is not int
+        or not all(isinstance(profile[key], str) for key in ("assert_mode", "python", "pytest"))
+        or not isinstance(profile["plugins"], list)
+        or not all(isinstance(item, str) for item in profile["plugins"])
+    ):
+        raise ShardRefusal(name, "observations_malformed")
+    return profile
+
+
+def _observations(path: Path, name: str) -> tuple[dict[str, object], list[Observation]]:
     try:
         text = _read_bytes(path, name).decode("utf-8")
     except UnicodeDecodeError as error:
         raise ShardRefusal(name, "observations_malformed") from error
+    lines = text.splitlines()
+    if not lines:
+        raise ShardRefusal(name, "shard_profile_missing")
+    profile = _profile(lines[0], name)
     rows: list[Observation] = []
-    for line in text.splitlines():
+    for line in lines[1:]:
         try:
             row = json.loads(line)
         except ValueError as error:
@@ -396,13 +425,17 @@ def _observations(path: Path, name: str) -> list[Observation]:
         ):
             raise ShardRefusal(name, "observations_malformed")
         rows.append(Observation(**row))
-    return rows
+    return profile, rows
 
 
 def verify_shards(
     root: Path, plan_dir: Path, reports: Path, run_id: int, attempt: int
-) -> tuple[list[list[str]], list[list[Observation]]]:
+) -> tuple[list[list[str]], list[list[Observation]], dict[str, object]]:
     """Prove every shard observed exactly its planned modules, each test once, all passed.
+
+    Every shard's observations must open with an interpreter profile. A shard without
+    one, a shard run optimised or without pytest's assertion rewriting, and shards
+    whose profiles differ are refused.
 
     Parameters
     ----------
@@ -420,7 +453,7 @@ def verify_shards(
     Returns
     -------
     tuple
-        The planned shards and each shard's observations.
+        The planned shards, each shard's observations and their common profile.
     """
     shards = verify_plan(root, plan_dir)
     expected = {f"shard-report-{run_id}-{attempt}-{index}" for index in range(len(shards))}
@@ -431,9 +464,15 @@ def verify_shards(
     if present != expected:
         raise ShardRefusal("reports", "shard_report_set_not_planned")
     observed: list[list[Observation]] = []
+    profiles: list[dict[str, object]] = []
     for index, batch in enumerate(shards):
         name = f"shard-report-{run_id}-{attempt}-{index}"
-        rows = _observations(reports / name / "observations.jsonl", name)
+        profile, rows = _observations(reports / name / "observations.jsonl", name)
+        if profile["python_optimize"] != 0 or profile["assert_mode"] != NORMAL_ASSERT_MODE:
+            raise ShardRefusal(name, "shard_profile_abnormal")
+        if profiles and profile != profiles[0]:
+            raise ShardRefusal(name, "shard_profiles_disagree")
+        profiles.append(profile)
         if any(row.file not in batch for row in rows):
             raise ShardRefusal(name, "observation_outside_batch")
         if any(row.outcome == "failed" for row in rows):
@@ -446,7 +485,7 @@ def verify_shards(
         if {row.file for row in rows if row.when == "call"} != set(batch):
             raise ShardRefusal(name, "planned_module_not_observed")
         observed.append(rows)
-    return shards, observed
+    return shards, observed, profiles[0]
 
 
 def verify_checks_report(path: Path) -> None:
@@ -498,14 +537,16 @@ def combine(
     Returns
     -------
     dict
-        Counts of the verified shards, modules and test observations.
+        Counts of the verified shards, modules and test observations, and the common
+        interpreter profile.
     """
     verify_checks_report(checks)
-    shards, observed = verify_shards(root, plan_dir, reports, run_id, attempt)
+    shards, observed, profile = verify_shards(root, plan_dir, reports, run_id, attempt)
     return {
         "shards": len(shards),
         "modules": sum(len(item) for item in shards),
         "tests": sum(1 for rows in observed for row in rows if row.when == "call"),
+        "profile": profile,
     }
 
 
@@ -529,7 +570,7 @@ def record(
     output : pathlib.Path
         Timing record to write for the cache.
     """
-    _, observed = verify_shards(root, plan_dir, reports, run_id, attempt)
+    _, observed, _ = verify_shards(root, plan_dir, reports, run_id, attempt)
     seconds: dict[str, float] = {}
     for rows in observed:
         for row in rows:
