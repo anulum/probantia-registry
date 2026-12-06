@@ -18,7 +18,10 @@
       "const": "architecture_only"
     },
     "lifecycle": {
-      "const": "public_repository"
+      "enum": [
+        "public_repository",
+        "release_or_deployment"
+      ]
     },
     "owner_group": {
       "const": "SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION"

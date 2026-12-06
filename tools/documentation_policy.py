@@ -20,8 +20,8 @@ MAX_BYTES = 2_097_152
 SELECTED_INPUTS = {
     "mkdocs.yml": "7a95232ca419ee9e97b9ce92d3c96bf95cdfaaef37961637eac99959b2a485d5",
     "tools/documentation_hooks.py": "cb160b1e5351df932ce8aa4ab685f61d9170f732dce624323efd496b6e00ff47",
-    "CITATION.cff": "65c25ed3ac4b0e367768f42800e9bc498a45229d85ae8bac8b26269609d02ff4",
-    ".zenodo.json": "4c93107500b37654a099d51fd62f29a7a652e9a22636295197e749574bb2be50",
+    "CITATION.cff": "fee2aa0319ba2f124afc2bf3a1828785d6d08a8b98e3758000bd5d510aa2a9b4",
+    ".zenodo.json": "2920904587ff6f5324b8b3af00b656f16a4d6800206082c9d5a2b01c66a1a32f",
 }
 ROOT_DOCUMENTS = frozenset(
     {
@@ -33,6 +33,7 @@ ROOT_DOCUMENTS = frozenset(
         "GOVERNANCE.md",
         "NOTICE.md",
         "README.md",
+        "RELEASING.md",
         "ROADMAP.md",
         "SECURITY.md",
         "SUPPORT.md",
@@ -68,6 +69,7 @@ API_MODULES = frozenset(
         "check_repository_inventory",
         "preflight",
         "preflight_checks",
+        "release_check",
         "command_runner",
         "repository_policy",
         "repository_tree",

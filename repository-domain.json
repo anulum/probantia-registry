@@ -3,7 +3,7 @@
   "claims": [],
   "domain_runtime_dependencies": [],
   "evidence_maturity": "architecture_only",
-  "lifecycle": "public_repository",
+  "lifecycle": "release_or_deployment",
   "owner_group": "SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION",
   "planned_owned_schema_ids": [
     "probantia_registry.record_node.v1",

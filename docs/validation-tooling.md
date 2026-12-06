@@ -210,6 +210,12 @@ a module.
 
 ::: shard_observations
 
+## Release gates
+
+A release is admitted only in the `release_or_deployment` lifecycle, and it is a source archive without a package. `tools/release_check.py` requires one version in the newest released section of `CHANGELOG.md`, `CITATION.cff` and `.zenodo.json`, and in the tag when one is given. `make release-tag` requires the tag to name the checked-out commit and that commit to be on `main`. The steps are in the repository's RELEASING.md.
+
+::: release_check
+
 ## Workflow policy API
 
 Six of the seven workflows are read-only. The policy holds each of them to read-only token authority, the selected

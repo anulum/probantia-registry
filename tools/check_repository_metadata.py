@@ -18,8 +18,11 @@ from pathlib import Path
 from typing import NoReturn, TextIO
 
 REPOSITORY_NAME = "PROBANTIA-REGISTRY"
-#: The Tier-0 lifecycle phase: the repository is published at its canonical public remote.
-LIFECYCLE = "public_repository"
+#: The Tier-0 lifecycle phases a published repository may declare, in order. A repository stays at
+#: ``public_repository`` until its release transition; only ``release_or_deployment`` admits release surfaces.
+LIFECYCLES = ("public_repository", "release_or_deployment")
+#: This repository's phase: released source archives with release gates; no package is released.
+LIFECYCLE = "release_or_deployment"
 #: The canonical public remote: the lower-case repository name under the owner account.
 PUBLIC_REMOTE = "https://github.com/anulum/probantia-registry"
 PROFILE_SHA256 = "f453a70eae008c41f8d26a1f495ec3636f64739bcedb9caac0bdf8774300905c"
@@ -120,7 +123,7 @@ def repository_schema() -> dict[str, object]:
     properties = {
         "repository_name": {"const": REPOSITORY_NAME},
         "owner_group": {"const": "SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION"},
-        "lifecycle": {"const": LIFECYCLE},
+        "lifecycle": {"enum": list(LIFECYCLES)},
         "public_remote": {"const": PUBLIC_REMOTE},
         "evidence_maturity": {"const": "architecture_only"},
         "capabilities": empty,

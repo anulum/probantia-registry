@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from check_documentation import main, validate_documentation
+from check_documentation import changelog_admitted, main, release_version, validate_documentation
 from repository_policy import PUBLIC_PATHS
 
 SOURCE = Path(__file__).resolve().parents[1]
@@ -357,7 +357,7 @@ def test_other_shields_images_stay_refused(candidate: Path, image: str) -> None:
 
 @pytest.mark.parametrize("change", ["missing_unreleased", "fake_release"])
 def test_changelog_does_not_invent_a_release(candidate: Path, change: str) -> None:
-    """Keep initial changelog semantics aligned with the actual unreleased repository."""
+    """Refuse a changelog without ``[Unreleased]`` or with an undated release section."""
     path = candidate / "CHANGELOG.md"
     text = path.read_text()
     if change == "missing_unreleased":
@@ -618,3 +618,42 @@ def test_changed_root_policy_requires_a_fresh_native_build(candidate: Path) -> N
     )
     assert built.returncode == 0, built.stdout + built.stderr
     assert _codes(candidate) == (0, set())
+
+
+@pytest.mark.parametrize(
+    ("text", "version", "lifecycle", "admitted"),
+    [
+        ("## [Unreleased]\n", "0.0.1", "public_repository", True),
+        ("## [Unreleased]\n\n## [0.0.1] - 2026-12-06\n", "0.0.1", "release_or_deployment", True),
+        ("## [Unreleased]\n\n## [0.0.1] - 2026-12-06\n", "0.0.2", "release_or_deployment", True),
+        ("## [Unreleased]\n\n## [0.0.1] - 2026-12-06\n", "0.0.1", "public_repository", False),
+        ("## [0.0.1] - 2026-12-06\n", "0.0.1", "release_or_deployment", False),
+        ("No release headings.\n", "0.0.1", "release_or_deployment", False),
+        ("## [Unreleased]\n## [0.0.2] - 2026-12-07\n", "0.0.1", "release_or_deployment", False),
+        (
+            "## [Unreleased]\n## [0.0.1] - 2026-12-06\n## [0.0.2] - 2026-12-01\n",
+            "0.0.2",
+            "release_or_deployment",
+            False,
+        ),
+        ("## [Unreleased]\n## [0.0.1]\n", "0.0.1", "release_or_deployment", False),
+        ("## [Unreleased]\n## [v0.0.1] - 2026-12-06\n", "0.0.1", "release_or_deployment", False),
+        ("## [Unreleased]\n## [0.0.1] - 2026-12-06\n", "", "release_or_deployment", False),
+    ],
+)
+def test_changelog_release_sections_follow_the_lifecycle(
+    text: str, version: str, lifecycle: str, admitted: bool
+) -> None:
+    """Admit released sections only after the release transition, newest first, none ahead."""
+    assert changelog_admitted(text, version, lifecycle) is admitted
+
+
+def test_release_version_is_read_or_empty(tmp_path: Path) -> None:
+    """Read the one version the citation declares, and report an absent or ambiguous one as empty."""
+    assert release_version(tmp_path) == ""
+    (tmp_path / "CITATION.cff").write_bytes(b"\xff")
+    assert release_version(tmp_path) == ""
+    (tmp_path / "CITATION.cff").write_text("version: 0.0.1\nversion: 0.0.2\n")
+    assert release_version(tmp_path) == ""
+    (tmp_path / "CITATION.cff").write_text("cff-version: 1.2.0\nversion: 0.0.1\n")
+    assert release_version(tmp_path) == "0.0.1"

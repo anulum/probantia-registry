@@ -117,3 +117,8 @@ shard-combine: .venv/bin/python
 
 shard-record: .venv/bin/python
 	.venv/bin/python tools/ci_shards.py record --root . --plan .tool-cache/shard-plan --reports .tool-cache/shard-reports --run-id "$(RUN_ID)" --attempt "$(RUN_ATTEMPT)" --output .tool-cache/shard-timings/coverage.json
+
+.PHONY: release-tag
+
+release-tag: .venv/bin/python
+	.venv/bin/python tools/release_check.py tag --root . --tag "$(RELEASE_TAG)" --ref "$(RELEASE_REF)"

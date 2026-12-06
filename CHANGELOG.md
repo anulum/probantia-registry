@@ -10,13 +10,16 @@ PROBANTIA-REGISTRY — repository foundation
 
 # Changelog
 
-## [Unreleased] - 2026-12-03
+## [Unreleased]
+
+## [0.0.1] - 2026-12-06
 
 ### Added
 
 - Repository foundation at architecture-only maturity: identity and legal texts, governance, architecture and threat model, native documentation, the seven repository validation controls, the single process launcher and seven bounded workflows.
 - Seven planned record schemas, declared by name only; none is registered or qualified.
 - The README shows the OpenSSF Scorecard badge. It reads the result that the Scorecard workflow publishes from the main branch and links to that result in the Scorecard viewer.
+- Release 0.0.1, the foundation release: a source archive of the repository's design and validation tooling, without a package. The repository moves to the release_or_deployment lifecycle. `tools/release_check.py` requires one version in the newest released changelog section, CITATION.cff and .zenodo.json, and a release tag that names the checked-out commit on main; the changelog admits released sections, newest first and none ahead of that version.
 
 ### Changed
 

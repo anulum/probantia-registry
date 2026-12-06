@@ -10,7 +10,7 @@ PROBANTIA-REGISTRY — repository foundation
 
 # Reporting a concern
 
-The repository has no released executable runtime or hosted service. No released version is represented as supported or independently assessed.
+Security fixes target the newest release, 0.0.1 when this was written: a source archive of the repository's design and validation tooling, without a package or an executable runtime. Earlier development states are not supported. The repository runs no hosted service, and no version is represented as independently assessed.
 
 Report a suspected vulnerability privately to Miroslav Šotek at protoscience@anulum.li. Include the affected source revision, environment and a bounded description of the observable behaviour. Do not post credentials, restricted domain data, target data or sensitive files in a public report.
 

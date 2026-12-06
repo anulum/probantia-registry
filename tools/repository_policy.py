@@ -48,6 +48,7 @@ REQUIRED_PATHS = frozenset(
         "Makefile",
         "NOTICE.md",
         "README.md",
+        "RELEASING.md",
         "REUSE.toml",
         "ROADMAP.md",
         "SECURITY.md",
@@ -139,6 +140,8 @@ PUBLIC_PATHS = REQUIRED_PATHS | frozenset(
         "tools/shard_observations.py",
         "tests/test_ci_shards.py",
         "tests/test_shard_observations.py",
+        "tools/release_check.py",
+        "tests/test_release_check.py",
         "workflow-provenance.json",
         "workflow-provenance.json.license",
     )

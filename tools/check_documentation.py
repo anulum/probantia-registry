@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import TextIO
 from urllib.parse import unquote, urlsplit
 
+from check_repository_metadata import LIFECYCLE
 from documentation_html import HtmlDocument, inspect_html
 from documentation_policy import (
     API_MODULES,
@@ -33,6 +34,74 @@ from documentation_policy import (
     _read,
     validate_documentation_configuration,
 )
+
+_HEADING = re.compile(r"(?m)^##\s+\[([^\]]*)\](.*)$")
+_RELEASED = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
+_RELEASE_DATE = re.compile(r" - [0-9]{4}-[0-9]{2}-[0-9]{2}")
+_CITATION_VERSION = re.compile(r"(?m)^version: (\S+)$")
+
+
+def changelog_admitted(text: str, declared_version: str, lifecycle: str) -> bool:
+    """Admit the changelog's release sections for the repository's lifecycle.
+
+    ``[Unreleased]`` always comes first and only once. Released sections are admitted only in the
+    ``release_or_deployment`` lifecycle, each as ``[X.Y.Z] - YYYY-MM-DD``, newest first, and none
+    newer than the declared release version.
+
+    Parameters
+    ----------
+    text : str
+        The changelog source.
+    declared_version : str
+        The version ``CITATION.cff`` declares.
+    lifecycle : str
+        The repository's declared lifecycle.
+
+    Returns
+    -------
+    bool
+        Whether the section headings are admitted.
+    """
+    headings = _HEADING.findall(text)
+    if not headings or headings[0][0] != "Unreleased":
+        return False
+    released = headings[1:]
+    if not released:
+        return True
+    if lifecycle != "release_or_deployment":
+        return False
+    declared = _RELEASED.fullmatch(declared_version)
+    if declared is None:
+        return False
+    versions: list[tuple[int, ...]] = []
+    for name, rest in released:
+        match = _RELEASED.fullmatch(name)
+        if match is None or not _RELEASE_DATE.fullmatch(rest):
+            return False
+        versions.append(tuple(int(part) for part in match.groups()))
+    ordered = all(newer > older for newer, older in zip(versions, versions[1:], strict=False))
+    return ordered and versions[0] <= tuple(int(part) for part in declared.groups())
+
+
+def release_version(root: Path) -> str:
+    """Return the one version ``CITATION.cff`` declares, or an empty string when none is readable.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        Repository checkout.
+
+    Returns
+    -------
+    str
+        The declared release version, or ``""``.
+    """
+    try:
+        text = (root / "CITATION.cff").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return ""
+    versions = _CITATION_VERSION.findall(text)
+    return versions[0] if len(versions) == 1 else ""
 
 
 def _tree(root: Path, relative: str, limit: int) -> tuple[list[str], list[DocumentationIssue]]:
@@ -239,8 +308,8 @@ def validate_documentation(root: Path) -> DocumentationReport:
             reasons.append(DocumentationIssue(name, "private_or_provenance_text_visible"))
         if UNSUPPORTED_CLAIM.search(doc.visible_text):
             reasons.append(DocumentationIssue(name, "unsupported_publication_claim"))
-        if name == "CHANGELOG.md" and (
-            "## [Unreleased]" not in text or re.search(r"(?m)^##\s+\[(?!Unreleased\])", text)
+        if name == "CHANGELOG.md" and not changelog_admitted(
+            text, release_version(root), LIFECYCLE
         ):
             reasons.append(DocumentationIssue(name, "release_not_selected"))
     for name in rendered:

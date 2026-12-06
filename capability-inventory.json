@@ -2,11 +2,11 @@
   "capabilities": [],
   "claims": [],
   "evidence_maturity": "architecture_only",
-  "lifecycle": "public_repository",
+  "lifecycle": "release_or_deployment",
   "qualified_owned_schema_ids": [],
   "repository_name": "PROBANTIA-REGISTRY",
   "source_metadata": {
     "path": "repository-domain.json",
-    "sha256": "5f1b1780cca7acc8c77fae4598512088b0296d61e1d0cced5589d146db424e3b"
+    "sha256": "527d3c31bd16a56df813272bb245a7bdc2510f75d1f506a3c4de65cf684a9bf3"
   }
 }

@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from check_repository_inventory import inventory_operation, main
+from check_repository_metadata import LIFECYCLE
 from repository_policy import DIRECTORIES, PUBLIC_PATHS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,7 +77,7 @@ def test_generation_is_acyclic_deterministic_and_independently_bound(candidate: 
     value = json.loads(first.read_bytes())
     assert value == {
         "repository_name": "PROBANTIA-REGISTRY",
-        "lifecycle": "public_repository",
+        "lifecycle": LIFECYCLE,
         "evidence_maturity": "architecture_only",
         "capabilities": [],
         "claims": [],

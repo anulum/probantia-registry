@@ -15,5 +15,6 @@
   ],
   "license": "AGPL-3.0-or-later",
   "title": "Probantia Registry",
-  "upload_type": "software"
+  "upload_type": "software",
+  "version": "0.0.1"
 }
