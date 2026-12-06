@@ -20,6 +20,7 @@ PROBANTIA-REGISTRY — repository foundation
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 [![REUSE status](https://api.reuse.software/badge/github.com/anulum/probantia-registry)](https://api.reuse.software/info/github.com/anulum/probantia-registry)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17492/badge)](https://www.bestpractices.dev/projects/17492)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/anulum/probantia-registry/badge)](https://scorecard.dev/viewer/?uri=github.com/anulum/probantia-registry)
 
 Probantia Registry is being built as the append-only, content-addressed record graph of the group's science: hypotheses, frozen protocols, attempts, admissions and refusals, model decisions and replication bundles, linked by digest and anchored by a transparency log. It covers:
 
