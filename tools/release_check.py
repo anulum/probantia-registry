@@ -7,29 +7,37 @@
 # PROBANTIA-REGISTRY — release gates
 """Check that one release version is declared everywhere and that the release tag names it.
 
-A release is admitted only in the ``release_or_deployment`` lifecycle. The repository releases a
-source archive and no package, so its version must be equal in the newest released ``CHANGELOG.md``
-section, ``CITATION.cff`` and ``.zenodo.json``, and in the tag when one is given. The tagged commit
-must be the checked-out commit and an ancestor of ``origin/main``.
+A release is admitted only when ``repository-domain.json`` declares the ``release_or_deployment``
+lifecycle. The repository releases a source archive and no package, so its version must be equal in
+the first released ``CHANGELOG.md`` section (dated with a real calendar date), ``CITATION.cff`` and
+``.zenodo.json``, and in the tag when one is given. The tag must be annotated and name the
+checked-out commit, the tracked files must be unchanged from that commit, and the commit must be an
+ancestor of ``origin/main``. Inputs are read only as regular files inside an admitted root.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime
+import errno
 import json
+import os
 import re
+import stat
 import sys
 from pathlib import Path
-from typing import TextIO
+from typing import NoReturn, TextIO
 
-from check_repository_metadata import LIFECYCLE
 from command_runner import ChildUnavailableError, run_child
+from repository_policy import admit_root
 
 RELEASE_LIFECYCLE = "release_or_deployment"
 MAX_INPUT_BYTES = 1_048_576
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
-RELEASED_HEADING = re.compile(r"(?m)^## \[([^\]]+)\] - ([0-9]{4}-[0-9]{2}-[0-9]{2})$")
+HEADING = re.compile(r"(?m)^## \[([^\]]*)\](.*)$")
+RELEASE_DATE = re.compile(r" - ([0-9]{4}-[0-9]{2}-[0-9]{2})")
 GIT = "/usr/bin/git"
+READ_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
 
 
 class ReleaseRefusal(Exception):
@@ -52,14 +60,22 @@ class ReleaseRefusal(Exception):
         self.exit_code = exit_code
 
 
+def _admitted(root: Path) -> Path:
+    admitted = admit_root(root)
+    if not isinstance(admitted, Path):
+        raise ReleaseRefusal(admitted.path, admitted.code, admitted.exit_code)
+    return admitted
+
+
 def _text(root: Path, name: str) -> str:
-    path = root / name
     try:
-        if path.is_symlink():
-            raise ReleaseRefusal(name, "input_link_refused")
-        with path.open("rb") as stream:
+        with os.fdopen(os.open(root / name, READ_FLAGS), "rb") as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise ReleaseRefusal(name, "input_not_regular")
             data = stream.read(MAX_INPUT_BYTES + 1)
     except OSError as error:
+        if error.errno == errno.ELOOP:
+            raise ReleaseRefusal(name, "input_link_refused") from error
         raise ReleaseRefusal(name, "input_unavailable", 3) from error
     if len(data) > MAX_INPUT_BYTES:
         raise ReleaseRefusal(name, "input_limit_exceeded")
@@ -67,6 +83,61 @@ def _text(root: Path, name: str) -> str:
         return data.decode("utf-8")
     except UnicodeDecodeError as error:
         raise ReleaseRefusal(name, "input_not_utf8") from error
+
+
+def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate member")
+        result[key] = value
+    return result
+
+
+def _reject_constant(_value: str) -> NoReturn:
+    raise ValueError("nonfinite JSON constant")
+
+
+def declared_lifecycle(root: Path) -> str:
+    """Read the lifecycle ``repository-domain.json`` declares.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        Admitted repository checkout.
+
+    Returns
+    -------
+    str
+        The declared lifecycle.
+    """
+    name = "repository-domain.json"
+    try:
+        document = json.loads(
+            _text(root, name), object_pairs_hook=_unique, parse_constant=_reject_constant
+        )
+    except (ValueError, RecursionError) as error:
+        raise ReleaseRefusal(name, "descriptor_not_json") from error
+    lifecycle = document.get("lifecycle") if isinstance(document, dict) else None
+    if not isinstance(lifecycle, str):
+        raise ReleaseRefusal(name, "lifecycle_missing")
+    return lifecycle
+
+
+def _changelog_version(text: str) -> str | None:
+    headings = HEADING.findall(text)
+    released = headings[1:] if headings and headings[0][0] == "Unreleased" else headings
+    if not released:
+        return None
+    name, rest = released[0]
+    dated = RELEASE_DATE.fullmatch(rest)
+    if dated is None:
+        return None
+    try:
+        datetime.date.fromisoformat(dated.group(1))
+    except ValueError:
+        return None
+    return str(name)
 
 
 def declared_versions(root: Path) -> dict[str, str | None]:
@@ -82,7 +153,7 @@ def declared_versions(root: Path) -> dict[str, str | None]:
     dict of str to str or None
         The version per surface; None where the surface declares none.
     """
-    released = RELEASED_HEADING.findall(_text(root, "CHANGELOG.md"))
+    changelog = _changelog_version(_text(root, "CHANGELOG.md"))
     citation = re.findall(r"(?m)^version: (\S+)$", _text(root, "CITATION.cff"))
     try:
         zenodo = json.loads(_text(root, ".zenodo.json"))
@@ -91,29 +162,29 @@ def declared_versions(root: Path) -> dict[str, str | None]:
     version = zenodo.get("version") if isinstance(zenodo, dict) else None
     return {
         "CITATION.cff": citation[0] if len(citation) == 1 else None,
-        "CHANGELOG.md": released[0][0] if released else None,
+        "CHANGELOG.md": changelog,
         ".zenodo.json": version if isinstance(version, str) else None,
     }
 
 
-def check_version(root: Path, tag: str | None = None, lifecycle: str = LIFECYCLE) -> str:
+def check_version(root: Path, tag: str | None = None) -> str:
     """Require one release version on every surface, and in the tag when given.
 
     Parameters
     ----------
     root : pathlib.Path
-        Repository checkout.
+        Repository checkout; only a ``release_or_deployment`` lifecycle in its
+        ``repository-domain.json`` admits a release.
     tag : str or None
         The release tag, ``v`` followed by the version.
-    lifecycle : str
-        The repository's declared lifecycle; only ``release_or_deployment`` admits a release.
 
     Returns
     -------
     str
         The agreed version, the one ``CITATION.cff`` declares.
     """
-    if lifecycle != RELEASE_LIFECYCLE:
+    root = _admitted(root)
+    if declared_lifecycle(root) != RELEASE_LIFECYCLE:
         raise ReleaseRefusal("repository-domain.json", "release_not_admitted")
     versions = declared_versions(root)
     version = versions["CITATION.cff"]
@@ -136,7 +207,7 @@ def _git(root: Path, *arguments: str) -> tuple[int, str]:
 
 
 def check_tag(root: Path, tag: str, ref: str) -> str:
-    """Require the ref to be the tag, naming the checked-out commit on ``origin/main``.
+    """Require the ref to be an annotated tag naming the unchanged checked-out commit on ``origin/main``.
 
     Parameters
     ----------
@@ -152,15 +223,28 @@ def check_tag(root: Path, tag: str, ref: str) -> str:
     str
         The version and the tagged commit, separated by a space.
     """
+    root = _admitted(root)
     version = check_version(root, tag)
     if ref != f"refs/tags/{tag}":
         raise ReleaseRefusal("ref", "ref_not_the_tag")
-    code, tagged = _git(root, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}^{{commit}}")
+    code, kind = _git(root, "cat-file", "-t", f"refs/tags/{tag}")
     if code != 0:
         raise ReleaseRefusal("tag", "tag_unavailable", 3)
-    _, head = _git(root, "rev-parse", "HEAD")
+    if kind != "tag":
+        raise ReleaseRefusal("tag", "tag_not_annotated")
+    code, tagged = _git(root, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}^{{commit}}")
+    if code != 0:
+        raise ReleaseRefusal("tag", "tag_not_on_a_commit")
+    code, head = _git(root, "rev-parse", "--verify", "HEAD")
+    if code != 0:
+        raise ReleaseRefusal("git", "head_unavailable", 3)
     if tagged != head:
         raise ReleaseRefusal("tag", "tag_not_checked_out")
+    code, changes = _git(root, "status", "--porcelain", "--untracked-files=no")
+    if code != 0:
+        raise ReleaseRefusal("git", "status_unavailable", 3)
+    if changes:
+        raise ReleaseRefusal("tag", "working_tree_changed")
     code, _ = _git(root, "merge-base", "--is-ancestor", tagged, "refs/remotes/origin/main")
     if code != 0:
         raise ReleaseRefusal("tag", "tag_not_on_main")
@@ -236,6 +320,7 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
                 "gate": "release_check",
                 "command": args.command,
                 "status": "pass",
+                "reasons": [],
                 **result,
             }
     text = json.dumps(document, sort_keys=True, indent=2) + "\n"

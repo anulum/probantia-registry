@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import datetime
 import json
 import os
 import re
@@ -46,7 +47,7 @@ def changelog_admitted(text: str, declared_version: str, lifecycle: str) -> bool
 
     ``[Unreleased]`` always comes first and only once. Released sections are admitted only in the
     ``release_or_deployment`` lifecycle, each as ``[X.Y.Z] - YYYY-MM-DD``, newest first, and none
-    newer than the declared release version.
+    newer than the declared release version. Every release date must be a real calendar date.
 
     Parameters
     ----------
@@ -77,6 +78,10 @@ def changelog_admitted(text: str, declared_version: str, lifecycle: str) -> bool
     for name, rest in released:
         match = _RELEASED.fullmatch(name)
         if match is None or not _RELEASE_DATE.fullmatch(rest):
+            return False
+        try:
+            datetime.date.fromisoformat(rest[3:])
+        except ValueError:
             return False
         versions.append(tuple(int(part) for part in match.groups()))
     ordered = all(newer > older for newer, older in zip(versions, versions[1:], strict=False))

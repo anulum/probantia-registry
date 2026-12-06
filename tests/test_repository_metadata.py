@@ -350,3 +350,32 @@ def test_invalid_root_name_is_reported_by_api_and_cli(value: str) -> None:
     output = io.StringIO()
     assert main(["--root", value, "--json"], output=output) == 4
     assert json.loads(output.getvalue())["status"] == "invalid"
+
+
+@pytest.mark.parametrize(("name", "exit_code"), [(INPUTS[0], 2), (INPUTS[1], 4), (INPUTS[2], 2)])
+def test_a_linked_or_non_regular_input_is_refused(
+    candidate: Path, name: str, exit_code: int
+) -> None:
+    """Refuse an input that is a link or not a regular file instead of following or blocking on it."""
+    path = candidate / name
+    target = candidate / "target"
+    target.write_bytes(path.read_bytes())
+    path.unlink()
+    path.symlink_to(target)
+    assert _api_report(candidate, exit_code)["reasons"] == [
+        {"path": name, "code": "input_link_refused"}
+    ]
+    path.unlink()
+    os.mkfifo(path)
+    assert _api_report(candidate, exit_code)["reasons"] == [
+        {"path": name, "code": "input_not_regular"}
+    ]
+
+
+def test_a_linked_root_is_refused(candidate: Path) -> None:
+    """Refuse a checkout reached through a link before reading any input."""
+    linked = candidate.parent / "linked"
+    linked.symlink_to(candidate)
+    assert _api_report(linked, 2)["reasons"] == [
+        {"path": "repository_root", "code": "root_link_refused"}
+    ]

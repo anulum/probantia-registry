@@ -10,12 +10,17 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import json
+import os
+import stat
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import NoReturn, TextIO
+
+from repository_policy import admit_root
 
 REPOSITORY_NAME = "PROBANTIA-REGISTRY"
 #: The Tier-0 lifecycle phases a published repository may declare, in order. A repository stays at
@@ -187,10 +192,15 @@ def _schema_bytes() -> bytes:
 
 
 def _read(root: Path, relative: str, invalid_exit: int) -> bytes | Issue:
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
     try:
-        with (root / relative).open("rb") as stream:
+        with os.fdopen(os.open(root / relative, flags), "rb") as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                return Issue(relative, "input_not_regular", invalid_exit)
             data = stream.read(MAX_INPUT_BYTES + 1)
-    except OSError:
+    except OSError as error:
+        if error.errno == errno.ELOOP:
+            return Issue(relative, "input_link_refused", invalid_exit)
         return Issue(relative, "required_input_unavailable", 3)
     if len(data) > MAX_INPUT_BYTES:
         return Issue(relative, "input_limit_exceeded", invalid_exit)
@@ -229,14 +239,13 @@ def validate_repository_metadata(root: Path) -> Report:
     an on-disk schema can select a different validator or policy. This check
     checks the executing interpreter version, without qualifying the complete
     installed package graph or domain behaviour.
-    Invalid UTF-8 or NUL-containing root names return an invocation diagnosis.
+    Invalid UTF-8 or NUL-containing root names return an invocation diagnosis, and a linked root
+    or ancestor is refused. Each input must be a regular file, never a link.
     """
-    try:
-        str(root).encode("utf-8")
-        if "\0" in str(root):
-            raise ValueError("invalid root")
-    except ValueError:
-        return Report((Issue("invocation", "invalid_root", 4),))
+    admitted = admit_root(root)
+    if not isinstance(admitted, Path):
+        return Report((Issue(admitted.path, admitted.code, admitted.exit_code),))
+    root = admitted
     reasons: list[Issue] = []
     if sys.version_info != (3, 13, 16, "final", 0):
         reasons.append(Issue("tooling_python", "interpreter_not_selected", 3))
