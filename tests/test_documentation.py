@@ -19,7 +19,15 @@ from pathlib import Path
 
 import pytest
 
-from check_documentation import changelog_admitted, main, release_version, validate_documentation
+from check_documentation import (
+    changelog_admitted,
+    doi_declared,
+    main,
+    release_version,
+    unsupported_link,
+    validate_documentation,
+)
+from documentation_policy import CONCEPT_DOI, DOI_LINKS
 from repository_policy import PUBLIC_PATHS
 
 SOURCE = Path(__file__).resolve().parents[1]
@@ -659,3 +667,52 @@ def test_release_version_is_read_or_empty(tmp_path: Path) -> None:
     assert release_version(tmp_path) == ""
     (tmp_path / "CITATION.cff").write_text("cff-version: 1.2.0\nversion: 0.0.1\n")
     assert release_version(tmp_path) == "0.0.1"
+
+
+DOI_BADGE = "[![DOI](" + DOI_LINKS[0] + ")](" + DOI_LINKS[1] + ")"
+
+
+def test_the_citation_and_readme_carry_the_declared_concept_doi(candidate: Path) -> None:
+    """Accept the concept DOI badge and its link while the citation declares that DOI."""
+    assert doi_declared(SOURCE) is True
+    assert DOI_BADGE in (candidate / "README.md").read_text()
+    assert _codes(candidate) == (0, set())
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "[![DOI](" + DOI_LINKS[0] + ")](https://doi.org/10.5281/zenodo.1)",
+        "[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.1.svg)](" + DOI_LINKS[1] + ")",
+        "[![DOI](" + DOI_LINKS[0] + "?style=flat)](" + DOI_LINKS[1] + ")",
+        "[![DOI](" + DOI_LINKS[0] + ")](" + DOI_LINKS[1] + "/)",
+        "[![DOI](" + DOI_LINKS[0] + ")](" + DOI_LINKS[1] + "1)",
+        "[![DOI](" + DOI_LINKS[0] + ")](" + DOI_LINKS[1].replace("https:", "http:") + ")",
+        "[![DOI](" + DOI_LINKS[0].replace("DOI", "doi") + ")](" + DOI_LINKS[1] + ")",
+        "[DOI](" + DOI_LINKS[1] + "#latest)",
+        "Cite " + CONCEPT_DOI + ".",
+        DOI_LINKS[1],
+    ],
+)
+def test_every_other_doi_form_stays_refused(candidate: Path, body: str) -> None:
+    """Refuse another DOI, any near form of the two admitted links and the DOI in visible text."""
+    path = candidate / "README.md"
+    path.write_text(path.read_text() + "\n\n" + body + "\n")
+    assert "unsupported_publication_claim" in _codes(candidate)[1]
+
+
+def test_the_doi_links_are_admitted_only_while_declared(tmp_path: Path) -> None:
+    """Admit the two DOI links only while the citation declares exactly the concept DOI."""
+    assert doi_declared(tmp_path) is False
+    (tmp_path / "CITATION.cff").write_bytes(b"\xff")
+    assert doi_declared(tmp_path) is False
+    (tmp_path / "CITATION.cff").write_text("doi: " + CONCEPT_DOI + "\ndoi: " + CONCEPT_DOI + "\n")
+    assert doi_declared(tmp_path) is False
+    (tmp_path / "CITATION.cff").write_text("doi: 10.5281/zenodo.1\n")
+    assert doi_declared(tmp_path) is False
+    (tmp_path / "CITATION.cff").write_text("cff-version: 1.2.0\ndoi: " + CONCEPT_DOI + "\n")
+    assert doi_declared(tmp_path) is True
+    assert [unsupported_link(link, True) for link in DOI_LINKS] == [False, False]
+    assert [unsupported_link(link, False) for link in DOI_LINKS] == [True, True]
+    assert unsupported_link("https://doi.org/10.5281/zenodo.1", True) is True
+    assert unsupported_link("https://example.invalid/", False) is False

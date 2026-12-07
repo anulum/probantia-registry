@@ -379,3 +379,35 @@ def test_a_linked_root_is_refused(candidate: Path) -> None:
     assert _api_report(linked, 2)["reasons"] == [
         {"path": "repository_root", "code": "root_link_refused"}
     ]
+
+
+@pytest.mark.parametrize(("name", "exit_code"), [(INPUTS[0], 2), (INPUTS[1], 4), (INPUTS[2], 2)])
+def test_a_directory_input_is_not_regular(candidate: Path, name: str, exit_code: int) -> None:
+    """Classify a directory where an input file is expected as not regular, never as unavailable."""
+    path = candidate / name
+    path.unlink()
+    path.mkdir()
+    assert _api_report(candidate, exit_code)["reasons"] == [
+        {"path": name, "code": "input_not_regular"}
+    ]
+
+
+def test_a_linked_schema_directory_is_refused(candidate: Path) -> None:
+    """Refuse the schema when its parent directory is a link, without following that link."""
+    schemas = candidate / "schemas"
+    moved = candidate.parent / (candidate.name + "-schemas")
+    schemas.rename(moved)
+    schemas.symlink_to(moved, target_is_directory=True)
+    assert _api_report(candidate, 4)["reasons"] == [
+        {"path": INPUTS[1], "code": "input_link_refused"}
+    ]
+
+
+def test_a_schema_parent_that_is_not_a_directory_is_unavailable(candidate: Path) -> None:
+    """Report the schema as unavailable when its parent is a regular file."""
+    schemas = candidate / "schemas"
+    shutil.rmtree(schemas)
+    schemas.write_bytes(b"")
+    assert _api_report(candidate, 3)["reasons"] == [
+        {"path": INPUTS[1], "code": "required_input_unavailable"}
+    ]

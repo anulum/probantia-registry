@@ -385,3 +385,34 @@ def test_the_native_command_runs_as_its_own_process() -> None:
     )
     assert result.returncode == 0
     assert json.loads(result.stdout)["status"] == "pass"
+
+
+def test_a_directory_surface_is_not_regular(release: Path) -> None:
+    """Classify a directory where a surface file is expected as not regular, never as unavailable."""
+    path = release / "CITATION.cff"
+    path.unlink()
+    path.mkdir()
+    with pytest.raises(ReleaseRefusal) as refused:
+        check_version(release)
+    assert (refused.value.path, refused.value.code, refused.value.exit_code) == (
+        "CITATION.cff",
+        "input_not_regular",
+        2,
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '{"version": "0.0.1", "version": "0.0.1"}',
+        '{"version": "0.0.1", "size": NaN}',
+        '{"version": "0.0.1", "size": -Infinity}',
+        "[" * 100_000 + "]" * 100_000,
+    ],
+)
+def test_the_zenodo_metadata_is_read_strictly(release: Path, text: str) -> None:
+    """Refuse duplicate members, non-finite numbers and unbounded nesting in .zenodo.json."""
+    (release / ".zenodo.json").write_text(text)
+    with pytest.raises(ReleaseRefusal) as refused:
+        declared_versions(release)
+    assert (refused.value.path, refused.value.code) == (".zenodo.json", "zenodo_not_json")

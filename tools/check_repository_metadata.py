@@ -191,13 +191,33 @@ def _schema_bytes() -> bytes:
     return (json.dumps(repository_schema(), sort_keys=True, indent=2) + "\n").encode("utf-8")
 
 
+def _open_beneath(root: Path, relative: str, flags: int) -> int:
+    """Open a fixed relative path beneath ``root`` without following a link in any component."""
+    *parents, name = relative.split("/")
+    directory = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        for part in parents:
+            child = os.open(part, flags, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        return os.open(name, flags, dir_fd=directory)
+    finally:
+        os.close(directory)
+
+
 def _read(root: Path, relative: str, invalid_exit: int) -> bytes | Issue:
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
     try:
-        with os.fdopen(os.open(root / relative, flags), "rb") as stream:
-            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+        descriptor = _open_beneath(root, relative, flags)
+        try:
+            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
                 return Issue(relative, "input_not_regular", invalid_exit)
-            data = stream.read(MAX_INPUT_BYTES + 1)
+            with os.fdopen(descriptor, "rb") as stream:
+                descriptor = -1
+                data = stream.read(MAX_INPUT_BYTES + 1)
+        finally:
+            if descriptor >= 0:
+                os.close(descriptor)
     except OSError as error:
         if error.errno == errno.ELOOP:
             return Issue(relative, "input_link_refused", invalid_exit)
@@ -240,7 +260,8 @@ def validate_repository_metadata(root: Path) -> Report:
     checks the executing interpreter version, without qualifying the complete
     installed package graph or domain behaviour.
     Invalid UTF-8 or NUL-containing root names return an invocation diagnosis, and a linked root
-    or ancestor is refused. Each input must be a regular file, never a link.
+    or ancestor is refused. Each input must be a regular file, never a link, and no directory on
+    the way to it may be a link.
     """
     admitted = admit_root(root)
     if not isinstance(admitted, Path):

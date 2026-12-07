@@ -24,6 +24,8 @@ from check_repository_metadata import LIFECYCLE
 from documentation_html import HtmlDocument, inspect_html
 from documentation_policy import (
     API_MODULES,
+    CONCEPT_DOI,
+    DOI_LINKS,
     FORBIDDEN_TEXT,
     PRIVATE_PARTS,
     RENDERED_ROOT_DOCUMENTS,
@@ -40,6 +42,7 @@ _HEADING = re.compile(r"(?m)^##\s+\[([^\]]*)\](.*)$")
 _RELEASED = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 _RELEASE_DATE = re.compile(r" - [0-9]{4}-[0-9]{2}-[0-9]{2}")
 _CITATION_VERSION = re.compile(r"(?m)^version: (\S+)$")
+_CITATION_DOI = re.compile(r"(?m)^doi: (\S+)$")
 
 
 def changelog_admitted(text: str, declared_version: str, lifecycle: str) -> bool:
@@ -107,6 +110,49 @@ def release_version(root: Path) -> str:
         return ""
     versions = _CITATION_VERSION.findall(text)
     return versions[0] if len(versions) == 1 else ""
+
+
+def doi_declared(root: Path) -> bool:
+    """Report whether ``CITATION.cff`` declares exactly the repository's concept DOI.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        Repository checkout.
+
+    Returns
+    -------
+    bool
+        True only when the citation metadata is readable and its one ``doi`` field is
+        ``CONCEPT_DOI``.
+    """
+    try:
+        text = (root / "CITATION.cff").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+    return _CITATION_DOI.findall(text) == [CONCEPT_DOI]
+
+
+def unsupported_link(value: str, declared: bool) -> bool:
+    """Report an unsupported publication claim in one document link.
+
+    Parameters
+    ----------
+    value : str
+        One href or src value of a document.
+    declared : bool
+        Whether ``CITATION.cff`` declares the repository's concept DOI.
+
+    Returns
+    -------
+    bool
+        True when the link carries a claim the repository does not support. While the concept
+        DOI is declared, a link whose whole value is one of ``DOI_LINKS`` is admitted. Every
+        other link is checked like text.
+    """
+    if declared and value in DOI_LINKS:
+        return False
+    return UNSUPPORTED_CLAIM.search(value) is not None
 
 
 def _tree(root: Path, relative: str, limit: int) -> tuple[list[str], list[DocumentationIssue]]:
@@ -197,12 +243,16 @@ def _api_anchors(root: Path, module: str) -> frozenset[str] | DocumentationIssue
 
 
 def _link_issues(
-    root: Path, name: str, document: HtmlDocument, anchors: dict[Path, frozenset[str]]
+    root: Path,
+    name: str,
+    document: HtmlDocument,
+    anchors: dict[Path, frozenset[str]],
+    declared: bool,
 ) -> list[DocumentationIssue]:
     reasons: list[DocumentationIssue] = []
     for index, value in enumerate(document.links):
         location = name + ":link[" + str(index) + "]"
-        if UNSUPPORTED_CLAIM.search(value):
+        if unsupported_link(value, declared):
             reasons.append(DocumentationIssue(location, "unsupported_publication_claim"))
         try:
             link = urlsplit(value)
@@ -274,6 +324,7 @@ def validate_documentation(root: Path) -> DocumentationReport:
     if configuration.exit_code:
         return DocumentationReport(configuration.reasons)
     root = Path(os.path.abspath(root))
+    declared = doi_declared(root)
     reasons: list[DocumentationIssue] = []
     try:
         import markdown
@@ -346,7 +397,7 @@ def validate_documentation(root: Path) -> DocumentationReport:
     source_anchors = {root / name: doc.anchors for name, doc in documents.items()}
     site_anchors = {root / name: doc.anchors for name, doc in html.items()}
     for name, doc in documents.items():
-        reasons.extend(_link_issues(root, name, doc, source_anchors))
+        reasons.extend(_link_issues(root, name, doc, source_anchors, declared))
         directives = [
             fragment.removeprefix(":::").strip()
             for fragment, pre in doc.text
@@ -389,7 +440,13 @@ def validate_documentation(root: Path) -> DocumentationReport:
                 reasons.append(DocumentationIssue(name, "rendered_text_differs"))
     for name, doc in html.items():
         reasons.extend(
-            _link_issues(site, str(Path(name).relative_to(".tool-cache/site")), doc, site_anchors)
+            _link_issues(
+                site,
+                str(Path(name).relative_to(".tool-cache/site")),
+                doc,
+                site_anchors,
+                declared,
+            )
         )
     required_text = {
         "README.md": "There is no append, project or withdraw command, no registered record format, and no stored record, roster or public projection.",

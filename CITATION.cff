@@ -10,6 +10,7 @@ message: Cite this release when using its architectural material.
 title: Probantia Registry
 version: 0.0.1
 date-released: '2026-12-06'
+doi: 10.5281/zenodo.24906279
 authors:
   - family-names: Šotek
     given-names: Miroslav

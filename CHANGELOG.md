@@ -12,6 +12,14 @@ PROBANTIA-REGISTRY — repository foundation
 
 ## [Unreleased]
 
+### Added
+
+- The README shows the repository's concept DOI badge and says that each release is archived on Zenodo; the concept DOI always resolves to the newest archived release. CITATION.cff declares that DOI, and RELEASING.md says it does not change with a release. The README's non-claims and VALIDATION's limits no longer name a DOI. The documentation check admits exactly the badge image and its doi.org target, each as a whole link value and only while CITATION.cff declares that DOI; every other DOI or doi.org reference, in a link or in visible text, is still refused.
+
+### Fixed
+
+- A directory given where the release check or the metadata check expects a file is refused as not regular instead of unavailable: the file type is checked on the opened descriptor before it is read. The release check reads .zenodo.json strictly, refusing duplicate members and non-finite numbers, as it reads the repository descriptor. The metadata check opens each input beneath the root without following a link in any component, so a linked schemas directory is refused.
+
 ## [0.0.1] - 2026-12-06
 
 ### Added

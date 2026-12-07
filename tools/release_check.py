@@ -69,10 +69,16 @@ def _admitted(root: Path) -> Path:
 
 def _text(root: Path, name: str) -> str:
     try:
-        with os.fdopen(os.open(root / name, READ_FLAGS), "rb") as stream:
-            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+        descriptor = os.open(root / name, READ_FLAGS)
+        try:
+            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
                 raise ReleaseRefusal(name, "input_not_regular")
-            data = stream.read(MAX_INPUT_BYTES + 1)
+            with os.fdopen(descriptor, "rb") as stream:
+                descriptor = -1
+                data = stream.read(MAX_INPUT_BYTES + 1)
+        finally:
+            if descriptor >= 0:
+                os.close(descriptor)
     except OSError as error:
         if error.errno == errno.ELOOP:
             raise ReleaseRefusal(name, "input_link_refused") from error
@@ -156,8 +162,10 @@ def declared_versions(root: Path) -> dict[str, str | None]:
     changelog = _changelog_version(_text(root, "CHANGELOG.md"))
     citation = re.findall(r"(?m)^version: (\S+)$", _text(root, "CITATION.cff"))
     try:
-        zenodo = json.loads(_text(root, ".zenodo.json"))
-    except ValueError as error:
+        zenodo = json.loads(
+            _text(root, ".zenodo.json"), object_pairs_hook=_unique, parse_constant=_reject_constant
+        )
+    except (ValueError, RecursionError) as error:
         raise ReleaseRefusal(".zenodo.json", "zenodo_not_json") from error
     version = zenodo.get("version") if isinstance(zenodo, dict) else None
     return {

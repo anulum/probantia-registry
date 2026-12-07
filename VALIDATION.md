@@ -44,5 +44,5 @@ The Python repository controls and their dedicated tests are enrolled in:
 
 **The maintained repository controls do not establish:**
 - domain correctness;
-- a package release or DOI;
+- a package release;
 - hosted acceptance.
