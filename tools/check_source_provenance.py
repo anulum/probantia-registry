@@ -80,7 +80,7 @@ SELECTED_ORIGINALS = {
     # The PEP 561 typing marker: exactly empty, so it carries no licence text and REUSE skips it.
     "src/probantia_registry/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
 }
-COMMENT_SUFFIXES = frozenset({".py", ".md", ".yml", ".yaml", ".toml", ".cff", ".in", ".txt"})
+COMMENT_SUFFIXES = frozenset({".py", ".md", ".yml", ".yaml", ".toml", ".cff", ".in", ".txt", ".sh"})
 COMMENT_NAMES = frozenset(
     {".editorconfig", ".gitattributes", ".gitignore", "Makefile", "CODEOWNERS"}
 )

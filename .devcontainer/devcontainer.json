@@ -1,0 +1,15 @@
+{
+  "name": "PROBANTIA-REGISTRY",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04@sha256:d94c97dd9cacf183d0a6fd12a8e87b526e9e928307674ae9c94139139c0c6eae",
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "remoteEnv": {
+    "PROBANTIA_REGISTRY_REJECTION_PYTHON": "${containerWorkspaceFolder}/.tool-cache/python-rejection/bin/python",
+    "PRE_COMMIT_HOME": "${containerWorkspaceFolder}/.tool-cache/pre-commit",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "RUNNER_TEMP": "/tmp",
+    "TMPDIR": "${containerWorkspaceFolder}/.tool-cache/tmp",
+    "UV_CACHE_DIR": "${containerWorkspaceFolder}/.tool-cache/uv-cache",
+    "UV_LINK_MODE": "hardlink",
+    "UV_PYTHON_INSTALL_DIR": "${containerWorkspaceFolder}/.tool-cache/python"
+  }
+}

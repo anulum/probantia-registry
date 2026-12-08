@@ -12,6 +12,10 @@ PROBANTIA-REGISTRY — repository foundation
 
 The repository-metadata command is implemented. It validates the source-selected local descriptor, exact schema bytes and actual development lock. The source-provenance command is also implemented. A selected native-file bootstrap is also implemented for development executables. Development-dependency alignment is also available. Workflow inspection, documentation inspection, inventory and preflight orchestration are implemented. Their complete integration and qualification remain in progress.
 
+## Development container
+
+`.devcontainer/devcontainer.json` names the Ubuntu 24.04 development-container base image (`mcr.microsoft.com/devcontainers/base`), the release the CI runners use, by digest, with no added features, extensions, mounts or privileges; it gives every command the environment the CI workflows set (the uv cache and link mode, the temporary and hook directories, no bytecode files) plus the interpreter directory, the rejection interpreter and, as the runner does, a temporary directory outside the checkout (`RUNNER_TEMP`), and runs `.devcontainer/setup.sh` once after creation. The script installs uv 0.13.12 from its release archive only after the archive matches the SHA-256 the CI workflow pins, then runs the commands CI runs to prepare its environment: the cache directories, the hash-locked tooling environment for CPython 3.13.16, the rejection fixture for CPython 3.12.14 and the selected native tools. `tests/test_devcontainer.py` keeps the image pin, the uv version and checksum, the environment and those commands equal to the workflow policy's own values, so a change to one without the other fails the tests. The tests check the declared environment; a container is built and `make ci` run inside it when the files change, not in every CI run.
+
 ## Available commands
 
 Run from the repository root using its selected development environment:

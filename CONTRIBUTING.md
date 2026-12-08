@@ -25,6 +25,8 @@ Run make native-tools before hooks and native-tool tests in a fresh checkout. Do
 
 ## Development environment
 
+The development container builds the same environment as CI. Open the repository in any tool that reads `.devcontainer/devcontainer.json`; the image is the Ubuntu 24.04 development-container base image, the release the CI runners use, pinned by digest, and `.devcontainer/setup.sh` installs the uv release CI uses, after checking its SHA-256, then runs CI's environment commands and installs the selected native tools. Inside it, `make ci` runs the full checks. Without the container, prepare the same environment by hand:
+
 The selected tooling platform is Linux x86-64 with CPython 3.13.16. Begin with the verified uv 0.13.12 tool identified in workflow-provenance.json; these instructions do not install an arbitrary latest tool. Run from this checkout on the intended working filesystem:
 
     mkdir -p .tool-cache/tmp .tool-cache/pre-commit
