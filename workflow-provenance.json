@@ -152,6 +152,21 @@
       "action_bytes": 6501,
       "transitive_image_tag": "ghcr.io/pypa/gh-action-pypi-publish:7245906fb61fa33a13554f9d5fb856fe61758086",
       "transitive_image_digest_qualified": false
+    },
+    {
+      "repo": "step-security/harden-runner",
+      "selected_tag": "v2.24.0",
+      "commit": "a0aec960f8e7f7f2a0335a089fb53d28a4bedeab",
+      "action_path": "action.yml",
+      "action_sha256": "cb34e89731ca610095cc85754e61531a7117e1c6cb783291bcec0c8848e6ac61",
+      "licence": {
+        "path": "LICENSE",
+        "spdx_id": "Apache-2.0",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "bytes": 11357
+      },
+      "source_url": "https://github.com/step-security/harden-runner/tree/a0aec960f8e7f7f2a0335a089fb53d28a4bedeab",
+      "action_bytes": 4051
     }
   ],
   "codeql_bundle": {
@@ -180,7 +195,8 @@
     "The Scorecard publication job pins ossf/scorecard-action by commit; that action runs its image by the tag v2.6.0, so the image digest observed at selection is recorded but not enforced by the runner. The Scorecard service's acceptance of a published result is not qualified.",
     "Local CPython 3.13.16 uses the separately recorded original source observation. Updated uv selects a newer standalone build of that same version for a fresh bootstrap; neither runtime byte equivalence nor hosted execution is qualified.",
     "The artifact and cache services that carry the shard plan, the check report, the shard reports and the timing record are maintained externally. The combine job verifies the evidence it receives; a timing-cache miss changes only the shard plan, never which tests run.",
-    "The package publication job pins pypa/gh-action-pypi-publish by commit; that composite action runs its container image by a tag equal to the pinned commit, so the image digest is not enforced by the runner. PyPI's acceptance of an upload and its attestations are verified after publication, not by this check."
+    "The package publication job pins pypa/gh-action-pypi-publish by commit; that composite action runs its container image by a tag equal to the pinned commit, so the image digest is not enforced by the runner. PyPI's acceptance of an upload and its attestations are verified after publication, not by this check.",
+    "Harden-Runner runs in audit mode: it records each job's outbound connections and, by default, sends that egress telemetry to StepSecurity's service; it blocks no connection until the allow-list unit, and its reports are not qualified here."
   ],
   "workflow_definitions_prepared": true,
   "complete_pipeline_wiring_qualified": false,

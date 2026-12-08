@@ -43,6 +43,10 @@ jobs:
       CI_JOB_CLASS: release-build
       CI_SOURCE_SCOPE: maintained-python-and-repository
     steps:
+    - name: Audit the runner's network egress
+      uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+      with:
+        egress-policy: audit
     - name: Read the exact tagged source
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
@@ -103,6 +107,10 @@ jobs:
       CI_JOB_CLASS: package-publication
       CI_SOURCE_SCOPE: release-artefacts
     steps:
+    - name: Audit the runner's network egress
+      uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+      with:
+        egress-policy: audit
     - name: Receive the built artefacts
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
       with:

@@ -54,7 +54,7 @@ def test_actual_publication_workflow_decodes_with_native_scalar_types() -> None:
     assert value["on"] == PUBLICATION_TRIGGERS
     job = value["jobs"]["publication"]
     assert type(job["timeout-minutes"]) is int
-    assert job["steps"][1]["with"]["publish_results"] is True
+    assert job["steps"][2]["with"]["publish_results"] is True
 
 
 def test_github_boolean_resolution_does_not_mutate_the_other_native_loader() -> None:

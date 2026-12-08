@@ -34,6 +34,10 @@ jobs:
       CI_JOB_CLASS: hook-parity
       CI_SOURCE_SCOPE: maintained-python-and-repository
     steps:
+    - name: Audit the runner's network egress
+      uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+      with:
+        egress-policy: audit
     - name: Read the exact source
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:

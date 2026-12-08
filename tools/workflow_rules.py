@@ -14,7 +14,7 @@ from pathlib import Path
 
 from check_repository_metadata import LIFECYCLE, SCOPE
 
-PROVENANCE_SHA256 = "bf511672cf227ecad2379c64f6da1ea52f974b0d6d6eb24fc527eb11800b6245"
+PROVENANCE_SHA256 = "0e5516701e1968816dadceda47c92f204b3abd9ae802fd9654b143c895775e8e"
 ROLES = {
     "ci.yml": "correctness",
     "pre-commit.yml": "hook-parity",
@@ -29,6 +29,13 @@ ROLES = {
 CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 SETUP_UV = "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951"
 CODEQL_INIT = "github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934"
+#: Tier 0 v2 F08: the runner's network egress is audited in every job before the allow-list unit blocks it.
+HARDEN_RUNNER = "step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab"
+HARDEN_STEP: dict[str, object] = {
+    "name": "Audit the runner's network egress",
+    "uses": HARDEN_RUNNER,
+    "with": {"egress-policy": "audit"},
+}
 CODEQL_ANALYZE = "github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934"
 PUBLICATION_ACTION = "ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5"
 PUBLICATION_SCOPE = "$" + "{{ github.event.repository.private == false }}"
@@ -37,6 +44,7 @@ PUBLICATION_TRIGGERS: dict[str, object] = {
     "schedule": [{"cron": "47 5 * * 1"}],
 }
 PUBLICATION_STEPS: list[dict[str, object]] = [
+    HARDEN_STEP,
     {
         "name": "Read the exact source",
         "uses": CHECKOUT,
@@ -58,6 +66,7 @@ MAX_BYTES = 262_144
 
 
 BASE_OPERATIONS: list[tuple[str, str]] = [
+    ("uses", HARDEN_RUNNER),
     ("uses", "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"),
     (
         "run",
@@ -146,9 +155,9 @@ _SETUP_STEPS: list[dict[str, object]] = [
         "uses": CHECKOUT,
         "with": {"persist-credentials": False, "fetch-depth": 0},
     },
-    {"name": "Prepare local cache directories", "run": BASE_OPERATIONS[1][1]},
+    {"name": "Prepare local cache directories", "run": BASE_OPERATIONS[2][1]},
     {"name": "Select the verified uv release", "uses": SETUP_UV, "with": SETUP_UV_INPUTS},
-    {"name": "Create the actual tooling environment", "run": BASE_OPERATIONS[3][1]},
+    {"name": "Create the actual tooling environment", "run": BASE_OPERATIONS[4][1]},
 ]
 _RUNTIME_STEPS: list[dict[str, object]] = [
     {"name": "Provision the real unsupported-runtime fixture", "run": REJECTION_FIXTURE},
@@ -205,6 +214,7 @@ CI_JOBS: dict[str, dict[str, object]] = {
         "outputs": {"plan-id": _expression("steps.plan-upload.outputs.artifact-id")},
         "env": _job_environment("plan"),
         "steps": [
+            HARDEN_STEP,
             *_SETUP_STEPS,
             {
                 "name": "Restore the measured module durations",
@@ -233,6 +243,7 @@ CI_JOBS: dict[str, dict[str, object]] = {
         "outputs": {"report-id": _expression("steps.checks-upload.outputs.artifact-id")},
         "env": _job_environment("correctness"),
         "steps": [
+            HARDEN_STEP,
             *_SETUP_STEPS,
             *_RUNTIME_STEPS,
             {
@@ -258,6 +269,7 @@ CI_JOBS: dict[str, dict[str, object]] = {
         "strategy": {"fail-fast": False, "matrix": {"shard": list(range(SHARD_COUNT))}},
         "env": _job_environment("test-shard"),
         "steps": [
+            HARDEN_STEP,
             *_SETUP_STEPS,
             *_RUNTIME_STEPS,
             _DOWNLOAD_PLAN,
@@ -280,6 +292,7 @@ CI_JOBS: dict[str, dict[str, object]] = {
         "needs": ["plan", "validation", "shard"],
         "env": _job_environment("combine"),
         "steps": [
+            HARDEN_STEP,
             *_SETUP_STEPS,
             _DOWNLOAD_PLAN,
             {
@@ -308,6 +321,7 @@ CI_JOBS: dict[str, dict[str, object]] = {
         "if": _expression(_MAIN_PUSH),
         "env": _job_environment("record"),
         "steps": [
+            HARDEN_STEP,
             *_SETUP_STEPS,
             _DOWNLOAD_PLAN,
             _DOWNLOAD_REPORTS,
@@ -339,7 +353,7 @@ CI_JOBS: dict[str, dict[str, object]] = {
             "RECORD_RESULT": _expression("needs.record.result"),
             "RECORD_REQUIRED": _expression(_MAIN_PUSH),
         },
-        "steps": [{"name": "Require every real result", "run": _GATE_COMMAND}],
+        "steps": [HARDEN_STEP, {"name": "Require every real result", "run": _GATE_COMMAND}],
     },
 }
 
@@ -378,6 +392,7 @@ PACKAGE_JOBS: dict[str, dict[str, object]] = {
             "CI_SOURCE_SCOPE": "maintained-python-and-repository",
         },
         "steps": [
+            HARDEN_STEP,
             {
                 "name": "Read the exact tagged source",
                 "uses": CHECKOUT,
@@ -429,6 +444,7 @@ PACKAGE_JOBS: dict[str, dict[str, object]] = {
         "permissions": {"contents": "read", "id-token": "write"},
         "env": {"CI_JOB_CLASS": "package-publication", "CI_SOURCE_SCOPE": "release-artefacts"},
         "steps": [
+            HARDEN_STEP,
             {
                 "name": "Receive the built artefacts",
                 "uses": DOWNLOAD_ARTIFACT,
@@ -506,6 +522,8 @@ class WorkflowReport:
 def _action_valid(action: str, inputs: object) -> bool:
     if not isinstance(inputs, dict):
         return False
+    if action == HARDEN_RUNNER:
+        return inputs == {"egress-policy": "audit"}
     if action == CHECKOUT:
         return inputs == {"persist-credentials": False, "fetch-depth": 0}
     if action == SETUP_UV:

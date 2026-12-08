@@ -36,6 +36,10 @@ jobs:
       CI_JOB_CLASS: plan
       CI_SOURCE_SCOPE: maintained-python-and-repository
     steps:
+    - name: Audit the runner's network egress
+      uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+      with:
+        egress-policy: audit
     - name: Read the exact source
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
@@ -89,6 +93,10 @@ jobs:
       CI_JOB_CLASS: correctness
       CI_SOURCE_SCOPE: maintained-python-and-repository
     steps:
+    - name: Audit the runner's network egress
+      uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+      with:
+        egress-policy: audit
     - name: Read the exact source
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
@@ -152,6 +160,10 @@ jobs:
       CI_JOB_CLASS: test-shard
       CI_SOURCE_SCOPE: maintained-python-and-repository
     steps:
+    - name: Audit the runner's network egress
+      uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+      with:
+        egress-policy: audit
     - name: Read the exact source
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
@@ -216,6 +228,10 @@ jobs:
       CI_JOB_CLASS: combine
       CI_SOURCE_SCOPE: maintained-python-and-repository
     steps:
+    - name: Audit the runner's network egress
+      uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+      with:
+        egress-policy: audit
     - name: Read the exact source
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
@@ -279,6 +295,10 @@ jobs:
       CI_JOB_CLASS: record
       CI_SOURCE_SCOPE: maintained-python-and-repository
     steps:
+    - name: Audit the runner's network egress
+      uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+      with:
+        egress-policy: audit
     - name: Read the exact source
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
@@ -349,6 +369,10 @@ jobs:
       RECORD_RESULT: ${{ needs.record.result }}
       RECORD_REQUIRED: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     steps:
+    - name: Audit the runner's network egress
+      uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+      with:
+        egress-policy: audit
     - name: Require every real result
       run: |-
         test "$PLAN_RESULT" = success
