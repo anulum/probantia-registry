@@ -126,6 +126,8 @@ PUBLIC_PATHS = REQUIRED_PATHS | frozenset(
         "tests/test_workflow_rules.py",
         "tests/test_workflow_yaml.py",
         "tools/bootstrap_native_tools.py",
+        "tools/osv_audit.py",
+        "tests/test_osv_audit.py",
         "tools/command_runner.py",
         "tools/documentation_html.py",
         "tools/documentation_policy.py",

@@ -1,6 +1,6 @@
 {
   "project": "PROBANTIA-REGISTRY",
-  "scope": "Selected Linux x86-64 development executables; archive and native file identity only, not reproducible-build or audit qualification",
+  "scope": "Selected Linux x86-64 development executables; release download and native file identity only, not reproducible-build or audit qualification",
   "source_selection_date": "2026-10-20",
   "tools": [
     {
@@ -62,6 +62,29 @@
       ],
       "actual_native_execution_qualified": false,
       "licence_expression": "MIT"
+    },
+    {
+      "name": "osv-scanner",
+      "version": "2.7.1",
+      "platform": "linux-x86_64",
+      "upstream_repository": "https://github.com/google/osv-scanner",
+      "upstream_commit": "02f96a40691c2d155fdda799af436e111231e365",
+      "release_tag": "v2.7.1",
+      "selection_date": "2026-12-08",
+      "binary_name": "osv-scanner_linux_amd64",
+      "binary_url": "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64",
+      "binary_size": 58187936,
+      "binary_sha256": "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8",
+      "binary_digest_sources": [
+        "GitHub release asset digest",
+        "osv-scanner_SHA256SUMS of the release (554 bytes, f7d6b86d974ad856e2e944e3556d58033d76b7bb7126c76731129f1f1a12fd89)"
+      ],
+      "licence_name": "LICENSE",
+      "licence_size": 11358,
+      "licence_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "licence_source_url": "https://raw.githubusercontent.com/google/osv-scanner/02f96a40691c2d155fdda799af436e111231e365/LICENSE",
+      "actual_native_execution_qualified": false,
+      "licence_expression": "Apache-2.0"
     }
   ]
 }

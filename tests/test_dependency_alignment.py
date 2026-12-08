@@ -34,6 +34,8 @@ NATIVE_FILES = (
     ".tool-cache/native/bin/gitleaks",
     ".tool-cache/native/licences/actionlint/LICENSE.txt",
     ".tool-cache/native/licences/gitleaks/LICENSE",
+    ".tool-cache/native/bin/osv-scanner",
+    ".tool-cache/native/licences/osv-scanner/LICENSE",
 )
 
 

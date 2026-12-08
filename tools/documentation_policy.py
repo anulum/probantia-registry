@@ -61,6 +61,7 @@ API_MODULES = frozenset(
         "check_repository_metadata",
         "check_source_provenance",
         "bootstrap_native_tools",
+        "osv_audit",
         "check_dependency_alignment",
         "check_workflow_policy",
         "workflow_rules",

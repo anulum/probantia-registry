@@ -16,11 +16,14 @@ import json
 import os
 import sys
 import tarfile
+from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import BinaryIO, TextIO, cast
 
-PROVENANCE_SHA256 = "342d1d480946bc2c8183816fb47603bbc0cb61719f3887270b63ca2e0a6294f6"
+PROVENANCE_SHA256 = "e9eaa35798bb984d2d23ab9fd68377091a1c240fc8ee0db3c61327dbf432852a"
+RECEIPT_SIZE = 4046
 TOOL_FILES: tuple[tuple[str, str, int, str, str, int, str], ...] = (
     (
         "actionlint",
@@ -39,6 +42,20 @@ TOOL_FILES: tuple[tuple[str, str, int, str, str, int, str], ...] = (
         "LICENSE",
         21958840,
         "88f91962aa2f93ac6ab281d553b9e125f5197bbbce38f9f2437f7299c32e5509",
+    ),
+)
+#: Tools released as a bare executable, with the licence fetched from the release commit: the tool, the executable's
+#: download name, size and SHA-256, the licence's installed name, download name, size and SHA-256.
+DIRECT_FILES: tuple[tuple[str, str, int, str, str, str, int, str], ...] = (
+    (
+        "osv-scanner",
+        "osv-scanner_2.7.1_linux_amd64",
+        58187936,
+        "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8",
+        "LICENSE",
+        "osv-scanner_2.7.1_LICENSE",
+        11358,
+        "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     ),
 )
 
@@ -116,17 +133,50 @@ def _read(root: Path, name: str, size: int) -> bytes | NativeToolIssue:
     return data
 
 
+def _member(archive: bytes, member: str, size: int) -> bytes:
+    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as archive_file:
+        stream = cast(BinaryIO, archive_file.extractfile(member))
+        return stream.read(size + 1)
+
+
+def _settle(
+    root: Path, name: str, size: int, digest: str, mode: int, load: Callable[[], bytes] | None
+) -> NativeToolIssue | None:
+    """Write a missing selected file from verified bytes when permitted, then verify it."""
+    path = root / name
+    if _linked(root, path):
+        return NativeToolIssue(name, "native_path_link_refused")
+    if load is not None and not path.exists():
+        data = load()
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("xb") as output:
+                output.write(data)
+            path.chmod(mode)
+        except OSError:
+            return NativeToolIssue(name, "native_output_unavailable", 3)
+    current = _read(root, name, size)
+    if isinstance(current, NativeToolIssue):
+        return current
+    if hashlib.sha256(current).hexdigest() != digest:
+        return NativeToolIssue(name, "native_file_not_selected")
+    if mode == 0o755 and not os.access(path, os.X_OK):
+        return NativeToolIssue(name, "native_file_not_executable")
+    return None
+
+
 def bootstrap_native_tools(root: Path, *, install: bool = False) -> NativeToolReport:
-    """Verify selected files or install missing ones from exact local archives.
+    """Verify selected files or install missing ones from exact local downloads.
 
     Parameters
     ----------
     root : pathlib.Path
         Source checkout containing the selected provenance receipt. The fixed
-        archive and installation locations are under its own .tool-cache.
+        download and installation locations are under its own .tool-cache.
     install : bool, default False
-        Permit writing missing binary/licence files after complete archive
-        verification. Existing files are checked and never overwritten.
+        Permit writing missing binary/licence files after complete verification
+        of the archive, or of the bare executable and its licence. Existing
+        files are checked and never overwritten.
 
     Returns
     -------
@@ -142,7 +192,7 @@ def bootstrap_native_tools(root: Path, *, install: bool = False) -> NativeToolRe
     except ValueError:
         return NativeToolReport((NativeToolIssue("invocation", "invalid_root", 4),), install)
     reasons: list[NativeToolIssue] = []
-    receipt = _read(root, "native-tool-provenance.json", 2862)
+    receipt = _read(root, "native-tool-provenance.json", RECEIPT_SIZE)
     if isinstance(receipt, NativeToolIssue):
         return NativeToolReport((receipt,), install)
     if hashlib.sha256(receipt).hexdigest() != PROVENANCE_SHA256:
@@ -164,7 +214,7 @@ def bootstrap_native_tools(root: Path, *, install: bool = False) -> NativeToolRe
                 0o644,
             ),
         )
-        archive_data = b""
+        load: Callable[[str, int], bytes] | None = None
         if install:
             received = _read(root, ".tool-cache/native-downloads/" + archive, archive_size)
             if isinstance(received, NativeToolIssue):
@@ -173,31 +223,61 @@ def bootstrap_native_tools(root: Path, *, install: bool = False) -> NativeToolRe
             if hashlib.sha256(received).hexdigest() != archive_sha:
                 reasons.append(NativeToolIssue(tool, "native_archive_not_selected"))
                 continue
-            archive_data = received
+            load = partial(_member, received)
         for name, member, size, digest, mode in targets:
-            path = root / name
-            if _linked(root, path):
-                reasons.append(NativeToolIssue(name, "native_path_link_refused"))
+            issue = _settle(
+                root,
+                name,
+                size,
+                digest,
+                mode,
+                None if load is None else partial(load, member, size),
+            )
+            if issue is not None:
+                reasons.append(issue)
+    for (
+        tool,
+        download,
+        size,
+        digest,
+        licence,
+        licence_download,
+        licence_size,
+        licence_sha,
+    ) in DIRECT_FILES:
+        files = (
+            (".tool-cache/native/bin/" + tool, download, size, digest, 0o755),
+            (
+                ".tool-cache/native/licences/" + tool + "/" + licence,
+                licence_download,
+                licence_size,
+                licence_sha,
+                0o644,
+            ),
+        )
+        verified: dict[str, bytes] = {}
+        if install:
+            for _, source, file_size, file_digest, _ in files:
+                data = _read(root, ".tool-cache/native-downloads/" + source, file_size)
+                if isinstance(data, NativeToolIssue):
+                    reasons.append(data)
+                elif hashlib.sha256(data).hexdigest() != file_digest:
+                    reasons.append(NativeToolIssue(tool, "native_download_not_selected"))
+                else:
+                    verified[source] = data
+            if len(verified) != len(files):
                 continue
-            if install and not path.exists():
-                with tarfile.open(fileobj=io.BytesIO(archive_data), mode="r:gz") as archive_file:
-                    stream = cast(BinaryIO, archive_file.extractfile(member))
-                    data = stream.read(size + 1)
-                try:
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    with path.open("xb") as output:
-                        output.write(data)
-                    path.chmod(mode)
-                except OSError:
-                    reasons.append(NativeToolIssue(name, "native_output_unavailable", 3))
-                    continue
-            current = _read(root, name, size)
-            if isinstance(current, NativeToolIssue):
-                reasons.append(current)
-            elif hashlib.sha256(current).hexdigest() != digest:
-                reasons.append(NativeToolIssue(name, "native_file_not_selected"))
-            elif mode == 0o755 and not os.access(path, os.X_OK):
-                reasons.append(NativeToolIssue(name, "native_file_not_executable"))
+        for name, source, file_size, file_digest, mode in files:
+            issue = _settle(
+                root,
+                name,
+                file_size,
+                file_digest,
+                mode,
+                partial(verified.__getitem__, source) if install else None,
+            )
+            if issue is not None:
+                reasons.append(issue)
     return NativeToolReport(tuple(reasons), install)
 
 

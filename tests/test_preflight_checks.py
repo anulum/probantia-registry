@@ -185,6 +185,8 @@ def test_real_software_inventories_match_source_bytes_and_installed_versions(
         ".tool-cache/native/bin/gitleaks",
         ".tool-cache/native/licences/actionlint/LICENSE.txt",
         ".tool-cache/native/licences/gitleaks/LICENSE",
+        ".tool-cache/native/bin/osv-scanner",
+        ".tool-cache/native/licences/osv-scanner/LICENSE",
     ):
         destination = tmp_path / name
         destination.parent.mkdir(parents=True, exist_ok=True)
