@@ -12,6 +12,10 @@ PROBANTIA-REGISTRY — repository foundation
 
 ## [Unreleased]
 
+### Changed
+
+- The images carry only the house metadata set: title, author, description, copyright and licence from REUSE, creation time where the file has one, and a comment with the repository URL. Tool names, generic tool metadata and private master digests are removed. Only metadata changes: the decoded pixels of every image are unchanged, and the source-provenance pins follow the new files.
+
 ### Added
 
 - `codemeta.json` describes the software in CodeMeta 2.0, selected by `tools/codemeta.py` from pyproject.toml, CITATION.cff and the descriptor and never written by hand. The development status follows the evidence maturity, and a value no committed input supports is refused. The repository-metadata check requires the file to equal the selection byte for byte, and the release gates read its version as a seventh release surface.
