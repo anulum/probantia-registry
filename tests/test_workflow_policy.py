@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from check_repository_metadata import LIFECYCLE, REPOSITORY_NAME
+from check_repository_metadata import LIFECYCLE, REPOSITORY_NAME, SCOPE
 from check_workflow_policy import main, validate_workflow_policy
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,7 +52,7 @@ def _api(root: Path, expected: int) -> list[object]:
     assert report.exit_code == expected, report.as_dict()
     document = report.as_dict()
     assert document["gate"] == "workflow_policy"
-    assert document["scope"] == "local_scaffold"
+    assert document["scope"] == SCOPE
     assert document["status"] == {0: "pass", 2: "refused", 3: "unavailable"}[expected]
     assert str(root) not in json.dumps(document)
     assert "executed" not in document and "qualified" not in document
@@ -215,7 +215,7 @@ def test_codeql_scope_enrols_actual_new_languages_and_python_locations(candidate
     assert {"path": "source_tree", "code": "python_analysis_scope_omitted"} in _api(candidate, 2)
     root_python.unlink()
     native = candidate / "src/counterpart.rs"
-    native.parent.mkdir()
+    native.parent.mkdir(exist_ok=True)
     native.write_text("new analysis surface")
     assert {"path": "source_tree", "code": "analysis_language_not_selected"} in _api(candidate, 2)
 

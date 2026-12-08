@@ -18,7 +18,15 @@ import tempfile
 from pathlib import Path
 from typing import NoReturn, TextIO
 
-from check_repository_metadata import LIFECYCLE, REPOSITORY_NAME, validate_repository_metadata
+from capability_grounding import inspect_capability_grounding
+from check_repository_metadata import (
+    CAPABILITIES,
+    EVIDENCE_MATURITY,
+    LIFECYCLE,
+    QUALIFIED_OWNED_SCHEMA_IDS,
+    REPOSITORY_NAME,
+    validate_repository_metadata,
+)
 from repository_git import inspect_repository_git
 from repository_policy import InventoryIssue, InventoryReport, admit_root, read_inventory_input
 from repository_tree import inspect_repository_tree
@@ -118,10 +126,10 @@ def inventory_operation(
     expected: dict[str, object] = {
         "repository_name": REPOSITORY_NAME,
         "lifecycle": LIFECYCLE,
-        "evidence_maturity": "architecture_only",
-        "capabilities": [],
+        "evidence_maturity": EVIDENCE_MATURITY,
+        "capabilities": json.loads(json.dumps(CAPABILITIES)),
         "claims": [],
-        "qualified_owned_schema_ids": [],
+        "qualified_owned_schema_ids": list(QUALIFIED_OWNED_SCHEMA_IDS),
         "source_metadata": {
             "path": "repository-domain.json",
             "sha256": hashlib.sha256(raw).hexdigest(),
@@ -150,6 +158,7 @@ def inventory_operation(
                 )
     reasons.extend(inspect_repository_tree(root))
     reasons.extend(inspect_repository_git(root))
+    reasons.extend(inspect_capability_grounding(root, CAPABILITIES))
     return InventoryReport(tuple(reasons), mode)
 
 

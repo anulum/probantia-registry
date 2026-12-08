@@ -20,12 +20,15 @@ from typing import TextIO
 from workflow_rules import (
     CI_JOBS,
     MAX_BYTES,
+    PACKAGE_JOBS,
     PROVENANCE_SHA256,
     ROLES,
     WorkflowIssue,
     WorkflowReport,
     check_ci_jobs,
     check_job_policy,
+    check_package_jobs,
+    check_package_workflow,
     check_publication_workflow,
 )
 from workflow_yaml import load_workflow_yaml
@@ -125,11 +128,11 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
         if not isinstance(value, dict):
             reasons.append(WorkflowIssue(name, "workflow_not_object"))
             continue
-        reasons.extend(
-            check_publication_workflow(name, value)
-            if ROLES[filename] == "publication"
-            else _read_only_workflow_issues(name, value)
-        )
+        top_level = {
+            "publication": check_publication_workflow,
+            "package-publication": check_package_workflow,
+        }.get(ROLES[filename], _read_only_workflow_issues)
+        reasons.extend(top_level(name, value))
         pending: list[object] = [value]
         while pending:
             item = pending.pop()
@@ -144,17 +147,17 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
         if not isinstance(jobs, dict):
             reasons.append(WorkflowIssue(name, "jobs_not_object"))
             continue
-        expected_jobs = (
-            set(CI_JOBS)
-            if filename == "ci.yml"
-            else {"publication"}
-            if ROLES[filename] == "publication"
-            else {"validation"}
-        )
+        expected_jobs = {
+            "correctness": set(CI_JOBS),
+            "publication": {"publication"},
+            "package-publication": set(PACKAGE_JOBS),
+        }.get(ROLES[filename], {"validation"})
         if set(jobs) != expected_jobs:
             reasons.append(WorkflowIssue(name, "job_set_not_classified"))
         if filename == "ci.yml":
             reasons.extend(check_ci_jobs(name, jobs))
+        elif ROLES[filename] == "package-publication":
+            reasons.extend(check_package_jobs(name, jobs))
         else:
             for job in jobs.values():
                 reasons.extend(check_job_policy(name, job))
@@ -184,7 +187,7 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
         for filename in files:
             relative = (directory / filename).relative_to(root).as_posix()
             suffix = Path(filename).suffix.lower()
-            if suffix == ".py" and not relative.startswith(("tools/", "tests/")):
+            if suffix == ".py" and not relative.startswith(("src/", "tools/", "tests/")):
                 reasons.append(WorkflowIssue("source_tree", "python_analysis_scope_omitted"))
             elif suffix in {
                 ".rs",

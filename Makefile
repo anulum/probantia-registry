@@ -58,7 +58,7 @@ inventory: .venv/bin/python
 	.venv/bin/python tools/check_repository_inventory.py --root . --mode verify --json
 
 preflight: .venv/bin/python
-	.venv/bin/python tools/preflight.py --root . --profile local-scaffold --json
+	.venv/bin/python tools/preflight.py --root . --json
 
 ci: preflight
 
@@ -71,7 +71,7 @@ dependency-audits: .venv/bin/pip-audit
 
 source-audit: dependencies source-provenance workflows native-tools-check .venv/bin/bandit .venv/bin/zizmor
 	.venv/bin/python tools/preflight_checks.py --root . --check gitleaks --json
-	.venv/bin/bandit -r tools -q
+	.venv/bin/bandit -r src tools -q
 	.tool-cache/native/bin/actionlint -color -shellcheck=
 	.venv/bin/zizmor --offline --no-config --no-ignores --strict-collection .github/workflows
 	$(MAKE) dependency-audits
@@ -95,7 +95,7 @@ SHARD_COUNT := 4
 
 ci-checks: .venv/bin/python
 	mkdir -p .tool-cache/checks-report
-	.venv/bin/python tools/preflight.py --root . --profile local-scaffold --without-tests --json | tee .tool-cache/checks-report/preflight.json
+	.venv/bin/python tools/preflight.py --root . --without-tests --json | tee .tool-cache/checks-report/preflight.json
 
 shard-plan: .venv/bin/python
 	.venv/bin/python tools/ci_shards.py verify-matrix --root . --count $(SHARD_COUNT)
@@ -105,7 +105,7 @@ test-shard: .venv/bin/python docs
 	.venv/bin/python tools/ci_shards.py verify --root . --plan .tool-cache/shard-plan --shard "$(SHARD)"
 	mkdir -p .tool-cache/shard-report/coverage
 	COVERAGE_FILE=$(CURDIR)/.tool-cache/shard-report/coverage/data .venv/bin/python -m coverage erase
-	COVERAGE_FILE=$(CURDIR)/.tool-cache/shard-report/coverage/data .venv/bin/python -m coverage run --branch --parallel-mode -m pytest -q -p shard_observations --shard-observations=.tool-cache/shard-report/observations.jsonl --basetemp=.tool-cache/ci-tests $$(cat .tool-cache/shard-plan/shard-$(SHARD).txt)
+	TMPDIR="$$(.venv/bin/python -c 'import pathlib, sys; sys.path.insert(0, "tools"); from preflight_checks import outside_temporary_directory; print(outside_temporary_directory(pathlib.Path(".")))')" COVERAGE_FILE=$(CURDIR)/.tool-cache/shard-report/coverage/data .venv/bin/python -m coverage run --branch --parallel-mode -m pytest -q -p shard_observations --shard-observations=.tool-cache/shard-report/observations.jsonl --basetemp=.tool-cache/ci-tests $$(cat .tool-cache/shard-plan/shard-$(SHARD).txt)
 
 shard-combine: .venv/bin/python
 	.venv/bin/python tools/ci_shards.py combine --root . --plan .tool-cache/shard-plan --reports .tool-cache/shard-reports --checks .tool-cache/checks-report/preflight.json --run-id "$(RUN_ID)" --attempt "$(RUN_ATTEMPT)"
@@ -118,7 +118,26 @@ shard-combine: .venv/bin/python
 shard-record: .venv/bin/python
 	.venv/bin/python tools/ci_shards.py record --root . --plan .tool-cache/shard-plan --reports .tool-cache/shard-reports --run-id "$(RUN_ID)" --attempt "$(RUN_ATTEMPT)" --output .tool-cache/shard-timings/coverage.json
 
-.PHONY: release-tag
+.PHONY: dist release-tag
 
 release-tag: .venv/bin/python
 	.venv/bin/python tools/release_check.py tag --root . --tag "$(RELEASE_TAG)" --ref "$(RELEASE_REF)"
+
+# The release artefacts: one sdist and one wheel, built into a release directory that must not exist yet,
+# twice from two exports of the Git index at paths of different lengths (the second with every file time
+# moved) with the one SOURCE_DATE_EPOCH the reproducibility check uses, required byte-identical, then
+# recorded in SHA256SUMS. The package SBOM is written from that manifest. Finally the wheel and a wheel
+# rebuilt from the unpacked sdist are installed outside the checkout and exercised. See RELEASING.md.
+dist: .venv/bin/python
+	.venv/bin/python tools/release_check.py version --root .
+	.venv/bin/python tools/release_check.py fresh --directory .tool-cache/release
+	mkdir -p .tool-cache/release
+	/usr/bin/git checkout-index --all --prefix=.tool-cache/release/source/
+	/usr/bin/git checkout-index --all --prefix=.tool-cache/release/second-source-export/
+	.venv/bin/python tools/release_check.py shift-mtimes --directory .tool-cache/release/second-source-export
+	SOURCE_DATE_EPOCH=$$(.venv/bin/python tools/release_check.py source-date-epoch) .venv/bin/uv build --sdist --wheel --offline --no-config --no-build-isolation --no-create-gitignore --python .venv/bin/python --out-dir $(CURDIR)/.tool-cache/release/dist .tool-cache/release/source
+	SOURCE_DATE_EPOCH=$$(.venv/bin/python tools/release_check.py source-date-epoch) .venv/bin/uv build --sdist --wheel --offline --no-config --no-build-isolation --no-create-gitignore --python .venv/bin/python --out-dir $(CURDIR)/.tool-cache/release/second-dist .tool-cache/release/second-source-export
+	.venv/bin/python tools/release_check.py compare --first .tool-cache/release/dist --second .tool-cache/release/second-dist
+	.venv/bin/python tools/release_check.py manifest --root . --dist .tool-cache/release/dist --output .tool-cache/release/manifest/SHA256SUMS
+	.venv/bin/python tools/release_assets.py sbom --root . --dist .tool-cache/release/dist --manifest .tool-cache/release/manifest/SHA256SUMS --output-dir .tool-cache/release/assets
+	TMPDIR="$$(.venv/bin/python -c 'import pathlib, sys; sys.path.insert(0, "tools"); from preflight_checks import outside_temporary_directory; print(outside_temporary_directory(pathlib.Path(".")))')" .venv/bin/python tools/wheel_boundary.py --root . --dist .tool-cache/release/dist --json > .tool-cache/release/boundary.json

@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+from check_repository_metadata import SCOPE
 from check_source_provenance import main, validate_source_provenance
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,7 +55,7 @@ def _api(root: Path, expected: int) -> list[object]:
     document = result.as_dict()
     assert set(document) == {"gate", "scope", "status", "reasons"}
     assert document["gate"] == "source_provenance"
-    assert document["scope"] == "local_scaffold"
+    assert document["scope"] == SCOPE
     assert document["status"] == {0: "pass", 2: "refused", 3: "unavailable"}[expected]
     reasons = document["reasons"]
     assert isinstance(reasons, list)

@@ -23,11 +23,12 @@ from check_documentation import (
     changelog_admitted,
     doi_declared,
     main,
-    release_version,
+    package_version,
+    unsupported_claim,
     unsupported_link,
     validate_documentation,
 )
-from documentation_policy import CONCEPT_DOI, DOI_LINKS
+from documentation_policy import CONCEPT_DOI, DOI_LINKS, RELEASE_TAG_URL_PREFIX
 from repository_policy import PUBLIC_PATHS
 
 SOURCE = Path(__file__).resolve().parents[1]
@@ -41,13 +42,16 @@ def candidate(tmp_path: Path) -> Path:
     for path in [
         *SOURCE.glob("*.md"),
         SOURCE / "mkdocs.yml",
+        SOURCE / "pyproject.toml",
         SOURCE / "CITATION.cff",
         SOURCE / ".zenodo.json",
         SOURCE / "Makefile",
         SOURCE / "LICENSE",
     ]:
         shutil.copyfile(path, root / path.name)
-    for relative in sorted(name for name in PUBLIC_PATHS if name.startswith(("docs/", "tools/"))):
+    for relative in sorted(
+        name for name in PUBLIC_PATHS if name.startswith(("docs/", "src/", "tools/"))
+    ):
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(SOURCE / relative, target)
@@ -296,11 +300,24 @@ def test_valid_local_or_external_link_syntax_is_not_external_availability(
         ("<!-- user/terminal-example -->", "private_or_provenance_text_visible"),
         ("RWARCH-01", "private_or_provenance_text_visible"),
         ("10.99999/example", "unsupported_publication_claim"),
-        ("pip install probantia-registry", "unsupported_publication_claim"),
         ("probantia-registry append", "unsupported_publication_claim"),
         ("probantia-registry project", "unsupported_publication_claim"),
         ("PROBANTIA-REGISTRY WITHDRAW", "unsupported_publication_claim"),
-        ("uv pip install probantia-registry", "unsupported_publication_claim"),
+        ("pip install probantia_registry", "unsupported_publication_claim"),
+        (
+            "https://github.com/anulum/probantia-registry/releases/tag/v9.9.9",
+            "unsupported_publication_claim",
+        ),
+        (
+            '<img src="https://img.shields.io/pypi/v/other-package">',
+            "unsupported_publication_claim",
+        ),
+        ("pip install probantia-registry==9.9.9", "unsupported_publication_claim"),
+        ("https://pypi.org/project/probantia-registry/", "unsupported_publication_claim"),
+        (
+            "[notes](https://github.com/anulum/probantia-registry/releases/tag/v0.1.0-rc1)",
+            "unsupported_publication_claim",
+        ),
         ("https://pypi.org/project/probantia_registry", "unsupported_publication_claim"),
         ("https://pypi.org/project/probantia-registry", "unsupported_publication_claim"),
         ("probantia-registry withdraw", "unsupported_publication_claim"),
@@ -365,7 +382,7 @@ def test_other_shields_images_stay_refused(candidate: Path, image: str) -> None:
 
 @pytest.mark.parametrize("change", ["missing_unreleased", "fake_release"])
 def test_changelog_does_not_invent_a_release(candidate: Path, change: str) -> None:
-    """Refuse a changelog without ``[Unreleased]`` or with an undated release section."""
+    """Keep initial changelog semantics aligned with the actual unreleased repository."""
     path = candidate / "CHANGELOG.md"
     text = path.read_text()
     if change == "missing_unreleased":
@@ -631,24 +648,29 @@ def test_changed_root_policy_requires_a_fresh_native_build(candidate: Path) -> N
 @pytest.mark.parametrize(
     ("text", "version", "lifecycle", "admitted"),
     [
-        ("## [Unreleased]\n", "0.0.1", "public_repository", True),
-        ("## [Unreleased]\n\n## [0.0.1] - 2026-12-06\n", "0.0.1", "release_or_deployment", True),
-        ("## [Unreleased]\n\n## [0.0.1] - 2026-12-06\n", "0.0.2", "release_or_deployment", True),
-        ("## [Unreleased]\n\n## [0.0.1] - 2026-12-06\n", "0.0.1", "public_repository", False),
-        ("## [0.0.1] - 2026-12-06\n", "0.0.1", "release_or_deployment", False),
-        ("No release headings.\n", "0.0.1", "release_or_deployment", False),
-        ("## [Unreleased]\n## [0.0.2] - 2026-12-07\n", "0.0.1", "release_or_deployment", False),
+        ("## [Unreleased]\n", "0.1.0", "public_repository", True),
+        ("## [Unreleased]\n\n## [0.1.0] - 2026-12-05\n", "0.1.0", "release_or_deployment", True),
         (
-            "## [Unreleased]\n## [0.0.1] - 2026-12-06\n## [0.0.2] - 2026-12-01\n",
-            "0.0.2",
+            "## [Unreleased]\n\n## [0.1.0] - 2026-12-05\n",
+            "0.2.0.dev0",
+            "release_or_deployment",
+            True,
+        ),
+        ("## [Unreleased]\n\n## [0.1.0] - 2026-12-05\n", "0.1.0", "public_repository", False),
+        ("## [0.1.0] - 2026-12-05\n", "0.1.0", "release_or_deployment", False),
+        ("No release headings.\n", "0.1.0", "release_or_deployment", False),
+        ("## [Unreleased]\n## [0.2.0] - 2026-12-06\n", "0.1.0", "release_or_deployment", False),
+        (
+            "## [Unreleased]\n## [0.1.0] - 2026-12-05\n## [0.2.0] - 2026-12-01\n",
+            "0.2.0",
             "release_or_deployment",
             False,
         ),
-        ("## [Unreleased]\n## [0.0.1]\n", "0.0.1", "release_or_deployment", False),
-        ("## [Unreleased]\n## [v0.0.1] - 2026-12-06\n", "0.0.1", "release_or_deployment", False),
-        ("## [Unreleased]\n## [0.0.1] - 2026-12-06\n", "", "release_or_deployment", False),
-        ("## [Unreleased]\n## [0.0.1] - 2026-02-30\n", "0.0.1", "release_or_deployment", False),
-        ("## [Unreleased]\n## [0.0.1] - 2026-99-99\n", "0.0.1", "release_or_deployment", False),
+        ("## [Unreleased]\n## [0.1.0]\n", "0.1.0", "release_or_deployment", False),
+        ("## [Unreleased]\n## [v0.1.0] - 2026-12-05\n", "0.1.0", "release_or_deployment", False),
+        ("## [Unreleased]\n## [0.1.0] - 2026-12-05\n", "", "release_or_deployment", False),
+        ("## [Unreleased]\n## [0.1.0] - 2026-02-30\n", "0.1.0", "release_or_deployment", False),
+        ("## [Unreleased]\n## [0.1.0] - 2026-99-99\n", "0.1.0", "release_or_deployment", False),
     ],
 )
 def test_changelog_release_sections_follow_the_lifecycle(
@@ -658,15 +680,114 @@ def test_changelog_release_sections_follow_the_lifecycle(
     assert changelog_admitted(text, version, lifecycle) is admitted
 
 
-def test_release_version_is_read_or_empty(tmp_path: Path) -> None:
-    """Read the one version the citation declares, and report an absent or ambiguous one as empty."""
-    assert release_version(tmp_path) == ""
-    (tmp_path / "CITATION.cff").write_bytes(b"\xff")
-    assert release_version(tmp_path) == ""
-    (tmp_path / "CITATION.cff").write_text("version: 0.0.1\nversion: 0.0.2\n")
-    assert release_version(tmp_path) == ""
-    (tmp_path / "CITATION.cff").write_text("cff-version: 1.2.0\nversion: 0.0.1\n")
-    assert release_version(tmp_path) == "0.0.1"
+def test_package_version_is_read_or_empty(tmp_path: Path) -> None:
+    """Read the declared version, and report an absent or unreadable one as empty."""
+    assert package_version(tmp_path) == ""
+    (tmp_path / "pyproject.toml").write_text("not = [toml")
+    assert package_version(tmp_path) == ""
+    (tmp_path / "pyproject.toml").write_text('project = "text"\n')
+    assert package_version(tmp_path) == ""
+    (tmp_path / "pyproject.toml").write_text("[project]\nversion = 1\n")
+    assert package_version(tmp_path) == ""
+    (tmp_path / "pyproject.toml").write_text('[project]\nversion = "0.1.0"\n')
+    assert package_version(tmp_path) == "0.1.0"
+
+
+RELEASE_LINKS_ADMITTED = (
+    "https://img.shields.io/pypi/v/probantia-registry",
+    "https://pypi.org/project/probantia-registry/",
+    "https://github.com/anulum/probantia-registry/releases/tag/v0.1.0",
+)
+RELEASE_COMMANDS_ADMITTED = (
+    "pip install probantia-registry",
+    "uv pip install probantia-registry",
+)
+
+
+@pytest.mark.parametrize("value", RELEASE_LINKS_ADMITTED)
+def test_release_links_are_admitted_only_as_links_after_the_release_transition(value: str) -> None:
+    """Admit the exact release links of the declared version only as links in the release lifecycle."""
+    assert not unsupported_link(value, "release_or_deployment", "0.1.0")
+    assert unsupported_link(value, "public_repository", "0.1.0")
+    assert unsupported_link(value, "release_or_deployment", "")
+    assert unsupported_claim(value, "release_or_deployment", "0.1.0")
+
+
+@pytest.mark.parametrize("text", RELEASE_COMMANDS_ADMITTED)
+def test_install_commands_are_admitted_only_after_the_release_transition(text: str) -> None:
+    """Admit the whole install commands in visible text only in the release lifecycle."""
+    assert not unsupported_claim(text, "release_or_deployment", "0.1.0")
+    assert unsupported_claim(text, "public_repository", "0.1.0")
+    assert unsupported_claim(text, "release_or_deployment", "")
+
+
+RELEASE_LINK_BYPASSES = (
+    "https://github.com/anulum/probantia-registry/releases/tag/v0.1.0-rc1",
+    "https://github.com/anulum/probantia-registry/releases/tag/v0.1.0.post1",
+    "https://github.com/anulum/probantia-registry/releases/tag/v0.1.01",
+    "https://github.com/anulum/probantia-registry/releases/tag/v0.1.0+local",
+    "https://github.com/other-org/other-repo/releases/tag/v0.1.0",
+    "https://img.shields.io/pypi/v/probantia-registry-other",
+    "https://img.shields.io/pypi/v/probantia-registry/9.9.9",
+    "https://pypi.org/project/probantia-registry/9.9.9/",
+    "https://pypi.org/project/probantia-registry/?x=1",
+    "https://pypi.org/project/probantia-registry/#history",
+    "https://pypi.org/project/probantia-registry/)/9.9.9",
+    "https://pypi.org/project/probantia-registry",
+    "http://pypi.org/project/probantia-registry/",
+    " https://pypi.org/project/probantia-registry/",
+    "git+https://pypi.org/project/probantia-registry/",
+    "https://evil.example/pypi.org/project/probantia-registry/",
+    "https://evil.example/img.shields.io/pypi/v/probantia-registry",
+)
+
+
+@pytest.mark.parametrize("value", RELEASE_LINK_BYPASSES)
+def test_a_near_release_link_is_refused_after_the_release_transition(value: str) -> None:
+    """Refuse a link that is not exactly a release link: another name, version, path, query or host."""
+    assert unsupported_link(value, "release_or_deployment", "0.1.0")
+
+
+RELEASE_COMMAND_BYPASSES = (
+    "pip install probantia-registry-other",
+    "pip install probantia-registry.post1",
+    "pip install probantia-registry/",
+    "pip install probantia-registry*",
+    "pip install probantia-registry==9.9.9",
+    "pip install probantia-registry ==9.9.9",
+    "pip install probantia-registry>=9.9.9",
+    "pip install probantia-registry>9",
+    "pip install probantia-registry<9",
+    "pip install probantia-registry~=9.9",
+    "pip install probantia-registry!=0.1.0",
+    "pip install probantia-registry (>=9.9)",
+    "pip install probantia-registry[extra]",
+    "pip install probantia-registry @ git+https://evil.example/x",
+    "xpip install probantia-registry",
+    "PIP INSTALL probantia-registry",
+)
+
+
+@pytest.mark.parametrize("text", RELEASE_COMMAND_BYPASSES)
+def test_a_near_install_command_is_refused_after_the_release_transition(text: str) -> None:
+    """Refuse a command that names another package, version, extra or source."""
+    assert unsupported_claim(text, "release_or_deployment", "0.1.0")
+
+
+def test_install_commands_are_admitted_inside_prose() -> None:
+    """Admit whole commands followed by punctuation, a closing bracket or the next sentence."""
+    prose = (
+        "Run pip install probantia-registry. Or (uv pip install probantia-registry), then "
+        "pip install probantia-registry probantia-registry describe --help"
+    )
+    assert not unsupported_claim(prose, "release_or_deployment", "0.1.0")
+
+
+def test_a_release_tag_of_another_version_is_refused() -> None:
+    """Refuse a release tag that is not the declared version, even after the release transition."""
+    other = "https://github.com/anulum/probantia-registry/releases/tag/v0.2.0"
+    assert unsupported_link(other, "release_or_deployment", "0.1.0")
+    assert not unsupported_link(other, "release_or_deployment", "0.2.0")
 
 
 DOI_BADGE = "[![DOI](" + DOI_LINKS[0] + ")](" + DOI_LINKS[1] + ")"
@@ -712,7 +833,29 @@ def test_the_doi_links_are_admitted_only_while_declared(tmp_path: Path) -> None:
     assert doi_declared(tmp_path) is False
     (tmp_path / "CITATION.cff").write_text("cff-version: 1.2.0\ndoi: " + CONCEPT_DOI + "\n")
     assert doi_declared(tmp_path) is True
-    assert [unsupported_link(link, True) for link in DOI_LINKS] == [False, False]
-    assert [unsupported_link(link, False) for link in DOI_LINKS] == [True, True]
-    assert unsupported_link("https://doi.org/10.5281/zenodo.1", True) is True
-    assert unsupported_link("https://example.invalid/", False) is False
+    released = ("release_or_deployment", "0.1.1")
+    admitted = [unsupported_link(link, *released, declared=True) for link in DOI_LINKS]
+    assert admitted == [False, False]
+    assert [unsupported_link(link, *released) for link in DOI_LINKS] == [True, True]
+    assert unsupported_link("https://doi.org/10.5281/zenodo.1", *released, declared=True) is True
+    assert unsupported_link(DOI_LINKS[1], "public_repository", "", declared=True) is False
+
+
+@pytest.mark.parametrize(
+    "link",
+    [DOI_BADGE, "[Release notes](" + RELEASE_TAG_URL_PREFIX + "v" + package_version(SOURCE) + ")"],
+)
+def test_admitted_links_pass_on_a_rendered_documentation_page(candidate: Path, link: str) -> None:
+    """Admit the declared DOI badge and the release tag on a documentation page and in its rendered HTML."""
+    path = candidate / "docs/index.md"
+    path.write_text(path.read_text() + "\n" + link + "\n")
+    built = subprocess.run(
+        ["make", "docs"],
+        cwd=candidate,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert built.returncode == 0, built.stdout + built.stderr
+    assert _codes(candidate) == (0, set())

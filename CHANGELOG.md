@@ -12,9 +12,12 @@ PROBANTIA-REGISTRY — repository foundation
 
 ## [Unreleased]
 
+## [0.0.2] - 2026-12-08
+
 ### Added
 
 - The README shows the repository's concept DOI badge and says that each release is archived on Zenodo; the concept DOI always resolves to the newest archived release. CITATION.cff declares that DOI, and RELEASING.md says it does not change with a release. The README's non-claims and VALIDATION's limits no longer name a DOI. The documentation check admits exactly the badge image and its doi.org target, each as a whole link value and only while CITATION.cff declares that DOI; every other DOI or doi.org reference, in a link or in visible text, is still refused.
+- The package `probantia-registry`, release 0.0.2, at architecture-only maturity. Its one command, `probantia-registry describe`, prints the repository's declared design from the descriptor the package ships: the repository, the lifecycle, no capability and no claim, the planned record schemas, the public remote and the concept DOI. It reads the descriptor strictly and refuses one that says more. The package declares no runtime dependency. The release builds it twice, byte for byte the same, writes its manifest and SBOM, and installs and exercises the wheel and a wheel rebuilt from the source archive outside the checkout; guard mutation covers the package. The publication workflow uploads it with PyPI trusted publishing and PEP 740 attestations after the build is verified. 0.0.1 stays the source archive with its DOI.
 
 ### Fixed
 

@@ -34,7 +34,9 @@ def policy_checkout(tmp_path: Path) -> Path:
     root.mkdir()
     for name in sorted(PUBLIC_PATHS):
         source = SOURCE / name
-        if source.is_file() and (name.startswith(("docs/", "tools/")) or name == "mkdocs.yml"):
+        if source.is_file() and (
+            name.startswith(("docs/", "src/", "tools/")) or name == "mkdocs.yml"
+        ):
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)

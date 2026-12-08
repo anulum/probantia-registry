@@ -23,7 +23,7 @@ repos:
         types: [python]
       - id: mypy
         name: Strict types for maintained tooling and tests
-        entry: .venv/bin/mypy --strict tools tests
+        entry: .venv/bin/mypy --strict src tools tests
         language: system
         pass_filenames: false
         always_run: true
@@ -77,7 +77,7 @@ repos:
         always_run: true
       - id: bandit
         name: Native maintained-tool source inspection
-        entry: .venv/bin/bandit -r tools -q
+        entry: .venv/bin/bandit -r src tools -q
         language: system
         pass_filenames: false
         always_run: true

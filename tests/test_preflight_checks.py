@@ -12,7 +12,9 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from preflight_checks import run_check
+import pytest
+
+from preflight_checks import outside_temporary_directory, run_check
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -206,6 +208,8 @@ def test_real_software_inventories_match_source_bytes_and_installed_versions(
     ancillary = {
         name for name in PUBLIC_PATHS if name.endswith(".license") or name.startswith("LICENSES/")
     } | {"LICENSE", "REUSE.toml"}
+    # REUSE does not record empty files, such as the PEP 561 marker py.typed.
+    ancillary |= {name for name in PUBLIC_PATHS - DIRECTORIES if not (ROOT / name).stat().st_size}
     assert set(records) == PUBLIC_PATHS - DIRECTORIES - ancillary
     assert all(
         records[name] == hashlib.sha1((ROOT / name).read_bytes(), usedforsecurity=False).hexdigest()
@@ -229,3 +233,36 @@ def test_real_software_inventories_match_source_bytes_and_installed_versions(
     target.unlink()
     target.mkdir()
     assert run_check(tmp_path, "source-spdx").code == "required_check_unavailable"
+
+
+def test_outside_checkout_check_keeps_the_callers_temporary_directory() -> None:
+    """Run a check that builds outside the checkout with the caller's temporary directory."""
+    result = run_check(ROOT, "repro-build")
+    assert result.exit_code == 0, result
+    assert result.code == "check_passed"
+
+
+def test_outside_temporary_directory_prefers_the_callers_then_the_runners(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep an outside directory, use the runner's for an inside one, and never guess otherwise."""
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    checkout = tmp_path / "checkout"
+    inside = checkout / ".tool-cache" / "tmp"
+    inside.mkdir(parents=True)
+    monkeypatch.setenv("RUNNER_TEMP", str(outside))
+    monkeypatch.setattr("tempfile.tempdir", str(outside))
+    assert outside_temporary_directory(checkout) == str(outside.resolve())
+    monkeypatch.setattr("tempfile.tempdir", str(inside))
+    assert outside_temporary_directory(checkout) == str(outside)
+    monkeypatch.setattr("tempfile.tempdir", str(checkout))
+    assert outside_temporary_directory(checkout) == str(outside)
+    monkeypatch.setenv("RUNNER_TEMP", str(inside))
+    assert outside_temporary_directory(checkout) == str(checkout.resolve())
+    monkeypatch.setenv("RUNNER_TEMP", str(checkout))
+    assert outside_temporary_directory(checkout) == str(checkout.resolve())
+    monkeypatch.setenv("RUNNER_TEMP", "")
+    assert outside_temporary_directory(checkout) == str(checkout.resolve())
+    monkeypatch.delenv("RUNNER_TEMP")
+    assert outside_temporary_directory(checkout) == str(checkout.resolve())

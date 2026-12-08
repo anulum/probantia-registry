@@ -20,6 +20,8 @@ from decimal import Decimal, DecimalException
 from pathlib import Path
 from typing import NoReturn, TextIO
 
+from check_repository_metadata import SCOPE
+
 LICENCE_TAG = "SPDX" + "-License-Identifier"
 COPYRIGHT_TAG = "SPDX" + "-FileCopyrightText"
 PROJECT_PREFIX = "PROBANTIA-REGISTRY — "
@@ -75,6 +77,8 @@ SELECTED_ORIGINALS = {
     "docs/assets/fortis_studio_logo.jpg": "844c5d764c8ad0a030e8f7b83c7e878bb4ebec42ea6e40223f65f344769568c0",
     "docs/assets/probantia_registry_header.png": "2ab37cd6e4898226b5323763c0f5e7ac8f60f23473db54d65ced48f957de0740",
     "docs/assets/protoscience_logo.png": "2d6a47a48250952212f9502d1f74801f3911547650b0091826b9ae24b97b5550",
+    # The PEP 561 typing marker: exactly empty, so it carries no licence text and REUSE skips it.
+    "src/probantia_registry/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
 }
 COMMENT_SUFFIXES = frozenset({".py", ".md", ".yml", ".yaml", ".toml", ".cff", ".in", ".txt"})
 COMMENT_NAMES = frozenset(
@@ -122,7 +126,7 @@ class SourceReport:
         """Return only the named local source-provenance gate and located reasons."""
         return {
             "gate": "source_provenance",
-            "scope": "local_scaffold",
+            "scope": SCOPE,
             "status": {0: "pass", 2: "refused", 3: "unavailable", 4: "invalid"}[self.exit_code],
             "reasons": [{"path": x.path, "code": x.code} for x in self.reasons],
         }

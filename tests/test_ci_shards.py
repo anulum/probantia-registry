@@ -15,6 +15,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -547,3 +548,8 @@ def test_the_native_command_runs_as_its_own_process() -> None:
     )
     assert result.returncode == 0
     assert json.loads(result.stdout)["status"] == "pass"
+
+
+def test_the_tests_run_with_a_temporary_directory_outside_the_checkout() -> None:
+    """Require the preflight's outside-checkout temporary directory in every shard, as for the tests check."""
+    assert not Path(tempfile.gettempdir()).resolve().is_relative_to(ROOT.resolve())

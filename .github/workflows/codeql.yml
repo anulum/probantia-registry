@@ -76,6 +76,7 @@ jobs:
         tools: .tool-cache/codeql/bundle.tar.gz
         config: |-
           paths:
+            - src
             - tools
             - tests
         ram: 4096

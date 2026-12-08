@@ -6,6 +6,31 @@
 # Contact: www.anulum.li | protoscience@anulum.li
 # PROBANTIA-REGISTRY — repository identity and validation foundation
 
+[build-system]
+requires = ["poetry-core==2.5.0"]
+build-backend = "poetry.core.masonry.api"
+
+[project]
+name = "probantia-registry"
+version = "0.0.2"
+description = "The declared design of an append-only, content-addressed scientific record graph; architecture only, with a describe command."
+readme = "docs/package.md"
+requires-python = ">=3.13.16,<3.14"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSES/AGPL-3.0-or-later.txt"]
+authors = [{ name = "Miroslav Šotek", email = "protoscience@anulum.li" }]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/anulum/probantia-registry"
+Repository = "https://github.com/anulum/probantia-registry"
+Documentation = "https://github.com/anulum/probantia-registry/tree/main/docs"
+Issues = "https://github.com/anulum/probantia-registry/issues"
+Changelog = "https://github.com/anulum/probantia-registry/blob/main/CHANGELOG.md"
+
+[project.scripts]
+probantia-registry = "probantia_registry.command:main"
+
 [tool.ruff]
 target-version = "py313"
 line-length = 100
@@ -20,7 +45,7 @@ exclude = [
     ".ruff_cache",
     "__pycache__",
 ]
-src = ["tools", "tests"]
+src = ["src", "tools", "tests"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "UP", "B", "D"]
@@ -32,20 +57,20 @@ convention = "numpy"
 python_version = "3.13"
 strict = true
 warn_unreachable = true
-mypy_path = "tools"
+mypy_path = "src:tools"
 explicit_package_bases = true
-files = ["tools", "tests"]
+files = ["src", "tools", "tests"]
 cache_dir = ".tool-cache/mypy"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["tools"]
+pythonpath = ["src", "tools"]
 addopts = "--strict-config --strict-markers"
 filterwarnings = ["error::pytest.PytestConfigWarning"]
 
 [tool.coverage.run]
 branch = true
-source = ["tools", "tests"]
+source = ["src", "tools", "tests"]
 parallel = true
 sigterm = true
 data_file = ".tool-cache/coverage/data"

@@ -1,0 +1,70 @@
+{
+  "description": "Hand-written decision guards per module, from reading the source; independent of the tool's own enumeration.",
+  "modules": [
+    {
+      "guards": [
+        {
+          "count": 1,
+          "function": "_pairs",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
+          "function": "_bounded_int",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "_check_tree",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
+          "function": "parse_strict",
+          "kind": "raise"
+        },
+        {
+          "count": 4,
+          "function": "_serialise",
+          "kind": "raise"
+        }
+      ],
+      "path": "src/probantia_registry/_strict_json.py",
+      "tests": [
+        "tests/test_strict_json.py",
+        "tests/test_describe.py"
+      ]
+    },
+    {
+      "guards": [
+        {
+          "count": 2,
+          "function": "main",
+          "kind": "return"
+        }
+      ],
+      "path": "src/probantia_registry/command.py",
+      "tests": [
+        "tests/test_command.py"
+      ]
+    },
+    {
+      "guards": [
+        {
+          "count": 2,
+          "function": "describe",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
+          "function": "main",
+          "kind": "return"
+        }
+      ],
+      "path": "src/probantia_registry/describe.py",
+      "tests": [
+        "tests/test_describe.py"
+      ]
+    }
+  ]
+}

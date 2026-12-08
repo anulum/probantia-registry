@@ -155,6 +155,30 @@ Each source is limited to four MiB and the inspected tree to 512 entries. Git qu
 
 ::: repository_git
 
+## Capability grounding
+
+The inventory check grounds each declared capability in tracked files without importing repository code: its module under `src`, the public names that module defines and exports, the schemas the repository hosts, its test modules, its heading in Validation and source in its coverage scope.
+
+::: capability_grounding
+
+## Installed-artefact boundary
+
+The wheel is built offline with the hash-locked backend, installed into a fresh environment outside the checkout with no dependencies and no index, and exercised there. Each check runs in an isolated interpreter whose working directory is outside the checkout, and proves that the package came from the installed location. The wheel's members, metadata and record must match the project, and the installed exports and commands must match the declared capability.
+
+::: wheel_boundary
+
+## Reproducible wheel
+
+Two exports of the files in the Git index, at different paths and with shifted modification times, must build byte-identical wheels with a fixed build date. The claim covers this pure-Python wheel for this interpreter and platform only.
+
+::: repro_build
+
+## Guard mutation
+
+Every decision guard of the package is removed, flipped at its comparison boundary, swapped between `and` and `or`, and moved by one in its integer literals. Each mutant runs the module's tests in its own copy outside the checkout. Only a test failure kills a mutant; a survivor, an error, a timeout, an empty run or guards that differ from the hand-written expectations fail the gate. An equivalent mutant needs a reviewed allowlist entry.
+
+::: guard_mutation
+
 ## Preflight orchestration
 
 The full command is intended for CI or an explicitly reserved pre-push environment:
@@ -212,9 +236,15 @@ a module.
 
 ## Release gates
 
-A release is admitted only when `repository-domain.json` declares the `release_or_deployment` lifecycle, and it is a source archive without a package. `tools/release_check.py` requires one version in the first released section of `CHANGELOG.md` (dated with a real calendar date), `CITATION.cff` and `.zenodo.json`, and in the tag when one is given; the preflight runs this version check as `release-version`. `make release-tag` requires the tag to be annotated and name the checked-out commit, the tracked files to be unchanged from it and that commit to be on `main`. The check reads its inputs only as regular files inside a root reached without links. The steps are in the repository's RELEASING.md.
+A release is admitted only when `repository-domain.json` declares the `release_or_deployment` lifecycle. `tools/release_check.py` requires one version in `pyproject.toml`, the package `__version__`, the first released changelog section (dated with a real calendar date), `CITATION.cff`, `.zenodo.json` and the tag; the preflight runs this version check as `release-version`. It requires the run's ref to be an annotated tag that names the checked-out commit on `main` with the tracked files unchanged, and the distribution to be exactly the source archive and the wheel named for the version. `make dist` refuses an existing release directory, builds both twice from two exports of the Git index (the second with moved file times) and requires byte-identical results before it writes `SHA256SUMS`; then the wheel boundary installs and exercises the built wheel and a wheel rebuilt from the source archive. The checks read their inputs only as regular files, never through a link. The `Package publication` workflow holds its two jobs to exact contracts: only the publish job carries the identity token and the `pypi` environment, and it uploads exactly the files the manifest names. These checks do not establish PyPI's acceptance of an upload, which is verified after publication. See [Releasing](https://github.com/anulum/probantia-registry/blob/main/RELEASING.md).
 
 ::: release_check
+
+## Release assets
+
+`make dist` also writes the package SBOM, `.tool-cache/release/assets/probantia_registry-<version>.cdx.json`, with `tools/release_assets.py sbom`. It is CycloneDX 1.6, built only from `pyproject.toml` and the manifest-verified distribution files: the package with its licence, no runtime dependency, and each distribution file with its SHA-256. It carries no timestamp, and its serial number is derived from the file digests, so every build of the same tag writes the same bytes. It is validated against the CycloneDX 1.6 schema before it is written, and a declared runtime dependency is refused because the SBOM would not describe it. `tools/release_assets.py provenance` checks the PEP 740 provenance that PyPI serves for each published file. Each file needs exactly one attestation bundle from this repository's `publish.yml` in the `pypi` environment, naming exactly that file and its SHA-256 under PyPI's publish predicate. PyPI verified each signature against the trusted publisher at upload; the check binds what PyPI serves to the exact files and publisher and does not repeat the Sigstore verification.
+
+::: release_assets
 
 ## Workflow policy API
 

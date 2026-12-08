@@ -63,8 +63,8 @@ def test_actual_ignored_private_docs_and_cache_are_outside_cohort(candidate: Pat
 def test_unaccounted_generated_state_links_and_large_inputs_refuse(candidate: Path) -> None:
     """Reject actual unknown sources, forbidden ignored trees and oversized bytes."""
     (candidate / "unexpected.py").write_text("value = 1")
-    (candidate / "src").mkdir()
-    (candidate / "src/.env").write_bytes(b"nonsecret invalid fixture")
+    (candidate / "extra").mkdir()
+    (candidate / "extra/.env").write_bytes(b"nonsecret invalid fixture")
     (candidate / ".coordination").mkdir()
     (candidate / "linked.md").symlink_to(ROOT / "README.md")
     (candidate / "oversized.bin").write_bytes(b"x" * (MAX_FILE_BYTES + 1))

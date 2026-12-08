@@ -1,10 +1,103 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
+  "else": {
+    "properties": {
+      "evidence_maturity": {
+        "const": "architecture_only"
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "capabilities": {
+        "minItems": 1
+      }
+    }
+  },
   "properties": {
     "capabilities": {
-      "maxItems": 0,
-      "type": "array"
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "capability_id": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string"
+          },
+          "evidence": {
+            "additionalProperties": false,
+            "properties": {
+              "coverage_scope": {
+                "pattern": "^src/probantia_registry(/[a-z_]+)*$",
+                "type": "string"
+              },
+              "test_modules": {
+                "items": {
+                  "pattern": "^tests/test_[a-z0-9_]+\\.py$",
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array",
+                "uniqueItems": true
+              },
+              "validation_anchor": {
+                "pattern": "^[a-z0-9][a-z0-9-]*$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "coverage_scope",
+              "test_modules",
+              "validation_anchor"
+            ],
+            "type": "object"
+          },
+          "maturity": {
+            "enum": [
+              "computational_prototype"
+            ]
+          },
+          "module": {
+            "pattern": "^probantia_registry(\\.[a-z_][a-z0-9_]*)+$",
+            "type": "string"
+          },
+          "public_entry_points": {
+            "items": {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "schema_ids_qualified": {
+            "items": {
+              "enum": [
+                "probantia_registry.record_node.v1",
+                "probantia_registry.freeze_chain.v1",
+                "probantia_registry.attempt_index.v1",
+                "probantia_registry.disposition_event.v1",
+                "probantia_registry.intake_provenance.v1",
+                "probantia_registry.roster.v1",
+                "probantia_registry.public_projection.v1"
+              ]
+            },
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "capability_id",
+          "evidence",
+          "maturity",
+          "module",
+          "public_entry_points",
+          "schema_ids_qualified"
+        ],
+        "type": "object"
+      },
+      "type": "array",
+      "uniqueItems": true
     },
     "claims": {
       "maxItems": 0,
@@ -15,7 +108,10 @@
       "type": "array"
     },
     "evidence_maturity": {
-      "const": "architecture_only"
+      "enum": [
+        "architecture_only",
+        "computational_prototype"
+      ]
     },
     "lifecycle": {
       "enum": [
@@ -41,8 +137,7 @@
       "const": "https://github.com/anulum/probantia-registry"
     },
     "qualified_owned_schema_ids": {
-      "maxItems": 0,
-      "type": "array"
+      "const": []
     },
     "repository_name": {
       "const": "PROBANTIA-REGISTRY"
@@ -110,6 +205,13 @@
     "tooling_python",
     "validation_profile"
   ],
+  "then": {
+    "properties": {
+      "evidence_maturity": {
+        "const": "computational_prototype"
+      }
+    }
+  },
   "title": "Probantia Registry local repository metadata",
   "type": "object"
 }

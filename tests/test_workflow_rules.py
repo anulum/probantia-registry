@@ -15,7 +15,17 @@ from pathlib import Path
 import pytest
 import yaml
 
-from workflow_rules import CI_JOBS, WorkflowReport, check_ci_jobs, check_job_policy
+from workflow_rules import (
+    CI_JOBS,
+    PYPI_PUBLISH,
+    ROLES,
+    WorkflowReport,
+    check_ci_jobs,
+    check_job_policy,
+    check_package_jobs,
+    check_package_workflow,
+)
+from workflow_yaml import load_workflow_yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -403,3 +413,76 @@ def test_sharded_commands_and_the_aggregate_are_exact() -> None:
     shard["steps"][7]["env"]["SHARD"] = "0"
     gate["steps"][0]["run"] = 'test "$COMBINE_RESULT" = success'
     assert _ci_codes(jobs) == {"shard_job_contract_changed", "gate_job_contract_changed"}
+
+
+def _package_document() -> dict[object, object]:
+    name = ".github/workflows/publish.yml"
+    value = load_workflow_yaml((ROOT / name).read_bytes(), name)
+    assert isinstance(value, dict)
+    return value
+
+
+def test_actual_package_publication_meets_its_exact_contract() -> None:
+    """Admit the real publish workflow, present only after the release transition."""
+    document = _package_document()
+    jobs = document["jobs"]
+    assert isinstance(jobs, dict)
+    assert ROLES["publish.yml"] == "package-publication"
+    assert check_package_workflow(".github/workflows/publish.yml", document) == []
+    assert check_package_jobs(".github/workflows/publish.yml", jobs) == []
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "code"),
+    [
+        ("permissions", {"contents": "write"}, "package_workflow_permissions_not_selected"),
+        ("on", {"push": {}}, "package_workflow_on_not_selected"),
+        (
+            "concurrency",
+            {"group": "x", "cancel-in-progress": True},
+            "package_workflow_concurrency_not_selected",
+        ),
+        ("defaults", {}, "package_workflow_defaults_not_selected"),
+        ("env", {}, "package_workflow_env_not_selected"),
+        ("extra", True, "package_workflow_fields_not_selected"),
+    ],
+)
+def test_package_workflow_top_level_mutations_are_refused(
+    field: str, value: object, code: str
+) -> None:
+    """Refuse other triggers, any top-level authority, cancellation and another environment."""
+    document = _package_document()
+    document[field] = value
+    assert code in {
+        x.code for x in check_package_workflow(".github/workflows/publish.yml", document)
+    }
+
+
+@pytest.mark.parametrize(
+    ("job_id", "field", "value"),
+    [
+        ("build", "permissions", {"contents": "read", "id-token": "write"}),
+        ("build", "environment", "pypi"),
+        ("publish", "environment", "other"),
+        ("publish", "permissions", {"id-token": "write", "contents": "write"}),
+        ("publish", "needs", []),
+        ("publish", "if", "$" + "{{ always() }}"),
+    ],
+)
+def test_package_job_mutations_are_refused(job_id: str, field: str, value: object) -> None:
+    """Keep the token out of the build job and hold the publish job to its exact shape."""
+    jobs = _package_document()["jobs"]
+    assert isinstance(jobs, dict)
+    jobs[job_id][field] = value
+    codes = {x.code for x in check_package_jobs(".github/workflows/publish.yml", jobs)}
+    assert codes == {job_id + "_job_contract_changed"}
+
+
+def test_publish_action_is_refused_in_read_only_jobs() -> None:
+    """Refuse the PyPI publish action in any read-only workflow."""
+    job = _job("docs.yml")
+    steps = job["steps"]
+    assert isinstance(steps, list)
+    steps.append({"uses": PYPI_PUBLISH, "with": {"packages-dir": "dist/"}})
+    codes = {x.code for x in check_job_policy(".github/workflows/docs.yml", job)}
+    assert "action_or_inputs_not_selected" in codes

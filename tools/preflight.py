@@ -16,7 +16,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
 
+from check_repository_metadata import SCOPE
 from preflight_checks import CHECKS, CheckResult, run_check
+
+#: The command profile for each Tier 0 requirement set; the descriptor's maturity selects one.
+PROFILES = {"local_scaffold": "local-scaffold", "implemented_capability": "implemented-capability"}
 
 
 @dataclass(frozen=True)
@@ -44,7 +48,7 @@ class PreflightReport:
         """Return the infrastructure scope with no domain or hosted acceptance."""
         return {
             "gate": "preflight",
-            "scope": "full_preflight_without_tests" if self.without_tests else "local_scaffold",
+            "scope": "full_preflight_without_tests" if self.without_tests else SCOPE,
             "status": {0: "pass", 2: "refused", 3: "unavailable", 4: "invalid"}[self.exit_code],
             "checks": [x.as_dict() for x in self.checks],
         }
@@ -125,7 +129,7 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
     """
     parser = argparse.ArgumentParser(description=__doc__, exit_on_error=False)
     parser.add_argument("--root", default=".")
-    parser.add_argument("--profile", choices=("local-scaffold",), default="local-scaffold")
+    parser.add_argument("--profile", choices=tuple(PROFILES.values()), default=PROFILES[SCOPE])
     parser.add_argument("--only", action="append")
     parser.add_argument("--without-tests", action="store_true")
     parser.add_argument("--json", action="store_true")
@@ -139,6 +143,10 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
         report = (
             PreflightReport((CheckResult("invocation", "invalid", 4, "unknown_arguments"),))
             if unknown
+            else PreflightReport(
+                (CheckResult("invocation", "refused", 2, "profile_maturity_mismatch"),)
+            )
+            if args.profile != PROFILES[SCOPE]
             else run_preflight(
                 Path(args.root),
                 only=None if args.only is None else tuple(args.only),

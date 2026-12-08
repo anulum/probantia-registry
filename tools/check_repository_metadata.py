@@ -26,7 +26,7 @@ REPOSITORY_NAME = "PROBANTIA-REGISTRY"
 #: The Tier-0 lifecycle phases a published repository may declare, in order. A repository stays at
 #: ``public_repository`` until its release transition; only ``release_or_deployment`` admits release surfaces.
 LIFECYCLES = ("public_repository", "release_or_deployment")
-#: This repository's phase: released source archives with release gates; no package is released.
+#: This repository's phase: released packages with reproducible artefacts and release gates.
 LIFECYCLE = "release_or_deployment"
 #: The canonical public remote: the lower-case repository name under the owner account.
 PUBLIC_REMOTE = "https://github.com/anulum/probantia-registry"
@@ -34,6 +34,13 @@ PROFILE_SHA256 = "f453a70eae008c41f8d26a1f495ec3636f64739bcedb9caac0bdf877430090
 STANDARD_SHA256 = "8421674a61444474447fad2f4d2bfc54dc5a1ea12ae988785e57dbcab385938c"
 LOCK_SHA256 = "158c29c13187bf9883756e02e3e7ee640137731a4c6ba88d0a9fe96ea51763ea"
 MAX_INPUT_BYTES = 1_048_576
+
+
+def _as_list(value: object) -> list[object]:
+    """Return a list value, or an empty list for anything else."""
+    return value if isinstance(value, list) else []
+
+
 #: The seven record schemas this repository plans to own and byte-host, in contract order.
 PLANNED_OWNED_SCHEMA_IDS = (
     "probantia_registry.record_node.v1",
@@ -44,6 +51,18 @@ PLANNED_OWNED_SCHEMA_IDS = (
     "probantia_registry.roster.v1",
     "probantia_registry.public_projection.v1",
 )
+#: The closed maturity order of design D3; nothing above ``computational_prototype`` exists yet.
+MATURITY_ORDER = ("architecture_only", "computational_prototype")
+#: The implemented capabilities, selected in source like every other descriptor field.
+CAPABILITIES: tuple[dict[str, object], ...] = ()
+#: Repository maturity follows from the capability inventory, never the reverse.
+EVIDENCE_MATURITY = MATURITY_ORDER[1] if CAPABILITIES else MATURITY_ORDER[0]
+#: The sorted union of every capability's qualified schema identifiers.
+QUALIFIED_OWNED_SCHEMA_IDS = sorted(
+    {str(item) for entry in CAPABILITIES for item in _as_list(entry["schema_ids_qualified"])}
+)
+#: The Tier 0 requirement set reported: implemented capability once one exists.
+SCOPE = "implemented_capability" if CAPABILITIES else "local_scaffold"
 
 
 @dataclass(frozen=True)
@@ -93,7 +112,7 @@ class Report:
         status = {0: "pass", 2: "refused", 3: "unavailable", 4: "invalid"}[self.exit_code]
         return {
             "gate": "repository_metadata",
-            "scope": "local_scaffold",
+            "scope": SCOPE,
             "status": status,
             "reasons": [{"path": issue.path, "code": issue.code} for issue in self.reasons],
         }
@@ -113,6 +132,39 @@ def repository_schema() -> dict[str, object]:
     The returned object is fresh and cannot mutate a trusted global schema.
     """
     empty: dict[str, object] = {"type": "array", "maxItems": 0}
+    identifier = "^[A-Za-z_][A-Za-z0-9_]*$"
+    evidence = {
+        "validation_anchor": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+        "test_modules": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": True,
+            "items": {"type": "string", "pattern": "^tests/test_[a-z0-9_]+\\.py$"},
+        },
+        "coverage_scope": {"type": "string", "pattern": "^src/probantia_registry(/[a-z_]+)*$"},
+    }
+    capability = {
+        "capability_id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+        "module": {"type": "string", "pattern": "^probantia_registry(\\.[a-z_][a-z0-9_]*)+$"},
+        "public_entry_points": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": True,
+            "items": {"type": "string", "pattern": identifier},
+        },
+        "schema_ids_qualified": {
+            "type": "array",
+            "uniqueItems": True,
+            "items": {"enum": list(PLANNED_OWNED_SCHEMA_IDS)},
+        },
+        "evidence": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": sorted(evidence),
+            "properties": evidence,
+        },
+        "maturity": {"enum": list(MATURITY_ORDER[1:])},
+    }
     profile = {
         "id": {"const": "gotm.enterprise-repository-tier0.local-scaffold"},
         "revision": {"const": "2026-10-04"},
@@ -130,10 +182,19 @@ def repository_schema() -> dict[str, object]:
         "owner_group": {"const": "SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION"},
         "lifecycle": {"enum": list(LIFECYCLES)},
         "public_remote": {"const": PUBLIC_REMOTE},
-        "evidence_maturity": {"const": "architecture_only"},
-        "capabilities": empty,
+        "evidence_maturity": {"enum": list(MATURITY_ORDER)},
+        "capabilities": {
+            "type": "array",
+            "uniqueItems": True,
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": sorted(capability),
+                "properties": capability,
+            },
+        },
         "claims": empty,
-        "qualified_owned_schema_ids": empty,
+        "qualified_owned_schema_ids": {"const": list(QUALIFIED_OWNED_SCHEMA_IDS)},
         "domain_runtime_dependencies": empty,
         "planned_owned_schema_ids": {"const": list(PLANNED_OWNED_SCHEMA_IDS)},
         "validation_profile": {
@@ -156,6 +217,9 @@ def repository_schema() -> dict[str, object]:
         "additionalProperties": False,
         "required": sorted(properties),
         "properties": properties,
+        "if": {"properties": {"capabilities": {"minItems": 1}}},
+        "then": {"properties": {"evidence_maturity": {"const": MATURITY_ORDER[1]}}},
+        "else": {"properties": {"evidence_maturity": {"const": MATURITY_ORDER[0]}}},
     }
 
 
@@ -166,10 +230,10 @@ def _selected_metadata() -> dict[str, object]:
         "owner_group": "SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION",
         "lifecycle": LIFECYCLE,
         "public_remote": PUBLIC_REMOTE,
-        "evidence_maturity": "architecture_only",
-        "capabilities": [],
+        "evidence_maturity": EVIDENCE_MATURITY,
+        "capabilities": json.loads(json.dumps(CAPABILITIES)),
         "claims": [],
-        "qualified_owned_schema_ids": [],
+        "qualified_owned_schema_ids": list(QUALIFIED_OWNED_SCHEMA_IDS),
         "domain_runtime_dependencies": [],
         "planned_owned_schema_ids": list(PLANNED_OWNED_SCHEMA_IDS),
         "validation_profile": {
@@ -185,6 +249,56 @@ def _selected_metadata() -> dict[str, object]:
             "development_lock_sha256": LOCK_SHA256,
         },
     }
+
+
+def capability_invariant_issues(value: object) -> tuple[Issue, ...]:
+    """Check the monotone maturity invariant of design D3 on a received descriptor.
+
+    Parameters
+    ----------
+    value : object
+        The parsed descriptor, checked before and independently of the
+        source-selected equality so that each violation has its own code.
+
+    Returns
+    -------
+    tuple of Issue
+        ``maturity_capability_mismatch`` when the repository maturity does not
+        follow from the presence of capabilities,
+        ``capability_maturity_exceeds_repository`` when a capability claims more
+        than the repository, and ``qualified_schema_ids_not_union`` when the
+        qualified identifiers are not the sorted union of the capabilities'
+        identifiers within the planned set.
+    """
+    if not isinstance(value, dict):
+        return ()
+    name = "repository-domain.json"
+    capabilities = [
+        entry for entry in _as_list(value.get("capabilities")) if isinstance(entry, dict)
+    ]
+    maturity = value.get("evidence_maturity")
+    issues: list[Issue] = []
+    expected = MATURITY_ORDER[1] if capabilities else MATURITY_ORDER[0]
+    if maturity != expected:
+        issues.append(Issue(name, "maturity_capability_mismatch", 2))
+    rank = MATURITY_ORDER.index(maturity) if maturity in MATURITY_ORDER else -1
+    for entry in capabilities:
+        own = entry.get("maturity")
+        if own not in MATURITY_ORDER or MATURITY_ORDER.index(own) > rank:
+            issues.append(Issue(name, "capability_maturity_exceeds_repository", 2))
+            break
+    union = sorted(
+        {
+            str(item)
+            for entry in capabilities
+            for item in _as_list(entry.get("schema_ids_qualified"))
+        }
+    )
+    if value.get("qualified_owned_schema_ids") != union or not set(union) <= set(
+        PLANNED_OWNED_SCHEMA_IDS
+    ):
+        issues.append(Issue(name, "qualified_schema_ids_not_union", 2))
+    return tuple(issues)
 
 
 def _schema_bytes() -> bytes:
@@ -260,8 +374,7 @@ def validate_repository_metadata(root: Path) -> Report:
     checks the executing interpreter version, without qualifying the complete
     installed package graph or domain behaviour.
     Invalid UTF-8 or NUL-containing root names return an invocation diagnosis, and a linked root
-    or ancestor is refused. Each input must be a regular file, never a link, and no directory on
-    the way to it may be a link.
+    or ancestor is refused. Each input must be a regular file, never a link.
     """
     admitted = admit_root(root)
     if not isinstance(admitted, Path):
@@ -288,6 +401,7 @@ def validate_repository_metadata(root: Path) -> Report:
         except (UnicodeError, ValueError, RecursionError):
             reasons.append(Issue("repository-domain.json", "invalid_metadata_json", 2))
         else:
+            reasons.extend(capability_invariant_issues(value))
             if value != _selected_metadata():
                 reasons.append(Issue("repository-domain.json", "metadata_not_selected", 2))
     lock = _read(root, "requirements-dev.txt", 2)

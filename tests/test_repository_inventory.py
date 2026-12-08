@@ -21,7 +21,12 @@ from pathlib import Path
 import pytest
 
 from check_repository_inventory import inventory_operation, main
-from check_repository_metadata import LIFECYCLE
+from check_repository_metadata import (
+    CAPABILITIES,
+    EVIDENCE_MATURITY,
+    LIFECYCLE,
+    QUALIFIED_OWNED_SCHEMA_IDS,
+)
 from repository_policy import DIRECTORIES, PUBLIC_PATHS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,10 +83,10 @@ def test_generation_is_acyclic_deterministic_and_independently_bound(candidate: 
     assert value == {
         "repository_name": "PROBANTIA-REGISTRY",
         "lifecycle": LIFECYCLE,
-        "evidence_maturity": "architecture_only",
-        "capabilities": [],
+        "evidence_maturity": EVIDENCE_MATURITY,
+        "capabilities": json.loads(json.dumps(CAPABILITIES)),
         "claims": [],
-        "qualified_owned_schema_ids": [],
+        "qualified_owned_schema_ids": list(QUALIFIED_OWNED_SCHEMA_IDS),
         "source_metadata": {
             "path": "repository-domain.json",
             "sha256": hashlib.sha256(before["repository-domain.json"]).hexdigest(),
@@ -100,6 +105,7 @@ def test_real_completed_tree_and_native_index_verify_readonly(tmp_path: Path) ->
     subprocess.run(
         ["git", "init", "-q", "--initial-branch=main"], cwd=tmp_path, check=True, timeout=15
     )
+    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True, timeout=15)
     before = (tmp_path / "capability-inventory.json").read_bytes()
     result = _invoke(tmp_path, "--json")
     assert result.returncode == 0, result.stdout
