@@ -31,7 +31,14 @@ from repository_policy import DIRECTORIES, PUBLIC_PATHS
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "tools/check_repository_inventory.py"
-INPUTS = ("repository-domain.json", "schemas/repository-domain.schema.json", "requirements-dev.txt")
+INPUTS = (
+    "repository-domain.json",
+    "schemas/repository-domain.schema.json",
+    "requirements-dev.txt",
+    "pyproject.toml",
+    "CITATION.cff",
+    "codemeta.json",
+)
 
 
 @pytest.fixture

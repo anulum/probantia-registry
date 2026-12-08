@@ -12,6 +12,10 @@ PROBANTIA-REGISTRY — repository foundation
 
 ## [Unreleased]
 
+### Added
+
+- `codemeta.json` describes the software in CodeMeta 2.0, selected by `tools/codemeta.py` from pyproject.toml, CITATION.cff and the descriptor and never written by hand. The development status follows the evidence maturity, and a value no committed input supports is refused. The repository-metadata check requires the file to equal the selection byte for byte, and the release gates read its version as a seventh release surface.
+
 ## [0.0.2] - 2026-12-08
 
 ### Added

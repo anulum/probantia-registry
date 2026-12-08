@@ -14,7 +14,7 @@ The Python package is published from this repository to PyPI. A release is admit
 
 ## One version everywhere
 
-`pyproject.toml`, `src/probantia_registry/__init__.py`, the newest released section of `CHANGELOG.md`, `CITATION.cff` and `.zenodo.json` declare the same version, and the tag is `v` followed by it. `tools/release_check.py version` refuses a mismatch and names the surface, and the preflight runs it on every change. The lifecycle is read from `repository-domain.json`, and every changelog release date must be a real calendar date.
+`pyproject.toml`, `src/probantia_registry/__init__.py`, the newest released section of `CHANGELOG.md`, `CITATION.cff`, `.zenodo.json` and `codemeta.json` declare the same version, and the tag is `v` followed by it. `codemeta.json` is never edited by hand: after the version and the citation metadata change, `python tools/codemeta.py write` selects it again. `tools/release_check.py version` refuses a mismatch and names the surface, and the preflight runs it on every change. The lifecycle is read from `repository-domain.json`, and every changelog release date must be a real calendar date.
 
 ## Steps
 

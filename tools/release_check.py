@@ -9,8 +9,8 @@
 
 A release is admitted only when ``repository-domain.json`` declares the ``release_or_deployment``
 lifecycle. Its version must be equal in ``pyproject.toml``, the package ``__version__``, the first
-released ``CHANGELOG.md`` section (dated with a real calendar date), ``CITATION.cff`` and
-``.zenodo.json``, and in the tag when one is given. The tag must be annotated and name the
+released ``CHANGELOG.md`` section (dated with a real calendar date), ``CITATION.cff``,
+``.zenodo.json`` and ``codemeta.json``, and in the tag when one is given. The tag must be annotated and name the
 checked-out commit, the tracked files must be unchanged from that commit, and the commit must be an
 ancestor of ``origin/main``. Inputs are read only as regular files inside an admitted root. The distribution is exactly one source archive
 and one wheel named for the version; the manifest records their SHA-256, and a downloaded copy must
@@ -199,6 +199,12 @@ def declared_versions(root: Path) -> dict[str, str | None]:
         )
     except (ValueError, RecursionError) as error:
         raise ReleaseRefusal(".zenodo.json", "zenodo_not_json") from error
+    try:
+        codemeta = json.loads(
+            _text(root, "codemeta.json"), object_pairs_hook=_unique, parse_constant=_reject_constant
+        )
+    except (ValueError, RecursionError) as error:
+        raise ReleaseRefusal("codemeta.json", "codemeta_not_json") from error
     version = project.get("version") if isinstance(project, dict) else None
     return {
         "pyproject.toml": version if isinstance(version, str) else None,
@@ -206,6 +212,7 @@ def declared_versions(root: Path) -> dict[str, str | None]:
         "CHANGELOG.md": changelog,
         "CITATION.cff": citation[0] if len(citation) == 1 else None,
         ".zenodo.json": zenodo.get("version") if isinstance(zenodo, dict) else None,
+        "codemeta.json": codemeta.get("version") if isinstance(codemeta, dict) else None,
     }
 
 

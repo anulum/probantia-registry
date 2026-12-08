@@ -110,6 +110,9 @@ def inventory_operation(
         "schemas/repository-domain.schema.json",
         "repository-domain.json",
         "requirements-dev.txt",
+        "pyproject.toml",
+        "CITATION.cff",
+        "codemeta.json",
     ):
         data = read_inventory_input(root, name)
         if isinstance(data, InventoryIssue):

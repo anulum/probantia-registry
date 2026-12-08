@@ -34,7 +34,7 @@ def test_real_guard_refusal_is_retained(tmp_path: Path) -> None:
     (tmp_path / ".venv/bin").mkdir(parents=True)
     (tmp_path / ".venv/bin/python").symlink_to(ROOT / ".venv/bin/python")
     (tmp_path / "tools").mkdir()
-    for name in ("check_repository_metadata.py", "repository_policy.py"):
+    for name in ("check_repository_metadata.py", "repository_policy.py", "codemeta.py"):
         shutil.copyfile(ROOT / "tools" / name, tmp_path / "tools" / name)
     result = run_check(tmp_path, "repository-metadata")
     assert result.status == "unavailable"
@@ -73,7 +73,8 @@ def test_real_broken_source_cannot_forge_a_successful_child_report(tmp_path: Pat
     (tmp_path / ".venv/bin").mkdir(parents=True)
     (tmp_path / ".venv/bin/python").symlink_to(ROOT / ".venv/bin/python")
     (tmp_path / "tools").mkdir()
-    shutil.copyfile(ROOT / "tools/repository_policy.py", tmp_path / "tools/repository_policy.py")
+    for name in ("repository_policy.py", "codemeta.py"):
+        shutil.copyfile(ROOT / "tools" / name, tmp_path / "tools" / name)
     source = (ROOT / "tools/check_repository_metadata.py").read_text()
     (tmp_path / "tools/check_repository_metadata.py").write_text(source + "\ninvalid syntax here\n")
     assert run_check(tmp_path, "repository-metadata").code == "invalid_child_report"
@@ -84,7 +85,8 @@ def test_real_wrong_gate_report_is_refused(tmp_path: Path) -> None:
     (tmp_path / ".venv/bin").mkdir(parents=True)
     (tmp_path / ".venv/bin/python").symlink_to(ROOT / ".venv/bin/python")
     (tmp_path / "tools").mkdir()
-    shutil.copyfile(ROOT / "tools/repository_policy.py", tmp_path / "tools/repository_policy.py")
+    for name in ("repository_policy.py", "codemeta.py"):
+        shutil.copyfile(ROOT / "tools" / name, tmp_path / "tools" / name)
     source = (ROOT / "tools/check_repository_metadata.py").read_text()
     source = source.replace('"gate": "repository_metadata"', '"gate": "wrong_gate"')
     (tmp_path / "tools/check_repository_metadata.py").write_text(source)

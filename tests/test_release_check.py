@@ -44,6 +44,7 @@ SURFACES = [
     "CHANGELOG.md",
     "CITATION.cff",
     ".zenodo.json",
+    "codemeta.json",
     "repository-domain.json",
 ]
 GIT_USER = ("-c", "user.name=t", "-c", "user.email=t@invalid")
@@ -148,6 +149,7 @@ def test_the_first_released_section_needs_a_real_date(release: Path, heading: st
         ("CHANGELOG.md", "## [0.", "## [9.0."),
         ("CITATION.cff", "\nversion: ", "\nversion: 9"),
         (".zenodo.json", '"version": "', '"version": "9'),
+        ("codemeta.json", '"version": "', '"version": "9'),
     ],
 )
 def test_each_surface_mismatch_is_refused_by_name(
@@ -168,6 +170,7 @@ def test_each_surface_mismatch_is_refused_by_name(
         ("pyproject.toml", "[project]\n", "version_not_released_form"),
         ("pyproject.toml", "not = [toml", "pyproject_not_toml"),
         (".zenodo.json", "{", "zenodo_not_json"),
+        ("codemeta.json", "{", "codemeta_not_json"),
     ],
 )
 def test_malformed_version_sources_are_refused(
@@ -185,6 +188,7 @@ def test_surfaces_without_a_version_report_none(release: Path) -> None:
     (release / "CHANGELOG.md").write_text("## [Unreleased]\n")
     (release / "CITATION.cff").write_text("version: 1\nversion: 2\n")
     (release / ".zenodo.json").write_text("[]")
+    (release / "codemeta.json").write_text("[]")
     (release / "src/probantia_registry/__init__.py").write_text("")
     (release / "pyproject.toml").write_text('project = "text"\n')
     assert set(declared_versions(release).values()) == {None}
@@ -282,7 +286,7 @@ def test_a_tag_over_changed_tracked_files_is_refused(release: Path) -> None:
     version = check_version(release)
     head = _committed(release)
     _git(release, "update-ref", "refs/remotes/origin/main", head)
-    for name in SURFACES[:5]:
+    for name in SURFACES[:6]:
         path = release / name
         path.write_text(path.read_text().replace(version, "9.9.9"))
     _git(release, "tag", "-a", "v9.9.9", "-m", "release")
@@ -559,6 +563,7 @@ def test_preflight_refuses_a_version_split(tmp_path: Path) -> None:
         "repro_build.py",
         "wheel_boundary.py",
         "check_repository_metadata.py",
+        "codemeta.py",
     ):
         shutil.copyfile(ROOT / "tools" / name, tmp_path / "tools" / name)
     for name in SURFACES:
@@ -586,3 +591,19 @@ def test_the_zenodo_metadata_is_read_strictly(release: Path, text: str) -> None:
     with pytest.raises(ReleaseRefusal) as refused:
         declared_versions(release)
     assert (refused.value.path, refused.value.code) == (".zenodo.json", "zenodo_not_json")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '{"version": "0.0.1", "version": "0.0.1"}',
+        '{"version": "0.0.1", "size": NaN}',
+        "[" * 100_000 + "]" * 100_000,
+    ],
+)
+def test_the_codemeta_document_is_read_strictly(release: Path, text: str) -> None:
+    """Refuse duplicate members, non-finite numbers and unbounded nesting in codemeta.json."""
+    (release / "codemeta.json").write_text(text)
+    with pytest.raises(ReleaseRefusal) as refused:
+        declared_versions(release)
+    assert (refused.value.path, refused.value.code) == ("codemeta.json", "codemeta_not_json")

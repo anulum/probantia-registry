@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NoReturn, TextIO
 
+from codemeta import CodemetaRefusal, encode, select_codemeta
 from repository_policy import admit_root
 
 REPOSITORY_NAME = "PROBANTIA-REGISTRY"
@@ -360,7 +361,7 @@ def validate_repository_metadata(root: Path) -> Report:
     Parameters
     ----------
     root : pathlib.Path
-        Caller-selected repository containing the three fixed input paths.
+        Caller-selected repository containing the fixed input paths.
 
     Returns
     -------
@@ -409,7 +410,24 @@ def validate_repository_metadata(root: Path) -> Report:
         reasons.append(lock)
     elif hashlib.sha256(lock).hexdigest() != LOCK_SHA256:
         reasons.append(Issue("requirements-dev.txt", "development_lock_changed", 2))
+    reasons.extend(_codemeta_issues(root))
     return Report(tuple(reasons))
+
+
+def _codemeta_issues(root: Path) -> list[Issue]:
+    """Require ``codemeta.json`` to be the selection from its committed inputs, byte for byte."""
+    inputs = [_read(root, name, 2) for name in ("pyproject.toml", "CITATION.cff", "codemeta.json")]
+    issues = [value for value in inputs if isinstance(value, Issue)]
+    if issues:
+        return issues
+    pyproject, citation, committed = (value for value in inputs if isinstance(value, bytes))
+    try:
+        selected = encode(select_codemeta(pyproject, citation, EVIDENCE_MATURITY, PUBLIC_REMOTE))
+    except CodemetaRefusal as refusal:
+        return [Issue(refusal.path, refusal.code, refusal.exit_code)]
+    if committed != selected:
+        return [Issue("codemeta.json", "codemeta_not_selected", 2)]
+    return []
 
 
 class _Arguments(argparse.Namespace):

@@ -42,6 +42,7 @@ SURFACES = [
     "CHANGELOG.md",
     "CITATION.cff",
     ".zenodo.json",
+    "codemeta.json",
     "repository-domain.json",
 ]
 
