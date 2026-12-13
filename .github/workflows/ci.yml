@@ -36,10 +36,17 @@ jobs:
       CI_JOB_CLASS: plan
       CI_SOURCE_SCOPE: maintained-python-and-repository
     steps:
-    - name: Audit the runner's network egress
+    - name: Block the runner's network egress outside the recorded endpoints
       uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
       with:
-        egress-policy: audit
+        egress-policy: block
+        allowed-endpoints: >-
+          files.pythonhosted.org:443
+          github.com:443
+          pypi.org:443
+          raw.githubusercontent.com:443
+          release-assets.githubusercontent.com:443
+          releases.astral.sh:443
     - name: Read the exact source
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
@@ -93,10 +100,18 @@ jobs:
       CI_JOB_CLASS: correctness
       CI_SOURCE_SCOPE: maintained-python-and-repository
     steps:
-    - name: Audit the runner's network egress
+    - name: Block the runner's network egress outside the recorded endpoints
       uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
       with:
-        egress-policy: audit
+        egress-policy: block
+        allowed-endpoints: >-
+          api.osv.dev:443
+          files.pythonhosted.org:443
+          github.com:443
+          pypi.org:443
+          raw.githubusercontent.com:443
+          release-assets.githubusercontent.com:443
+          releases.astral.sh:443
     - name: Read the exact source
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
@@ -160,10 +175,17 @@ jobs:
       CI_JOB_CLASS: test-shard
       CI_SOURCE_SCOPE: maintained-python-and-repository
     steps:
-    - name: Audit the runner's network egress
+    - name: Block the runner's network egress outside the recorded endpoints
       uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
       with:
-        egress-policy: audit
+        egress-policy: block
+        allowed-endpoints: >-
+          files.pythonhosted.org:443
+          github.com:443
+          pypi.org:443
+          raw.githubusercontent.com:443
+          release-assets.githubusercontent.com:443
+          releases.astral.sh:443
     - name: Read the exact source
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
@@ -228,10 +250,17 @@ jobs:
       CI_JOB_CLASS: combine
       CI_SOURCE_SCOPE: maintained-python-and-repository
     steps:
-    - name: Audit the runner's network egress
+    - name: Block the runner's network egress outside the recorded endpoints
       uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
       with:
-        egress-policy: audit
+        egress-policy: block
+        allowed-endpoints: >-
+          files.pythonhosted.org:443
+          github.com:443
+          pypi.org:443
+          raw.githubusercontent.com:443
+          release-assets.githubusercontent.com:443
+          releases.astral.sh:443
     - name: Read the exact source
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
@@ -295,10 +324,17 @@ jobs:
       CI_JOB_CLASS: record
       CI_SOURCE_SCOPE: maintained-python-and-repository
     steps:
-    - name: Audit the runner's network egress
+    - name: Block the runner's network egress outside the recorded endpoints
       uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
       with:
-        egress-policy: audit
+        egress-policy: block
+        allowed-endpoints: >-
+          files.pythonhosted.org:443
+          github.com:443
+          pypi.org:443
+          raw.githubusercontent.com:443
+          release-assets.githubusercontent.com:443
+          releases.astral.sh:443
     - name: Read the exact source
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
@@ -369,10 +405,10 @@ jobs:
       RECORD_RESULT: ${{ needs.record.result }}
       RECORD_REQUIRED: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     steps:
-    - name: Audit the runner's network egress
+    - name: Block the runner's network egress outside the recorded endpoints
       uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
       with:
-        egress-policy: audit
+        egress-policy: block
     - name: Require every real result
       run: |-
         test "$PLAN_RESULT" = success

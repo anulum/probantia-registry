@@ -17,6 +17,10 @@ import yaml
 
 from workflow_rules import (
     CI_JOBS,
+    EGRESS_CLASS,
+    EGRESS_ENDPOINTS,
+    HARDEN_AUDIT_STEP,
+    HARDEN_STEPS,
     PYPI_PUBLISH,
     ROLES,
     WorkflowReport,
@@ -492,7 +496,7 @@ def test_publish_action_is_refused_in_read_only_jobs() -> None:
     "inputs",
     [{"egress-policy": "block"}, {"egress-policy": "audit", "disable-telemetry": "true"}, {}],
 )
-def test_the_egress_audit_step_admits_only_its_selected_input(inputs: dict[str, object]) -> None:
+def test_the_egress_step_admits_only_its_selected_inputs(inputs: dict[str, object]) -> None:
     """Refuse another egress policy, an added input or no input on a job's hardening step."""
     job = _job("docs.yml")
     steps = job["steps"]
@@ -503,7 +507,7 @@ def test_the_egress_audit_step_admits_only_its_selected_input(inputs: dict[str, 
     }
 
 
-def test_a_job_without_the_egress_audit_step_is_refused() -> None:
+def test_a_job_without_the_egress_step_is_refused() -> None:
     """Refuse a job whose hardening step was removed."""
     job = _job("docs.yml")
     steps = job["steps"]
@@ -511,4 +515,77 @@ def test_a_job_without_the_egress_audit_step_is_refused() -> None:
     del steps[0]
     assert "operation_sequence_not_selected" in {
         x.code for x in check_job_policy(".github/workflows/docs.yml", job)
+    }
+
+
+@pytest.mark.parametrize(
+    "filename", ["docs.yml", "pre-commit.yml", "sbom.yml", "security-audit.yml", "codeql.yml"]
+)
+def test_each_read_only_workflow_blocks_egress_outside_its_own_recorded_endpoints(
+    filename: str,
+) -> None:
+    """Hold each real hardening step to block mode, its own endpoint class and its exact name."""
+    job = _job(filename)
+    steps = job["steps"]
+    assert isinstance(steps, list)
+    assert steps[0] == HARDEN_STEPS[EGRESS_CLASS[filename]]
+    assert steps[0]["with"]["egress-policy"] == "block"
+    assert steps[0]["with"]["allowed-endpoints"].split() == list(
+        EGRESS_ENDPOINTS[EGRESS_CLASS[filename]]
+    )
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"with": HARDEN_STEPS["tooling-osv"]["with"]},
+        {"with": HARDEN_STEPS["tooling-github-api"]["with"]},
+        {"with": HARDEN_STEPS["none"]["with"]},
+        {"with": HARDEN_AUDIT_STEP["with"]},
+        {"name": HARDEN_AUDIT_STEP["name"]},
+        {
+            "with": {
+                "egress-policy": "block",
+                "allowed-endpoints": " ".join([*EGRESS_ENDPOINTS["tooling"], "example.org:443"]),
+            }
+        },
+    ],
+)
+def test_another_endpoint_list_policy_or_step_name_is_refused(change: dict[str, object]) -> None:
+    """Refuse another class's list, an added endpoint, no list, audit mode and the audit step's name."""
+    job = _job("docs.yml")
+    steps = job["steps"]
+    assert isinstance(steps, list)
+    steps[0].update(change)
+    assert "action_or_inputs_not_selected" in {
+        x.code for x in check_job_policy(".github/workflows/docs.yml", job)
+    }
+
+
+def test_the_correctness_jobs_block_egress_and_the_gate_allows_no_endpoint() -> None:
+    """Hold every correctness job to its class, and the gate job to block mode with no endpoint."""
+    classes = {name: "tooling" for name in CI_JOBS}
+    classes.update(validation="tooling-osv", gate="none")
+    for name, job in CI_JOBS.items():
+        steps = job["steps"]
+        assert isinstance(steps, list)
+        assert steps[0] == HARDEN_STEPS[classes[name]]
+    assert HARDEN_STEPS["none"]["with"] == {"egress-policy": "block"}
+    document = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+    jobs = document["jobs"]
+    jobs["gate"]["steps"][0]["with"]["allowed-endpoints"] = "github.com:443"
+    assert {x.code for x in check_ci_jobs(".github/workflows/ci.yml", jobs)} == {
+        "gate_job_contract_changed"
+    }
+
+
+def test_the_package_publication_jobs_keep_audit_mode_until_a_release_records_them() -> None:
+    """Keep the unrecorded publication jobs in audit mode, and refuse block mode there."""
+    jobs = _package_document()["jobs"]
+    assert isinstance(jobs, dict)
+    for job_id in ("build", "publish"):
+        assert jobs[job_id]["steps"][0] == HARDEN_AUDIT_STEP
+    jobs["publish"]["steps"][0] = copy.deepcopy(HARDEN_STEPS["tooling"])
+    assert {x.code for x in check_package_jobs(".github/workflows/publish.yml", jobs)} == {
+        "publish_job_contract_changed"
     }

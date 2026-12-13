@@ -188,6 +188,59 @@
     "selected_python": "3.13.16",
     "selected_linux_x86_64_sha256": "d0080766b6b74aeb81e1949ef0d9a20e6c17f7b160fb295a69b936ccb17660be"
   },
+  "egress_allow_lists": {
+    "source": "Harden-Runner audit records of the hosted runs of this repository and its six sibling repositories",
+    "recorded_from": "2026-12-08",
+    "recorded_to": "2026-12-13",
+    "runs": 451,
+    "audit_mode_job_runs": 939,
+    "finding": "every endpoint of a job class was contacted in every recorded run of that class",
+    "endpoints": {
+      "tooling": [
+        "files.pythonhosted.org:443",
+        "github.com:443",
+        "pypi.org:443",
+        "raw.githubusercontent.com:443",
+        "release-assets.githubusercontent.com:443",
+        "releases.astral.sh:443"
+      ],
+      "tooling-osv": [
+        "api.osv.dev:443",
+        "files.pythonhosted.org:443",
+        "github.com:443",
+        "pypi.org:443",
+        "raw.githubusercontent.com:443",
+        "release-assets.githubusercontent.com:443",
+        "releases.astral.sh:443"
+      ],
+      "tooling-github-api": [
+        "api.github.com:443",
+        "files.pythonhosted.org:443",
+        "github.com:443",
+        "pypi.org:443",
+        "raw.githubusercontent.com:443",
+        "release-assets.githubusercontent.com:443",
+        "releases.astral.sh:443"
+      ],
+      "scorecard": [
+        "api.deps.dev:443",
+        "api.github.com:443",
+        "api.osv.dev:443",
+        "api.scorecard.dev:443",
+        "fulcio.sigstore.dev:443",
+        "github.com:443",
+        "oss-fuzz-build-logs.storage.googleapis.com:443",
+        "rekor.sigstore.dev:443",
+        "tuf-repo-cdn.sigstore.dev:443",
+        "www.bestpractices.dev:443"
+      ],
+      "none": []
+    },
+    "audit_mode_kept_for": [
+      "publish.yml build",
+      "publish.yml publish"
+    ]
+  },
   "residuals": [
     "Hosted ubuntu-24.04 image and runner service are maintained externally; no hosted run is qualified.",
     "Official setup-uv action uses service/cache resolution; exact release checksum and package locks remain mandatory.",
@@ -196,7 +249,7 @@
     "Local CPython 3.13.16 uses the separately recorded original source observation. Updated uv selects a newer standalone build of that same version for a fresh bootstrap; neither runtime byte equivalence nor hosted execution is qualified.",
     "The artifact and cache services that carry the shard plan, the check report, the shard reports and the timing record are maintained externally. The combine job verifies the evidence it receives; a timing-cache miss changes only the shard plan, never which tests run.",
     "The package publication job pins pypa/gh-action-pypi-publish by commit; that composite action runs its container image by a tag equal to the pinned commit, so the image digest is not enforced by the runner. PyPI's acceptance of an upload and its attestations are verified after publication, not by this check.",
-    "Harden-Runner runs in audit mode: it records each job's outbound connections and, by default, sends that egress telemetry to StepSecurity's service; it blocks no connection until the allow-list unit, and its reports are not qualified here."
+    "Harden-Runner blocks each recorded job's network egress outside the endpoints its audit runs contacted and, by default, sends egress telemetry to StepSecurity's service. The two package publication jobs have no recorded run and stay in audit mode until a release run records them. A hosted run in block mode is not qualified here."
   ],
   "workflow_definitions_prepared": true,
   "complete_pipeline_wiring_qualified": false,

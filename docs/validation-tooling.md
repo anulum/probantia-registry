@@ -264,7 +264,7 @@ A release is admitted only when `repository-domain.json` declares the `release_o
 
 ## Workflow policy API
 
-Every job starts with Harden-Runner in egress-audit mode, pinned to one release commit with its action file and licence recorded in the workflow receipt; the policy admits only the input `egress-policy: audit`. Audit mode records each job's outbound connections and blocks none of them; the allow-list that blocks every other destination is a later unit, written from those recorded connections.
+Every job starts with Harden-Runner, pinned to one release commit with its action file and licence recorded in the workflow receipt. Each job whose outbound connections were recorded in audit mode now runs in block mode: it may reach only the endpoints its class of job contacted in every recorded run, and every other destination is blocked. The policy holds each hardening step to its exact name, mode and endpoint list, so one workflow cannot pass with another's list, and the job that only compares results may reach no endpoint. The two package publication jobs have no recorded run yet; they stay in audit mode, by exact contract, until a release run records their connections. A new destination therefore fails the run until a reviewed change admits it.
 
 Six of the seven workflows are read-only. The policy holds each of them to read-only token authority, the selected
 tooling environment and an approved operation sequence.
