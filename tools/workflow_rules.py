@@ -14,7 +14,7 @@ from pathlib import Path
 
 from check_repository_metadata import LIFECYCLE, SCOPE
 
-PROVENANCE_SHA256 = "1426e8dbf1c95ffbdd4ecef5b38ca2a9b96f44f38429e6a9d462353904a51547"
+PROVENANCE_SHA256 = "ae06dcf38fa27055d9e28faed27c6efa578953796a592bddbda0e063ad8c5e39"
 ROLES = {
     "ci.yml": "correctness",
     "pre-commit.yml": "hook-parity",
@@ -111,7 +111,7 @@ PUBLICATION_STEPS: list[dict[str, object]] = [
         },
     },
 ]
-UV_CHECKSUM = "0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee"
+UV_CHECKSUM = "f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9"
 MAX_BYTES = 262_144
 
 
@@ -156,7 +156,7 @@ UPLOAD_ARTIFACT = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646
 DOWNLOAD_ARTIFACT = "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333"
 SHARD_COUNT = 4
 SETUP_UV_INPUTS: dict[str, object] = {
-    "version": "0.13.12",
+    "version": "0.13.13",
     "checksum": UV_CHECKSUM,
     "python-version": "3.13.16",
     "python-arch": "x86_64",

@@ -12,10 +12,10 @@
 # commands CI runs; and the selected native tools. tests/test_devcontainer.py keeps these values equal to CI's.
 set -euo pipefail
 
-readonly UV_VERSION="0.13.12"
+readonly UV_VERSION="0.13.13"
 readonly UV_ARCHIVE="uv-x86_64-unknown-linux-gnu.tar.gz"
-readonly UV_BYTES="17324785"
-readonly UV_SHA256="0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee"
+readonly UV_BYTES="17316400"
+readonly UV_SHA256="f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9"
 readonly TOOLS="${PWD}/.tool-cache/devcontainer"
 
 mkdir -p .tool-cache/tmp .tool-cache/uv-cache .tool-cache/pre-commit .tool-cache/reports

@@ -27,9 +27,9 @@ PyYAML==6.0.4
 reuse==6.3.0
 ruff==0.17.6
 types-jsonschema==4.26.0.20261006
-types-Markdown==3.11.4.20261128
-types-PyYAML==6.0.12.20261122
-uv==0.13.12
+types-Markdown==3.11.4.20261206
+types-PyYAML==6.0.12.20261206
+uv==0.13.13
 zizmor==1.33.1
 
 # Required verified-source wheel builder for REUSE on Python 3.13.
