@@ -23,6 +23,10 @@ PROBANTIA-REGISTRY — repository foundation
 - Every CI job starts with Harden-Runner in egress-audit mode, pinned to one release commit and recorded in the workflow receipt with its action file and licence; the workflow policy admits only that input. It records each job's outbound connections and blocks none yet; the allow-list that blocks every other destination follows from those records.
 - `codemeta.json` describes the software in CodeMeta 2.0, selected by `tools/codemeta.py` from pyproject.toml, CITATION.cff and the descriptor and never written by hand. The development status follows the evidence maturity, and a value no committed input supports is refused. The repository-metadata check requires the file to equal the selection byte for byte, and the release gates read its version as a seventh release surface.
 
+### Fixed
+
+- The documentation tests can run in parallel. The test that rebuilds the built site in the source checkout now holds an exclusive lock on `.tool-cache/site.lock`, and the tests that link or read that site hold a shared one, so parallel workers no longer see a half-built site; the tests themselves are unchanged. The validation-tooling page no longer gives a count of the required paths, which no check kept equal to the policy (it said 74).
+
 ## [0.0.2] - 2026-12-08
 
 ### Added

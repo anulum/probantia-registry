@@ -9,12 +9,15 @@
 
 from __future__ import annotations
 
+import fcntl
 import io
 import json
 import os
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -32,6 +35,20 @@ from documentation_policy import CONCEPT_DOI, DOI_LINKS, RELEASE_TAG_URL_PREFIX
 from repository_policy import PUBLIC_PATHS
 
 SOURCE = Path(__file__).resolve().parents[1]
+SITE_LOCK = SOURCE / ".tool-cache/site.lock"
+
+
+@contextmanager
+def _site_lock(*, exclusive: bool) -> Iterator[None]:
+    """Hold the source checkout's built site still while it is linked, or while it is rebuilt.
+
+    Parallel test workers link files from the source site, and one test rebuilds that site in place.
+    A shared lock for the readers and an exclusive one for the rebuild keep them apart.
+    """
+    SITE_LOCK.parent.mkdir(parents=True, exist_ok=True)
+    with SITE_LOCK.open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
+        yield
 
 
 @pytest.fixture
@@ -55,11 +72,12 @@ def candidate(tmp_path: Path) -> Path:
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(SOURCE / relative, target)
-    for path in (SOURCE / ".tool-cache/site").rglob("*"):
-        if path.is_file():
-            target = root / path.relative_to(SOURCE)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            os.link(path, target)
+    with _site_lock(exclusive=False):
+        for path in (SOURCE / ".tool-cache/site").rglob("*"):
+            if path.is_file():
+                target = root / path.relative_to(SOURCE)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                os.link(path, target)
     (root / ".venv").symlink_to(SOURCE / ".venv", target_is_directory=True)
     return root
 
@@ -110,14 +128,15 @@ def test_actual_api_cli_make_and_normal_docs_hook(candidate: Path) -> None:
     assert first.stdout == second.stdout
     assert json.loads(first.stdout)["builder_execution_attested"] is False
     assert (source.read_bytes(), source.stat().st_mtime_ns) == original
-    for cmd in [
-        ["make", "docs"],
-        [str(SOURCE / ".venv/bin/pre-commit"), "run", "docs", "--all-files"],
-    ]:
-        actual = subprocess.run(
-            cmd, cwd=SOURCE, capture_output=True, text=True, timeout=30, check=False
-        )
-        assert actual.returncode == 0, actual.stdout + actual.stderr
+    with _site_lock(exclusive=True):
+        for cmd in [
+            ["make", "docs"],
+            [str(SOURCE / ".venv/bin/pre-commit"), "run", "docs", "--all-files"],
+        ]:
+            actual = subprocess.run(
+                cmd, cwd=SOURCE, capture_output=True, text=True, timeout=30, check=False
+            )
+            assert actual.returncode == 0, actual.stdout + actual.stderr
 
 
 @pytest.mark.parametrize(

@@ -7,6 +7,7 @@
 # PROBANTIA-REGISTRY — HTML documentation inspection tests
 """Exercise the real structural parser and genuine native output."""
 
+import fcntl
 from pathlib import Path
 
 from documentation_html import inspect_html
@@ -32,7 +33,10 @@ def test_links_anchors_headings_entities_comments_and_preformatted_text() -> Non
 def test_actual_native_page_exposes_real_api_anchors_and_no_source_header() -> None:
     """Inspect the genuine current MkDocs page instead of a fabricated successful renderer."""
     source = Path(__file__).resolve().parents[1]
-    text = (source / ".tool-cache/site/validation-tooling/index.html").read_text()
+    # Read under the shared lock that tests/test_documentation.py holds while it rebuilds the site.
+    with (source / ".tool-cache/site.lock").open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_SH)
+        text = (source / ".tool-cache/site/validation-tooling/index.html").read_text()
     actual = inspect_html(text)
     assert "check_documentation" in actual.anchors
     assert "documentation_policy.validate_documentation_configuration" in actual.anchors
