@@ -14,6 +14,7 @@ PROBANTIA-REGISTRY — repository foundation
 
 ### Changed
 
+- The brand marks in `docs/assets` are the shared brand kit's files, byte for byte: each raster was replaced only after its decoded pixels were checked identical, so only metadata changes. The ANULUM logo, the ANULUM company logo and the Fortis Studio logo are now recorded under `LicenseRef-Owner-Supplied-Emblem`, as the owner's own marks, in REUSE.toml and the licence text; the source-provenance pins follow.
 - The images carry only the house metadata set: title, author, description, copyright and licence from REUSE, creation time where the file has one, and a comment with the repository URL. Tool names, generic tool metadata and private master digests are removed. Only metadata changes: the decoded pixels of every image are unchanged, and the source-provenance pins follow the new files.
 
 ### Added
