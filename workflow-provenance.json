@@ -177,12 +177,12 @@
     "archive_downloaded_or_executed": false
   },
   "uv_archive": {
-    "version": "0.13.13",
-    "bytes": 17316400,
-    "github_release_digest": "sha256:f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9"
+    "version": "0.13.14",
+    "bytes": 17687260,
+    "github_release_digest": "sha256:7102a7a85acbd33cd847451ead0b1e955ce28029e17ddb6bcc2bbc35f8fa2595"
   },
   "python_manifest": {
-    "source": "https://github.com/astral-sh/uv/blob/f213d1e48907decaf429002021f5f8a0c282c074/crates/uv-python-managed/download-metadata.json",
+    "source": "https://github.com/astral-sh/uv/blob/4cfccfead462cb297673f397d565449fd187d2e2/crates/uv-python-managed/download-metadata.json",
     "bytes": 3841164,
     "sha256": "ceb01bdf95116b8d160e49e7ca9b59b15c3d814c0f4366a1d0896a3d9f6f0418",
     "selected_python": "3.13.16",

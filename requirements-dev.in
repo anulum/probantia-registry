@@ -29,7 +29,7 @@ ruff==0.17.6
 types-jsonschema==4.26.0.20261006
 types-Markdown==3.11.4.20261206
 types-PyYAML==6.0.12.20261206
-uv==0.13.13
+uv==0.13.14
 zizmor==1.33.1
 
 # Required verified-source wheel builder for REUSE on Python 3.13.
