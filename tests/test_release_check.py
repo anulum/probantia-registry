@@ -21,6 +21,7 @@ import pytest
 
 import release_check
 from preflight_checks import run_check
+from project_environment import SETTING, environment_executable
 from release_check import (
     ReleaseRefusal,
     check_tag,
@@ -551,10 +552,11 @@ def test_the_second_export_has_every_file_time_moved(tmp_path: Path) -> None:
         assert (unavailable.value.code, unavailable.value.exit_code) == ("export_unavailable", 3)
 
 
-def test_preflight_refuses_a_version_split(tmp_path: Path) -> None:
+def test_preflight_refuses_a_version_split(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Run the release-version check through the preflight boundary on a split checkout."""
     (tmp_path / ".venv/bin").mkdir(parents=True)
-    (tmp_path / ".venv/bin/python").symlink_to(ROOT / ".venv/bin/python")
+    (tmp_path / ".venv/bin/python").symlink_to(ROOT / environment_executable("python"))
+    monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     (tmp_path / "tools").mkdir()
     for name in (
         "release_check.py",
@@ -562,6 +564,7 @@ def test_preflight_refuses_a_version_split(tmp_path: Path) -> None:
         "command_runner.py",
         "repro_build.py",
         "wheel_boundary.py",
+        "project_environment.py",
         "check_repository_metadata.py",
         "codemeta.py",
     ):

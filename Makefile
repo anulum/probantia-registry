@@ -10,27 +10,34 @@
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
 
-docs: .venv/bin/mkdocs
-	.venv/bin/python tools/check_documentation.py --root . --configuration-only --json
-	.venv/bin/mkdocs build --strict --clean --config-file mkdocs.yml
-	.venv/bin/python tools/check_documentation.py --root . --json
+# The tool environment. Unset or empty, it is .venv in this checkout. One environment may serve several checkouts that pin the
+# same development lock; a relative value is read from the checkout root.
+ifeq ($(strip $(PROJECT_ENVIRONMENT)),)
+PROJECT_ENVIRONMENT := .venv
+endif
+export PROJECT_ENVIRONMENT
 
-licence: .venv/bin/reuse
-	.venv/bin/reuse --no-multiprocessing lint
+docs: $(PROJECT_ENVIRONMENT)/bin/mkdocs
+	$(PROJECT_ENVIRONMENT)/bin/python tools/check_documentation.py --root . --configuration-only --json
+	$(PROJECT_ENVIRONMENT)/bin/mkdocs build --strict --clean --config-file mkdocs.yml
+	$(PROJECT_ENVIRONMENT)/bin/python tools/check_documentation.py --root . --json
 
-metadata: .venv/bin/python
-	.venv/bin/python tools/check_repository_metadata.py --root . --json
+licence: $(PROJECT_ENVIRONMENT)/bin/reuse
+	$(PROJECT_ENVIRONMENT)/bin/reuse --no-multiprocessing lint
 
-source-provenance: .venv/bin/python
-	.venv/bin/python tools/check_source_provenance.py --root . --json
+metadata: $(PROJECT_ENVIRONMENT)/bin/python
+	$(PROJECT_ENVIRONMENT)/bin/python tools/check_repository_metadata.py --root . --json
+
+source-provenance: $(PROJECT_ENVIRONMENT)/bin/python
+	$(PROJECT_ENVIRONMENT)/bin/python tools/check_source_provenance.py --root . --json
 
 .PHONY: native-tools native-tools-check
 
-native-tools-check: .venv/bin/python
-	.venv/bin/python tools/bootstrap_native_tools.py --root . --json
+native-tools-check: $(PROJECT_ENVIRONMENT)/bin/python
+	$(PROJECT_ENVIRONMENT)/bin/python tools/bootstrap_native_tools.py --root . --json
 
-native-tools: .venv/bin/python .tool-cache/native-downloads/actionlint_1.7.12_linux_amd64.tar.gz .tool-cache/native-downloads/gitleaks_8.30.1_linux_x64.tar.gz .tool-cache/native-downloads/osv-scanner_2.7.1_linux_amd64 .tool-cache/native-downloads/osv-scanner_2.7.1_LICENSE
-	.venv/bin/python tools/bootstrap_native_tools.py --root . --install --json
+native-tools: $(PROJECT_ENVIRONMENT)/bin/python .tool-cache/native-downloads/actionlint_1.7.12_linux_amd64.tar.gz .tool-cache/native-downloads/gitleaks_8.30.1_linux_x64.tar.gz .tool-cache/native-downloads/osv-scanner_2.7.1_linux_amd64 .tool-cache/native-downloads/osv-scanner_2.7.1_LICENSE
+	$(PROJECT_ENVIRONMENT)/bin/python tools/bootstrap_native_tools.py --root . --install --json
 
 .tool-cache/native-downloads/actionlint_1.7.12_linux_amd64.tar.gz:
 	mkdir -p .tool-cache/native-downloads
@@ -58,99 +65,99 @@ native-tools: .venv/bin/python .tool-cache/native-downloads/actionlint_1.7.12_li
 
 .PHONY: dependencies
 
-dependencies: .venv/bin/python
-	.venv/bin/python tools/check_dependency_alignment.py --root . --json
+dependencies: $(PROJECT_ENVIRONMENT)/bin/python
+	$(PROJECT_ENVIRONMENT)/bin/python tools/check_dependency_alignment.py --root . --json
 
 .PHONY: workflows inventory preflight ci hook-check source-audit dependency-audits sbom test-ci
 
-workflows: .venv/bin/python
-	.venv/bin/python tools/check_workflow_policy.py --root . --json
+workflows: $(PROJECT_ENVIRONMENT)/bin/python
+	$(PROJECT_ENVIRONMENT)/bin/python tools/check_workflow_policy.py --root . --json
 
-inventory: .venv/bin/python
-	.venv/bin/python tools/check_repository_inventory.py --root . --mode verify --json
+inventory: $(PROJECT_ENVIRONMENT)/bin/python
+	$(PROJECT_ENVIRONMENT)/bin/python tools/check_repository_inventory.py --root . --mode verify --json
 
-preflight: .venv/bin/python
-	.venv/bin/python tools/preflight.py --root . --json
+preflight: $(PROJECT_ENVIRONMENT)/bin/python
+	$(PROJECT_ENVIRONMENT)/bin/python tools/preflight.py --root . --json
 
 ci: preflight
 
-hook-check: .venv/bin/pre-commit
-	.venv/bin/pre-commit run --all-files --show-diff-on-failure
+hook-check: $(PROJECT_ENVIRONMENT)/bin/pre-commit
+	$(PROJECT_ENVIRONMENT)/bin/pre-commit run --all-files --show-diff-on-failure
 
-dependency-audits: .venv/bin/pip-audit native-tools-check
-	.venv/bin/pip-audit --strict --require-hashes --no-deps --disable-pip --cache-dir .tool-cache/pip-audit --progress-spinner off --timeout 15 -r requirements-dev.txt
-	.venv/bin/pip-audit --strict --require-hashes --no-deps --disable-pip --cache-dir .tool-cache/pip-audit --progress-spinner off --timeout 15 -r requirements-rejection.txt
-	.venv/bin/python tools/osv_audit.py --root . --json
+dependency-audits: $(PROJECT_ENVIRONMENT)/bin/pip-audit native-tools-check
+	$(PROJECT_ENVIRONMENT)/bin/pip-audit --strict --require-hashes --no-deps --disable-pip --cache-dir .tool-cache/pip-audit --progress-spinner off --timeout 15 -r requirements-dev.txt
+	$(PROJECT_ENVIRONMENT)/bin/pip-audit --strict --require-hashes --no-deps --disable-pip --cache-dir .tool-cache/pip-audit --progress-spinner off --timeout 15 -r requirements-rejection.txt
+	$(PROJECT_ENVIRONMENT)/bin/python tools/osv_audit.py --root . --json
 
-source-audit: dependencies source-provenance workflows native-tools-check .venv/bin/bandit .venv/bin/zizmor
-	.venv/bin/python tools/preflight_checks.py --root . --check gitleaks --json
-	.venv/bin/bandit -r src tools -q
+source-audit: dependencies source-provenance workflows native-tools-check $(PROJECT_ENVIRONMENT)/bin/bandit $(PROJECT_ENVIRONMENT)/bin/zizmor
+	$(PROJECT_ENVIRONMENT)/bin/python tools/preflight_checks.py --root . --check gitleaks --json
+	$(PROJECT_ENVIRONMENT)/bin/bandit -r src tools -q
 	.tool-cache/native/bin/actionlint -color -shellcheck=
-	.venv/bin/zizmor --offline --no-config --no-ignores --strict-collection .github/workflows
+	$(PROJECT_ENVIRONMENT)/bin/zizmor --offline --no-config --no-ignores --strict-collection .github/workflows
 	$(MAKE) dependency-audits
 
-sbom: dependencies .venv/bin/cyclonedx-py .venv/bin/reuse
+sbom: dependencies $(PROJECT_ENVIRONMENT)/bin/cyclonedx-py $(PROJECT_ENVIRONMENT)/bin/reuse
 	mkdir -p .tool-cache/reports
-	.venv/bin/cyclonedx-py environment .venv/bin/python --output-reproducible --output-format JSON --output-file .tool-cache/reports/tooling.cdx.json
-	.venv/bin/python tools/preflight_checks.py --root . --check source-spdx --json
+	$(PROJECT_ENVIRONMENT)/bin/cyclonedx-py environment $(PROJECT_ENVIRONMENT)/bin/python --output-reproducible --output-format JSON --output-file .tool-cache/reports/tooling.cdx.json
+	$(PROJECT_ENVIRONMENT)/bin/python tools/preflight_checks.py --root . --check source-spdx --json
 
-test-ci: .venv/bin/python
+test-ci: $(PROJECT_ENVIRONMENT)/bin/python
 	mkdir -p .tool-cache/ci-coverage .tool-cache/reports
-	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage erase
-	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage run --branch --parallel-mode -m pytest -q --basetemp=.tool-cache/ci-tests
-	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage combine .tool-cache/ci-coverage
-	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage report --fail-under=100
-	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage json -o .tool-cache/reports/coverage.json
+	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage erase
+	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage run --branch --parallel-mode -m pytest -q --basetemp=.tool-cache/ci-tests
+	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage combine .tool-cache/ci-coverage
+	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage report --fail-under=100
+	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage json -o .tool-cache/reports/coverage.json
 
 .PHONY: ci-checks shard-plan test-shard shard-combine shard-record
 
 SHARD_COUNT := 4
 
-ci-checks: .venv/bin/python
+ci-checks: $(PROJECT_ENVIRONMENT)/bin/python
 	mkdir -p .tool-cache/checks-report
-	.venv/bin/python tools/preflight.py --root . --without-tests --json | tee .tool-cache/checks-report/preflight.json
+	$(PROJECT_ENVIRONMENT)/bin/python tools/preflight.py --root . --without-tests --json | tee .tool-cache/checks-report/preflight.json
 
-shard-plan: .venv/bin/python
-	.venv/bin/python tools/ci_shards.py verify-matrix --root . --count $(SHARD_COUNT)
-	.venv/bin/python tools/ci_shards.py plan --root . --count $(SHARD_COUNT) --timings .tool-cache/shard-timings/coverage.json --output .tool-cache/shard-plan
+shard-plan: $(PROJECT_ENVIRONMENT)/bin/python
+	$(PROJECT_ENVIRONMENT)/bin/python tools/ci_shards.py verify-matrix --root . --count $(SHARD_COUNT)
+	$(PROJECT_ENVIRONMENT)/bin/python tools/ci_shards.py plan --root . --count $(SHARD_COUNT) --timings .tool-cache/shard-timings/coverage.json --output .tool-cache/shard-plan
 
-test-shard: .venv/bin/python docs
-	.venv/bin/python tools/ci_shards.py verify --root . --plan .tool-cache/shard-plan --shard "$(SHARD)"
+test-shard: $(PROJECT_ENVIRONMENT)/bin/python docs
+	$(PROJECT_ENVIRONMENT)/bin/python tools/ci_shards.py verify --root . --plan .tool-cache/shard-plan --shard "$(SHARD)"
 	mkdir -p .tool-cache/shard-report/coverage
-	COVERAGE_FILE=$(CURDIR)/.tool-cache/shard-report/coverage/data .venv/bin/python -m coverage erase
-	TMPDIR="$$(.venv/bin/python -c 'import pathlib, sys; sys.path.insert(0, "tools"); from preflight_checks import outside_temporary_directory; print(outside_temporary_directory(pathlib.Path(".")))')" COVERAGE_FILE=$(CURDIR)/.tool-cache/shard-report/coverage/data .venv/bin/python -m coverage run --branch --parallel-mode -m pytest -q -p shard_observations --shard-observations=.tool-cache/shard-report/observations.jsonl --basetemp=.tool-cache/ci-tests $$(cat .tool-cache/shard-plan/shard-$(SHARD).txt)
+	COVERAGE_FILE=$(CURDIR)/.tool-cache/shard-report/coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage erase
+	TMPDIR="$$($(PROJECT_ENVIRONMENT)/bin/python -c 'import pathlib, sys; sys.path.insert(0, "tools"); from preflight_checks import outside_temporary_directory; print(outside_temporary_directory(pathlib.Path(".")))')" COVERAGE_FILE=$(CURDIR)/.tool-cache/shard-report/coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage run --branch --parallel-mode -m pytest -q -p shard_observations --shard-observations=.tool-cache/shard-report/observations.jsonl --basetemp=.tool-cache/ci-tests $$(cat .tool-cache/shard-plan/shard-$(SHARD).txt)
 
-shard-combine: .venv/bin/python
-	.venv/bin/python tools/ci_shards.py combine --root . --plan .tool-cache/shard-plan --reports .tool-cache/shard-reports --checks .tool-cache/checks-report/preflight.json --run-id "$(RUN_ID)" --attempt "$(RUN_ATTEMPT)"
+shard-combine: $(PROJECT_ENVIRONMENT)/bin/python
+	$(PROJECT_ENVIRONMENT)/bin/python tools/ci_shards.py combine --root . --plan .tool-cache/shard-plan --reports .tool-cache/shard-reports --checks .tool-cache/checks-report/preflight.json --run-id "$(RUN_ID)" --attempt "$(RUN_ATTEMPT)"
 	mkdir -p .tool-cache/ci-coverage .tool-cache/reports
-	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage erase
-	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage combine .tool-cache/shard-reports/shard-report-$(RUN_ID)-$(RUN_ATTEMPT)-*/coverage
-	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage report --fail-under=100
-	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data .venv/bin/python -m coverage json -o .tool-cache/reports/coverage.json
+	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage erase
+	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage combine .tool-cache/shard-reports/shard-report-$(RUN_ID)-$(RUN_ATTEMPT)-*/coverage
+	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage report --fail-under=100
+	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage json -o .tool-cache/reports/coverage.json
 
-shard-record: .venv/bin/python
-	.venv/bin/python tools/ci_shards.py record --root . --plan .tool-cache/shard-plan --reports .tool-cache/shard-reports --run-id "$(RUN_ID)" --attempt "$(RUN_ATTEMPT)" --output .tool-cache/shard-timings/coverage.json
+shard-record: $(PROJECT_ENVIRONMENT)/bin/python
+	$(PROJECT_ENVIRONMENT)/bin/python tools/ci_shards.py record --root . --plan .tool-cache/shard-plan --reports .tool-cache/shard-reports --run-id "$(RUN_ID)" --attempt "$(RUN_ATTEMPT)" --output .tool-cache/shard-timings/coverage.json
 
 .PHONY: dist release-tag
 
-release-tag: .venv/bin/python
-	.venv/bin/python tools/release_check.py tag --root . --tag "$(RELEASE_TAG)" --ref "$(RELEASE_REF)"
+release-tag: $(PROJECT_ENVIRONMENT)/bin/python
+	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py tag --root . --tag "$(RELEASE_TAG)" --ref "$(RELEASE_REF)"
 
 # The release artefacts: one sdist and one wheel, built into a release directory that must not exist yet,
 # twice from two exports of the Git index at paths of different lengths (the second with every file time
 # moved) with the one SOURCE_DATE_EPOCH the reproducibility check uses, required byte-identical, then
 # recorded in SHA256SUMS. The package SBOM is written from that manifest. Finally the wheel and a wheel
 # rebuilt from the unpacked sdist are installed outside the checkout and exercised. See RELEASING.md.
-dist: .venv/bin/python
-	.venv/bin/python tools/release_check.py version --root .
-	.venv/bin/python tools/release_check.py fresh --directory .tool-cache/release
+dist: $(PROJECT_ENVIRONMENT)/bin/python
+	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py version --root .
+	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py fresh --directory .tool-cache/release
 	mkdir -p .tool-cache/release
 	/usr/bin/git checkout-index --all --prefix=.tool-cache/release/source/
 	/usr/bin/git checkout-index --all --prefix=.tool-cache/release/second-source-export/
-	.venv/bin/python tools/release_check.py shift-mtimes --directory .tool-cache/release/second-source-export
-	SOURCE_DATE_EPOCH=$$(.venv/bin/python tools/release_check.py source-date-epoch) .venv/bin/uv build --sdist --wheel --offline --no-config --no-build-isolation --no-create-gitignore --python .venv/bin/python --out-dir $(CURDIR)/.tool-cache/release/dist .tool-cache/release/source
-	SOURCE_DATE_EPOCH=$$(.venv/bin/python tools/release_check.py source-date-epoch) .venv/bin/uv build --sdist --wheel --offline --no-config --no-build-isolation --no-create-gitignore --python .venv/bin/python --out-dir $(CURDIR)/.tool-cache/release/second-dist .tool-cache/release/second-source-export
-	.venv/bin/python tools/release_check.py compare --first .tool-cache/release/dist --second .tool-cache/release/second-dist
-	.venv/bin/python tools/release_check.py manifest --root . --dist .tool-cache/release/dist --output .tool-cache/release/manifest/SHA256SUMS
-	.venv/bin/python tools/release_assets.py sbom --root . --dist .tool-cache/release/dist --manifest .tool-cache/release/manifest/SHA256SUMS --output-dir .tool-cache/release/assets
-	TMPDIR="$$(.venv/bin/python -c 'import pathlib, sys; sys.path.insert(0, "tools"); from preflight_checks import outside_temporary_directory; print(outside_temporary_directory(pathlib.Path(".")))')" .venv/bin/python tools/wheel_boundary.py --root . --dist .tool-cache/release/dist --json > .tool-cache/release/boundary.json
+	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py shift-mtimes --directory .tool-cache/release/second-source-export
+	SOURCE_DATE_EPOCH=$$($(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py source-date-epoch) $(PROJECT_ENVIRONMENT)/bin/uv build --sdist --wheel --offline --no-config --no-build-isolation --no-create-gitignore --python $(PROJECT_ENVIRONMENT)/bin/python --out-dir $(CURDIR)/.tool-cache/release/dist .tool-cache/release/source
+	SOURCE_DATE_EPOCH=$$($(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py source-date-epoch) $(PROJECT_ENVIRONMENT)/bin/uv build --sdist --wheel --offline --no-config --no-build-isolation --no-create-gitignore --python $(PROJECT_ENVIRONMENT)/bin/python --out-dir $(CURDIR)/.tool-cache/release/second-dist .tool-cache/release/second-source-export
+	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py compare --first .tool-cache/release/dist --second .tool-cache/release/second-dist
+	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py manifest --root . --dist .tool-cache/release/dist --output .tool-cache/release/manifest/SHA256SUMS
+	$(PROJECT_ENVIRONMENT)/bin/python tools/release_assets.py sbom --root . --dist .tool-cache/release/dist --manifest .tool-cache/release/manifest/SHA256SUMS --output-dir .tool-cache/release/assets
+	TMPDIR="$$($(PROJECT_ENVIRONMENT)/bin/python -c 'import pathlib, sys; sys.path.insert(0, "tools"); from preflight_checks import outside_temporary_directory; print(outside_temporary_directory(pathlib.Path(".")))')" $(PROJECT_ENVIRONMENT)/bin/python tools/wheel_boundary.py --root . --dist .tool-cache/release/dist --json > .tool-cache/release/boundary.json

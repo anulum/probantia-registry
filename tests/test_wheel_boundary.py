@@ -27,11 +27,10 @@ from typing import Any
 import pytest
 
 import wheel_boundary
+from project_environment import SETTING, environment_executable
 from repro_build import export_index
 from wheel_boundary import (
-    PYTHON,
     SOURCE_DATE_EPOCH,
-    UV,
     BoundaryIssue,
     Project,
     build_wheel,
@@ -220,8 +219,9 @@ def _executable(path: Path, body: str) -> Path:
     return path
 
 
-def test_build_failures(tmp_path: Path) -> None:
+def test_build_failures(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Report an unavailable builder, a failing builder and a builder that makes no wheel."""
+    monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     output = tmp_path / "dist"
     output.mkdir()
     assert build_wheel(tmp_path, tmp_path, output, tmp_path / "cache") == BoundaryIssue(
@@ -237,8 +237,9 @@ def test_build_failures(tmp_path: Path) -> None:
     )
 
 
-def test_install_failures(tmp_path: Path) -> None:
+def test_install_failures(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Report an unavailable installer and a failing installation."""
+    monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     environment = tmp_path / "environment"
     wheel = tmp_path / "x.whl"
     assert wheel_boundary._install(
@@ -494,7 +495,7 @@ def release_dist(tmp_path_factory: pytest.TempPathFactory) -> Path:
     }
     subprocess.run(
         [
-            str(ROOT / UV),
+            str(ROOT / environment_executable("uv")),
             "build",
             "--sdist",
             "--wheel",
@@ -503,7 +504,7 @@ def release_dist(tmp_path_factory: pytest.TempPathFactory) -> Path:
             "--no-build-isolation",
             "--no-create-gitignore",
             "--python",
-            str(ROOT / PYTHON),
+            str(ROOT / environment_executable("python")),
             "--out-dir",
             str(work / "dist"),
             str(work / "source"),

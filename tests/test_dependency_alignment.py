@@ -25,6 +25,7 @@ from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
 from check_dependency_alignment import main, validate_dependency_alignment
+from project_environment import environment_executable
 
 SOURCE = Path(__file__).resolve().parents[1]
 RECEIPT = json.loads((SOURCE / "dependency-provenance.json").read_bytes())
@@ -59,7 +60,7 @@ def candidate(tmp_path: Path) -> Path:
 def isolated_environment(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
     """Install the actual lock offline through uv with immutable hard-linked payloads."""
     root = tmp_path_factory.mktemp("dependency-environment") / "venv"
-    uv = SOURCE / ".venv/bin/uv"
+    uv = SOURCE / environment_executable("uv")
     for command in (
         [str(uv), "venv", "--python", sys.executable, str(root)],
         [
@@ -138,7 +139,12 @@ def test_actual_public_api_cli_and_make_preserve_selected_inputs(candidate: Path
     )
     assert make.returncode == 0, make.stdout + make.stderr
     hook = subprocess.run(
-        [str(SOURCE / ".venv/bin/pre-commit"), "run", "dependency-alignment", "--all-files"],
+        [
+            str(SOURCE / environment_executable("pre-commit")),
+            "run",
+            "dependency-alignment",
+            "--all-files",
+        ],
         cwd=SOURCE,
         text=True,
         capture_output=True,
@@ -276,7 +282,12 @@ def test_actual_installed_metadata_changes_refuse(
         elif mutation == "directory":
             path.mkdir()
         elif mutation == "linked":
-            path.symlink_to(SOURCE / ".venv/lib/python3.13/site-packages" / name)
+            path.symlink_to(
+                SOURCE
+                / environment_executable("python").parents[1]
+                / "lib/python3.13/site-packages"
+                / name
+            )
         elif mutation == "long":
             path.write_bytes(b"x" * 2_097_153)
         actual = _invoke(candidate, "--json", python=isolated_environment / "bin/python")
@@ -344,7 +355,12 @@ def test_wrong_actual_interpreter_refuses(candidate: Path) -> None:
 def test_selected_base_interpreter_requires_a_virtual_environment(candidate: Path) -> None:
     """Refuse a genuine supported interpreter running outside a virtual environment."""
     executable = Path(sys.base_prefix) / "bin/python3.13"
-    environment = dict(os.environ, PYTHONPATH=str(SOURCE / ".venv/lib/python3.13/site-packages"))
+    environment = dict(
+        os.environ,
+        PYTHONPATH=str(
+            SOURCE / environment_executable("python").parents[1] / "lib/python3.13/site-packages"
+        ),
+    )
     environment.pop("VIRTUAL_ENV", None)
     actual = subprocess.run(
         [

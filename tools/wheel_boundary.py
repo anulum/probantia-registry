@@ -10,7 +10,7 @@
 With ``--dist DIR`` the boundary checks the release artefacts instead: exactly one wheel and
 one source archive. The wheel is installed and exercised as it is, and a second wheel is built
 from the unpacked source archive and exercised the same way, so both published files are
-proven to install and work. The build uses the hash-locked backend already installed in ``.venv``, so nothing is
+proven to install and work. The build uses the hash-locked backend already installed in the tool environment, so nothing is
 fetched. The wheel goes into a fresh environment in a temporary directory outside the
 checkout, with no dependencies and no index. Every check then runs in an isolated child
 interpreter whose working directory is outside the checkout and whose environment has no
@@ -39,13 +39,12 @@ from typing import TextIO
 
 from check_repository_metadata import CAPABILITIES
 from command_runner import ChildUnavailableError, run_child
+from project_environment import environment_executable
 from repository_policy import InventoryIssue, admit_root
 
 GATE = "wheel_boundary"
 #: A fixed build date: 1980-01-01, the earliest ZIP timestamp, never the wall clock.
 SOURCE_DATE_EPOCH = 315532800
-UV = ".venv/bin/uv"
-PYTHON = ".venv/bin/python"
 CASES = "tools/wheel_boundary_cases.json"
 MAX_REPORT_BYTES = 1_048_576
 _PROBE = """
@@ -157,7 +156,7 @@ def build_wheel(root: Path, source: Path, output: Path, cache: Path) -> Path | B
     Parameters
     ----------
     root : pathlib.Path
-        The checkout whose ``.venv`` holds the locked uv, interpreter and backend.
+        The checkout; the tool environment holds the locked uv, interpreter and backend.
     source : pathlib.Path
         The project directory to build.
     output : pathlib.Path
@@ -171,14 +170,14 @@ def build_wheel(root: Path, source: Path, output: Path, cache: Path) -> Path | B
         The single built wheel, or a refusal.
     """
     command = [
-        str(root / UV),
+        str(root / environment_executable("uv")),
         "build",
         "--wheel",
         "--offline",
         "--no-config",
         "--no-build-isolation",
         "--python",
-        str(root / PYTHON),
+        str(root / environment_executable("python")),
         "--out-dir",
         str(output),
         str(source),
@@ -300,16 +299,16 @@ def _install(root: Path, wheel: Path, environment_dir: Path, cache: Path) -> Pat
     python = environment_dir / "bin" / "python"
     for command in (
         [
-            str(root / UV),
+            str(root / environment_executable("uv")),
             "venv",
             "--offline",
             "--no-config",
             "--python",
-            str(root / PYTHON),
+            str(root / environment_executable("python")),
             str(environment_dir),
         ],
         [
-            str(root / UV),
+            str(root / environment_executable("uv")),
             "pip",
             "install",
             "--offline",

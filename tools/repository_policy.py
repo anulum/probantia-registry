@@ -132,6 +132,8 @@ PUBLIC_PATHS = REQUIRED_PATHS | frozenset(
         "tests/test_devcontainer.py",
         "tools/osv_audit.py",
         "tests/test_osv_audit.py",
+        "tools/project_environment.py",
+        "tests/test_project_environment.py",
         "tools/command_runner.py",
         "tools/documentation_html.py",
         "tools/documentation_policy.py",

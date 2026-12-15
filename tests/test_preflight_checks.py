@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from preflight_checks import outside_temporary_directory, run_check
+from project_environment import SETTING, environment_executable
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -29,10 +30,11 @@ def test_actual_native_and_json_checks_report_their_real_exit() -> None:
         assert len(str(result.stdout_sha256)) == 64
 
 
-def test_real_guard_refusal_is_retained(tmp_path: Path) -> None:
+def test_real_guard_refusal_is_retained(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Run the actual guard with real missing source inputs."""
     (tmp_path / ".venv/bin").mkdir(parents=True)
-    (tmp_path / ".venv/bin/python").symlink_to(ROOT / ".venv/bin/python")
+    (tmp_path / ".venv/bin/python").symlink_to(ROOT / environment_executable("python"))
+    monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     (tmp_path / "tools").mkdir()
     for name in ("check_repository_metadata.py", "repository_policy.py", "codemeta.py"):
         shutil.copyfile(ROOT / "tools" / name, tmp_path / "tools" / name)
@@ -42,10 +44,13 @@ def test_real_guard_refusal_is_retained(tmp_path: Path) -> None:
     assert result.code == "check_failed"
 
 
-def test_native_bootstrap_missing_input_preserves_unavailability(tmp_path: Path) -> None:
+def test_native_bootstrap_missing_input_preserves_unavailability(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Propagate the real bootstrap report and exit through the named-check boundary."""
     (tmp_path / ".venv/bin").mkdir(parents=True)
-    (tmp_path / ".venv/bin/python").symlink_to(ROOT / ".venv/bin/python")
+    (tmp_path / ".venv/bin/python").symlink_to(ROOT / environment_executable("python"))
+    monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     (tmp_path / "tools").mkdir()
     shutil.copyfile(
         ROOT / "tools/bootstrap_native_tools.py", tmp_path / "tools/bootstrap_native_tools.py"
@@ -56,8 +61,11 @@ def test_native_bootstrap_missing_input_preserves_unavailability(tmp_path: Path)
     assert result.code == "check_failed"
 
 
-def test_invalid_missing_and_linked_cache_are_distinct(tmp_path: Path) -> None:
+def test_invalid_missing_and_linked_cache_are_distinct(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Refuse unsupported selectors, invalid roots and real unavailable executables."""
+    monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     assert run_check(ROOT, "not-a-command").exit_code == 4
     assert run_check(Path("bad\0root"), "ruff").exit_code == 4
     assert run_check(tmp_path, "ruff").code == "required_check_unavailable"
@@ -68,10 +76,13 @@ def test_invalid_missing_and_linked_cache_are_distinct(tmp_path: Path) -> None:
     assert run_check(tmp_path, "ruff").code == "cache_link_refused"
 
 
-def test_real_broken_source_cannot_forge_a_successful_child_report(tmp_path: Path) -> None:
+def test_real_broken_source_cannot_forge_a_successful_child_report(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Reject a genuine copied guard after an adverse syntax mutation."""
     (tmp_path / ".venv/bin").mkdir(parents=True)
-    (tmp_path / ".venv/bin/python").symlink_to(ROOT / ".venv/bin/python")
+    (tmp_path / ".venv/bin/python").symlink_to(ROOT / environment_executable("python"))
+    monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     (tmp_path / "tools").mkdir()
     for name in ("repository_policy.py", "codemeta.py"):
         shutil.copyfile(ROOT / "tools" / name, tmp_path / "tools" / name)
@@ -80,10 +91,11 @@ def test_real_broken_source_cannot_forge_a_successful_child_report(tmp_path: Pat
     assert run_check(tmp_path, "repository-metadata").code == "invalid_child_report"
 
 
-def test_real_wrong_gate_report_is_refused(tmp_path: Path) -> None:
+def test_real_wrong_gate_report_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Detect an actual copied guard after a source-level report-identity mutation."""
     (tmp_path / ".venv/bin").mkdir(parents=True)
-    (tmp_path / ".venv/bin/python").symlink_to(ROOT / ".venv/bin/python")
+    (tmp_path / ".venv/bin/python").symlink_to(ROOT / environment_executable("python"))
+    monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     (tmp_path / "tools").mkdir()
     for name in ("repository_policy.py", "codemeta.py"):
         shutil.copyfile(ROOT / "tools" / name, tmp_path / "tools" / name)
@@ -93,10 +105,13 @@ def test_real_wrong_gate_report_is_refused(tmp_path: Path) -> None:
     assert run_check(tmp_path, "repository-metadata").code == "invalid_child_report"
 
 
-def test_real_native_output_limit_and_nonzero_status(tmp_path: Path) -> None:
+def test_real_native_output_limit_and_nonzero_status(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Bound actual Ruff output and retain native failures without rewriting source."""
     (tmp_path / ".venv/bin").mkdir(parents=True)
-    (tmp_path / ".venv/bin/ruff").symlink_to(ROOT / ".venv/bin/ruff")
+    (tmp_path / ".venv/bin/ruff").symlink_to(ROOT / environment_executable("ruff"))
+    monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     (tmp_path / "tools").mkdir()
     (tmp_path / "tests").mkdir()
     source = tmp_path / "tools/invalid.py"
@@ -164,6 +179,7 @@ def test_single_named_check_cli_and_destination_failures(tmp_path: Path) -> None
 
 def test_real_software_inventories_match_source_bytes_and_installed_versions(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Exercise actual Make/native SBOM producers and compare independent source facts."""
     import hashlib
@@ -191,7 +207,10 @@ def test_real_software_inventories_match_source_bytes_and_installed_versions(
         destination = tmp_path / name
         destination.parent.mkdir(parents=True, exist_ok=True)
         os.link(ROOT / name, destination)
-    (tmp_path / ".venv").symlink_to(ROOT / ".venv", target_is_directory=True)
+    (tmp_path / ".venv").symlink_to(
+        ROOT / environment_executable("python").parents[1], target_is_directory=True
+    )
+    monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     subprocess.run(
         ["git", "init", "-q", "--initial-branch=main"], cwd=tmp_path, check=True, timeout=15
     )

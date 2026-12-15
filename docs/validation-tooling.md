@@ -102,6 +102,12 @@ make dependency-audits runs pip-audit on both hash-locked requirement files, the
 
 ::: osv_audit
 
+## The tool environment
+
+Every make target, hook and maintained command runs its tools from one virtual environment. It is .venv in the checkout unless the PROJECT_ENVIRONMENT variable names another one; a relative value is read from the checkout root. One environment may serve several checkouts that pin the same development lock, because make dependencies still compares the installed metadata of the environment it runs in with the lock of its own checkout and refuses a difference. The workflows and the development container leave the variable unset and build .venv from the lock.
+
+::: project_environment
+
 ## Development dependency alignment
 
 Development installation uses requirements-dev.txt both as the runtime lock and as isolated build constraints. This selects the hash-locked poetry-core backend for REUSE source builds. An isolated build with an incorrect backend artifact hash must refuse, even if the backend version matches. Cached installation and a fresh source build remain distinct evidence; neither proves bit-for-bit reproducibility of every installed payload.

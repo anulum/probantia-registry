@@ -13,59 +13,59 @@ repos:
     hooks:
       - id: ruff
         name: Python lint and native docstrings
-        entry: .venv/bin/ruff check
+        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/ruff" check "$@"' --
         language: system
         types: [python]
       - id: ruff-format
         name: Python formatting
-        entry: .venv/bin/ruff format --check
+        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/ruff" format --check "$@"' --
         language: system
         types: [python]
       - id: mypy
         name: Strict types for maintained tooling and tests
-        entry: .venv/bin/mypy --strict src tools tests
+        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/mypy" --strict src tools tests "$@"' --
         language: system
         pass_filenames: false
         always_run: true
       - id: repository-metadata
         name: Source-selected repository metadata
-        entry: .venv/bin/python tools/check_repository_metadata.py --root . --json
+        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/python" tools/check_repository_metadata.py --root . --json "$@"' --
         language: system
         pass_filenames: false
         always_run: true
       - id: source-provenance
         name: Native source headers and exact JSON attribution
-        entry: .venv/bin/python tools/check_source_provenance.py --root . --json
+        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/python" tools/check_source_provenance.py --root . --json "$@"' --
         language: system
         pass_filenames: false
         always_run: true
       - id: workflow-policy
         name: Source-selected workflow policy
-        entry: .venv/bin/python tools/check_workflow_policy.py --root . --json
+        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/python" tools/check_workflow_policy.py --root . --json "$@"' --
         language: system
         pass_filenames: false
         always_run: true
       - id: repository-inventory
         name: Actual initial repository tree and index
-        entry: .venv/bin/python tools/check_repository_inventory.py --root . --mode verify --json
+        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/python" tools/check_repository_inventory.py --root . --mode verify --json "$@"' --
         language: system
         pass_filenames: false
         always_run: true
       - id: dependency-alignment
         name: Selected tooling inputs and actual installed metadata
-        entry: .venv/bin/python tools/check_dependency_alignment.py --root . --json
+        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/python" tools/check_dependency_alignment.py --root . --json "$@"' --
         language: system
         pass_filenames: false
         always_run: true
       - id: native-tools
         name: Selected native file identity
-        entry: .venv/bin/python tools/bootstrap_native_tools.py --root . --json
+        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/python" tools/bootstrap_native_tools.py --root . --json "$@"' --
         language: system
         pass_filenames: false
         always_run: true
       - id: reuse
         name: Native source licence and attribution
-        entry: .venv/bin/reuse --no-multiprocessing lint
+        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/reuse" --no-multiprocessing lint "$@"' --
         language: system
         pass_filenames: false
         always_run: true
@@ -77,7 +77,7 @@ repos:
         always_run: true
       - id: bandit
         name: Native maintained-tool source inspection
-        entry: .venv/bin/bandit -r src tools -q
+        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/bandit" -r src tools -q "$@"' --
         language: system
         pass_filenames: false
         always_run: true

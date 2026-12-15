@@ -20,6 +20,7 @@ import pytest
 
 import osv_audit
 from osv_audit import LOCKS, audit, main, pinned_packages, scanned_packages, scanner_command
+from project_environment import environment_executable
 
 SOURCE = Path(__file__).resolve().parents[1]
 FAKE = """#!{python}
@@ -360,8 +361,9 @@ def test_dependency_audits_verify_the_scanner_before_running_it() -> None:
         check=True,
     )
     lines = result.stdout.splitlines()
-    verify = lines.index(".venv/bin/python tools/bootstrap_native_tools.py --root . --json")
-    assert lines.index(".venv/bin/python tools/osv_audit.py --root . --json") > verify
+    python = environment_executable("python")
+    verify = lines.index(f"{python} tools/bootstrap_native_tools.py --root . --json")
+    assert lines.index(f"{python} tools/osv_audit.py --root . --json") > verify
 
 
 def test_the_command_line_entry_point_reports_through_the_process_status(checkout: Path) -> None:

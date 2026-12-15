@@ -21,6 +21,7 @@ from typing import TextIO
 
 from check_repository_metadata import REPOSITORY_NAME
 from command_runner import ChildUnavailableError, run_child
+from project_environment import selected_command
 from repository_policy import (
     DIRECTORIES,
     PUBLIC_PATHS,
@@ -248,7 +249,7 @@ def run_check(root: Path, name: str) -> CheckResult:
             }
             if name in OUTSIDE_CHECKOUT_CHECKS:
                 environment["TMPDIR"] = outside_temporary_directory(root)
-            command = selected.command
+            command = selected_command(selected.command)
             working_directory = root
             if name in {"gitleaks", "source-spdx"}:
                 projection = directory / REPOSITORY_NAME

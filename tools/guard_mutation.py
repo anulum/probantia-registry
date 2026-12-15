@@ -40,6 +40,7 @@ from typing import TextIO, cast
 
 from capability_grounding import tracked_files
 from command_runner import ChildUnavailableError, run_child
+from project_environment import environment_executable
 from repository_policy import InventoryIssue, admit_root
 from repro_build import export_index
 from wheel_boundary import BoundaryIssue, outside_temporary
@@ -47,7 +48,6 @@ from wheel_boundary import BoundaryIssue, outside_temporary
 GATE = "guard_mutation"
 EXPECTATIONS = "tools/guard_mutation_expectations.json"
 EQUIVALENTS = "tools/guard_mutation_equivalents.json"
-PYTHON = ".venv/bin/python"
 MUTANT_TIMEOUT = 300
 _EXITS = {ast.Raise: "raise", ast.Return: "return", ast.Break: "break", ast.Continue: "continue"}
 _SWAPS: dict[type[ast.cmpop], type[ast.cmpop]] = {
@@ -323,7 +323,7 @@ def run_mutation(
     root : pathlib.Path
         The caller-selected checkout.
     python : pathlib.Path or None
-        The interpreter that runs the tests; ``.venv/bin/python`` of the checkout
+        The interpreter that runs the tests; the tool environment's interpreter
         by default.
     workers : int or None
         Concurrent mutants; at most eight by default.
@@ -337,7 +337,7 @@ def run_mutation(
     if isinstance(admitted, InventoryIssue):
         return (BoundaryIssue("invocation", "invalid_root", 4),), {}
     root = admitted
-    interpreter = root / PYTHON if python is None else python
+    interpreter = root / environment_executable("python") if python is None else python
     base = outside_temporary(root)
     if isinstance(base, BoundaryIssue):
         return (base,), {}

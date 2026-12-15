@@ -32,6 +32,7 @@ from check_documentation import (
     validate_documentation,
 )
 from documentation_policy import CONCEPT_DOI, DOI_LINKS, RELEASE_TAG_URL_PREFIX
+from project_environment import SETTING, environment_executable
 from repository_policy import PUBLIC_PATHS
 
 SOURCE = Path(__file__).resolve().parents[1]
@@ -52,7 +53,7 @@ def _site_lock(*, exclusive: bool) -> Iterator[None]:
 
 
 @pytest.fixture
-def candidate(tmp_path: Path) -> Path:
+def candidate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Supply actual source plus immutable native artifacts without duplicating binaries."""
     root = tmp_path / "checkout"
     root.mkdir()
@@ -78,7 +79,11 @@ def candidate(tmp_path: Path) -> Path:
                 target = root / path.relative_to(SOURCE)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 os.link(path, target)
-    (root / ".venv").symlink_to(SOURCE / ".venv", target_is_directory=True)
+    selected = SOURCE / environment_executable("python").parents[1]
+    (root / ".venv").symlink_to(selected, target_is_directory=True)
+    # A root-relative setting is read from each checkout root. Name the selected environment absolutely, so
+    # that commands run in this checkout and in the source checkout both find it, whatever the setting was.
+    monkeypatch.setenv(SETTING, str(selected))
     return root
 
 
@@ -131,7 +136,7 @@ def test_actual_api_cli_make_and_normal_docs_hook(candidate: Path) -> None:
     with _site_lock(exclusive=True):
         for cmd in [
             ["make", "docs"],
-            [str(SOURCE / ".venv/bin/pre-commit"), "run", "docs", "--all-files"],
+            [str(SOURCE / environment_executable("pre-commit")), "run", "docs", "--all-files"],
         ]:
             actual = subprocess.run(
                 cmd, cwd=SOURCE, capture_output=True, text=True, timeout=30, check=False
@@ -203,7 +208,7 @@ def test_native_symbol_directive_does_not_replace_selected_module_policy(candida
     path = candidate / "docs/validation-tooling.md"
     path.write_text(path.read_text() + "\n::: check_repository_metadata.Report\n")
     built = subprocess.run(
-        [str(SOURCE / ".venv/bin/mkdocs"), "build", "--strict", "--clean"],
+        [str(SOURCE / environment_executable("mkdocs")), "build", "--strict", "--clean"],
         cwd=candidate,
         capture_output=True,
         text=True,
@@ -583,7 +588,7 @@ def test_invalid_root_arguments_refuse_without_interpreter_errors(value: str) ->
 def test_actual_missing_markdown_library_is_unavailable(candidate: Path, tmp_path: Path) -> None:
     """Use a real isolated interpreter with coverage installed and no Markdown package."""
     environment = tmp_path / "without-docs-library"
-    uv = str(SOURCE / ".venv/bin/uv")
+    uv = str(SOURCE / environment_executable("uv"))
     for command in [
         [uv, "venv", "--python", sys.executable, str(environment)],
         [

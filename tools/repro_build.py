@@ -28,10 +28,10 @@ from pathlib import Path
 from typing import TextIO
 
 from command_runner import ChildUnavailableError, run_child
+from project_environment import environment_executable
 from repository_policy import InventoryIssue, admit_root
 from wheel_boundary import (
     SOURCE_DATE_EPOCH,
-    UV,
     BoundaryIssue,
     build_wheel,
     outside_temporary,
@@ -102,7 +102,9 @@ def _versions(root: Path) -> dict[str, str]:
     pins = (root / "requirements-dev.txt").read_text(encoding="utf-8")
     match = re.search(r"^poetry-core==([^\s\\]+)", pins, re.MULTILINE)
     try:
-        _, raw = run_child([str(root / UV), "--version"], cwd=root, timeout=30)
+        _, raw = run_child(
+            [str(root / environment_executable("uv")), "--version"], cwd=root, timeout=30
+        )
         uv = raw.decode("utf-8").split()[1]
     except (ChildUnavailableError, UnicodeError, IndexError):
         uv = "unavailable"

@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 
 from preflight import main, run_preflight
+from project_environment import SETTING
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -32,8 +33,11 @@ def test_focused_real_metadata_never_becomes_complete_preflight() -> None:
     assert report.as_dict()["status"] == "refused"
 
 
-def test_real_missing_child_stops_and_retains_successors(tmp_path: Path) -> None:
+def test_real_missing_child_stops_and_retains_successors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Refuse unavailable tooling and keep all unlaunched successors visible."""
+    monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     report = run_preflight(tmp_path)
     assert report.exit_code == 3
     assert report.checks[0].status == "unavailable"
@@ -46,7 +50,9 @@ def test_invalid_check_selection_never_launches(selection: tuple[str, ...]) -> N
     assert run_preflight(ROOT, only=selection).exit_code == 4
 
 
-def test_actual_cli_scoped_json_text_help_and_invocation_errors(tmp_path: Path) -> None:
+def test_actual_cli_scoped_json_text_help_and_invocation_errors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Run actual finite CLI paths without triggering a full workstation suite."""
     result = subprocess.run(
         [
@@ -78,6 +84,7 @@ def test_actual_cli_scoped_json_text_help_and_invocation_errors(tmp_path: Path) 
         assert main([*arguments, "--json"], output=stream) == 4
         assert json.loads(stream.getvalue())["status"] == "invalid"
     stream = io.StringIO()
+    monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     assert main(["--root", str(tmp_path)], output=stream) == 3
     assert "not_run" in stream.getvalue()
     with pytest.raises(SystemExit) as help_exit:
@@ -89,7 +96,9 @@ def test_actual_cli_scoped_json_text_help_and_invocation_errors(tmp_path: Path) 
     assert main(["--unknown"], output=closed) == 4
 
 
-def test_sharded_scope_defers_tests_and_never_clears_the_full_preflight(tmp_path: Path) -> None:
+def test_sharded_scope_defers_tests_and_never_clears_the_full_preflight(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Defer the tests check to the CI shards and report the separate sharded scope."""
     report = run_preflight(ROOT, only=("repository-metadata",), without_tests=True)
     document = report.as_dict()
@@ -98,6 +107,7 @@ def test_sharded_scope_defers_tests_and_never_clears_the_full_preflight(tmp_path
     assert (deferred.status, deferred.exit_code) == ("deferred", 0)
     assert report.exit_code == 2 and document["status"] == "refused"
     stream = io.StringIO()
+    monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     assert main(["--root", str(tmp_path), "--without-tests", "--json"], output=stream) == 3
     checks = {x["name"]: x for x in json.loads(stream.getvalue())["checks"]}
     assert checks["tests"]["status"] == "deferred"

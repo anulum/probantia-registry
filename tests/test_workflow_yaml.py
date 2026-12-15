@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from project_environment import environment_executable
 from workflow_rules import MAX_BYTES, PUBLICATION_TRIGGERS, ROLES, WorkflowIssue
 from workflow_yaml import load_workflow_yaml
 
@@ -115,7 +116,7 @@ def test_public_parser_byte_limit_is_enforced_without_a_filesystem_wrapper() -> 
 def test_real_missing_yaml_package_is_unavailable_in_an_owned_environment(tmp_path: Path) -> None:
     """Run the actual public CLI with real coverage installed and PyYAML absent."""
     environment = tmp_path / "coverage-only"
-    uv = ROOT / ".venv/bin/uv"
+    uv = ROOT / environment_executable("uv")
     env = {**os.environ, "UV_LINK_MODE": "hardlink"}
     create = subprocess.run(
         [str(uv), "venv", "--python", sys.executable, str(environment)],
