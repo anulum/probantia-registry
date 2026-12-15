@@ -14,6 +14,10 @@ PROBANTIA-REGISTRY — repository foundation
 
 ### Changed
 
+- Dependabot proposes version updates once a month instead of weekly, with the minor and patch updates of each
+  ecosystem in one pull request; a major update stays on its own. Security updates are unaffected and still arrive
+  as soon as an advisory applies. The group environment sets the tool versions; kept updates land through the
+  repository's own commits.
 - The tool environment is one setting. Every make target, hook and maintained command runs its tools from `.venv` in the checkout, or from the virtual environment the `PROJECT_ENVIRONMENT` variable names, so one environment can serve several checkouts that pin the same development lock. The dependency check still compares that environment's installed metadata with the checkout's own lock. The workflows and the development container are unchanged: they leave the variable unset.
 - Harden-Runner now blocks network egress instead of only recording it. Every job with recorded audit runs may reach only the endpoints its class of job contacted in every one of those runs; the result-comparing job may reach none. The workflow policy holds each hardening step to its exact name, mode and endpoint list. The two package publication jobs, which have no recorded run yet, stay in audit mode until a release run records them, and the workflow receipt says so.
 - The brand marks in `docs/assets` are the shared brand kit's files, byte for byte: each raster was replaced only after its decoded pixels were checked identical, so only metadata changes. The ANULUM logo, the ANULUM company logo and the Fortis Studio logo are now recorded under `LicenseRef-Owner-Supplied-Emblem`, as the owner's own marks, in REUSE.toml and the licence text; the source-provenance pins follow.

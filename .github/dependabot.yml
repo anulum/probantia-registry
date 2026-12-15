@@ -6,14 +6,27 @@
 # Contact: www.anulum.li | protoscience@anulum.li
 # PROBANTIA-REGISTRY — repository inventory
 version: 2
+# Version updates arrive once a month (owner, 2026-12-15): the group environment sets the tool versions, so weekly
+# proposals above it only cost reviews. Security updates do not follow this schedule; Dependabot opens them as soon
+# as an advisory applies. Minor and patch updates come as one pull request per ecosystem; a major update stays alone.
 updates:
   - package-ecosystem: pip
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     open-pull-requests-limit: 5
+    groups:
+      python-minor-patch:
+        update-types:
+          - minor
+          - patch
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     open-pull-requests-limit: 5
+    groups:
+      actions-minor-patch:
+        update-types:
+          - minor
+          - patch
