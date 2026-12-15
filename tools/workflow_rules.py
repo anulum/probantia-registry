@@ -14,7 +14,7 @@ from pathlib import Path
 
 from check_repository_metadata import LIFECYCLE, SCOPE
 
-PROVENANCE_SHA256 = "58df5c02c93dd178a9d671d16c12f2e55121c739cd4b2b72556de4ac8ee97f8a"
+PROVENANCE_SHA256 = "17d1fb7297150b8da7d10b9eaaec0b42bc2a0e40791b00dc5dbe00320c27e5cf"
 ROLES = {
     "ci.yml": "correctness",
     "pre-commit.yml": "hook-parity",
@@ -23,6 +23,7 @@ ROLES = {
     "codeql.yml": "analysis",
     "sbom.yml": "inventory",
     "scorecard.yml": "publication",
+    "link-check.yml": "link-check",
     # Package publication exists only after the release transition; before it, publish.yml refuses.
     **({"publish.yml": "package-publication"} if LIFECYCLE == "release_or_deployment" else {}),
 }
@@ -66,6 +67,9 @@ EGRESS_CLASS = {
     "security-audit.yml": "tooling-osv",
     "codeql.yml": "tooling-github-api",
 }
+#: The weekly external-link check reaches whichever hosts the tracked documentation links to, so no allow-list can
+#: hold for it; it keeps Harden-Runner in audit mode, and the workflow receipt's residual says so.
+AUDIT_EGRESS_WORKFLOWS = frozenset({"link-check.yml"})
 
 
 def _harden_step(endpoint_class: str) -> dict[str, object]:
@@ -92,6 +96,11 @@ PUBLICATION_SCOPE = "$" + "{{ github.event.repository.private == false }}"
 PUBLICATION_TRIGGERS: dict[str, object] = {
     "push": {"branches": ["main"]},
     "schedule": [{"cron": "47 5 * * 1"}],
+}
+#: The external-link check runs weekly and on dispatch, never on a push: an external site's outage must not block a change.
+LINK_CHECK_TRIGGERS: dict[str, object] = {
+    "schedule": [{"cron": "41 4 * * 2"}],
+    "workflow_dispatch": {},
 }
 PUBLICATION_STEPS: list[dict[str, object]] = [
     HARDEN_STEPS["scorecard"],
@@ -140,6 +149,7 @@ APPROVED_OPERATIONS: dict[str, list[tuple[str, str]]] = {
         ("uses", "github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934"),
     ],
     "docs.yml": [*BASE_OPERATIONS, ("run", "make docs")],
+    "link-check.yml": [*BASE_OPERATIONS, ("run", "make link-check")],
     "pre-commit.yml": [*BASE_OPERATIONS, ("run", "make native-tools"), ("run", "make hook-check")],
     "sbom.yml": [*BASE_OPERATIONS, ("run", "make native-tools"), ("run", "make sbom")],
     "security-audit.yml": [
@@ -573,8 +583,15 @@ class WorkflowReport:
 
 
 def _hardening_selected(name: str, step: dict[object, object]) -> bool:
-    """Tell whether a read-only workflow's hardening step is exactly the one selected for it."""
-    return step == HARDEN_STEPS[EGRESS_CLASS[Path(name).name]]
+    """Tell whether a read-only workflow's hardening step is exactly the one selected for it.
+
+    A workflow without a selected egress class is refused, never looked up blindly.
+    """
+    workflow = Path(name).name
+    if workflow in AUDIT_EGRESS_WORKFLOWS:
+        return step == HARDEN_AUDIT_STEP
+    egress = EGRESS_CLASS.get(workflow)
+    return egress is not None and step == HARDEN_STEPS[egress]
 
 
 def _action_valid(action: str, inputs: object) -> bool:
@@ -848,6 +865,7 @@ def check_job_policy(name: str, job: object) -> list[WorkflowIssue]:
     required = {
         "pre-commit.yml": {"make hook-check", "make native-tools"},
         "docs.yml": {"make docs"},
+        "link-check.yml": {"make link-check"},
         "security-audit.yml": {"make source-audit", "make native-tools"},
         "sbom.yml": {"make sbom", "make native-tools"},
         "codeql.yml": set(),

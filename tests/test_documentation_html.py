@@ -34,6 +34,7 @@ def test_actual_native_page_exposes_real_api_anchors_and_no_source_header() -> N
     """Inspect the genuine current MkDocs page instead of a fabricated successful renderer."""
     source = Path(__file__).resolve().parents[1]
     # Read under the shared lock that tests/test_documentation.py holds while it rebuilds the site.
+    (source / ".tool-cache").mkdir(exist_ok=True)
     with (source / ".tool-cache/site.lock").open("a") as handle:
         fcntl.flock(handle, fcntl.LOCK_SH)
         text = (source / ".tool-cache/site/validation-tooling/index.html").read_text()

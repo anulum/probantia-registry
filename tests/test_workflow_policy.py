@@ -171,6 +171,40 @@ def test_real_workflow_top_level_policy_mutations_are_independently_refused(
     assert {"path": ".github/workflows/ci.yml", "code": code} in _api(candidate, 2)
 
 
+@pytest.mark.parametrize(
+    "triggers",
+    [
+        {"push": {}, "pull_request": {}, "workflow_dispatch": {}},
+        {"schedule": [{"cron": "41 4 * * 2"}]},
+        {"schedule": [{"cron": "41 4 * * 2"}], "workflow_dispatch": {}, "push": {}},
+    ],
+    ids=["change-triggers", "no-dispatch", "added-push"],
+)
+def test_the_link_check_runs_only_on_its_schedule_and_on_dispatch(
+    candidate: Path, triggers: dict[str, object]
+) -> None:
+    """Refuse change triggers on the external-link check, whose outside outages must not block a change."""
+    path = candidate / ".github/workflows/link-check.yml"
+    document = yaml.safe_load(path.read_text())
+    document["on"] = triggers
+    path.write_text(yaml.safe_dump(document, sort_keys=False))
+    assert {
+        "path": ".github/workflows/link-check.yml",
+        "code": "required_trigger_surface_filtered",
+    } in _api(candidate, 2)
+
+
+def test_the_link_check_job_must_run_the_link_check_target(candidate: Path) -> None:
+    """Refuse a link-check job that runs anything but the selected target."""
+    path = candidate / ".github/workflows/link-check.yml"
+    document = yaml.safe_load(path.read_text())
+    document["jobs"]["validation"]["steps"][-1]["run"] = "make docs"
+    path.write_text(yaml.safe_dump(document, sort_keys=False))
+    reasons = _api(candidate, 2)
+    for code in ("operation_sequence_not_selected", "required_surface_omitted"):
+        assert {"path": ".github/workflows/link-check.yml", "code": code} in reasons
+
+
 def test_unknown_workflows_and_jobs_cannot_silently_escape_classification(candidate: Path) -> None:
     """Refuse actual extra source files and job populations without echoing their values."""
     path = candidate / ".github/workflows/ci.yml"

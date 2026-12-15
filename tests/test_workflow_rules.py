@@ -24,6 +24,7 @@ from workflow_rules import (
     PYPI_PUBLISH,
     ROLES,
     WorkflowReport,
+    _hardening_selected,
     check_ci_jobs,
     check_job_policy,
     check_package_jobs,
@@ -37,6 +38,18 @@ ROOT = Path(__file__).resolve().parents[1]
 def _job(filename: str) -> dict[str, object]:
     document = yaml.safe_load((ROOT / ".github/workflows" / filename).read_text())
     job: dict[str, object] = document["jobs"]["validation"]
+    return job
+
+
+def _link_check_job() -> dict[str, object]:
+    """Return the single job of the repository's own link-check workflow."""
+    name = ".github/workflows/link-check.yml"
+    workflow = load_workflow_yaml((Path(__file__).resolve().parents[1] / name).read_bytes(), name)
+    assert isinstance(workflow, dict)
+    jobs = workflow["jobs"]
+    assert isinstance(jobs, dict) and len(jobs) == 1
+    job = next(iter(jobs.values()))
+    assert isinstance(job, dict)
     return job
 
 
@@ -577,6 +590,28 @@ def test_the_correctness_jobs_block_egress_and_the_gate_allows_no_endpoint() -> 
     assert {x.code for x in check_ci_jobs(".github/workflows/ci.yml", jobs)} == {
         "gate_job_contract_changed"
     }
+
+
+def test_the_link_check_keeps_audit_mode_and_refuses_an_allow_list() -> None:
+    """Admit only the audit step for the external-link check: its hosts are whatever the documentation links to."""
+    job = copy.deepcopy(_link_check_job())
+    assert check_job_policy(".github/workflows/link-check.yml", job) == []
+    steps = job["steps"]
+    assert isinstance(steps, list)
+    steps[0] = HARDEN_STEPS["tooling"]
+    assert [x.code for x in check_job_policy(".github/workflows/link-check.yml", job)] == [
+        "action_or_inputs_not_selected"
+    ]
+
+
+def test_a_workflow_without_an_egress_class_is_refused_not_looked_up() -> None:
+    """Refuse a hardening step in a workflow that has no selected egress class instead of failing on the lookup."""
+    assert "link-check.yml" not in EGRESS_CLASS
+    tooling: dict[object, object] = {key: value for key, value in HARDEN_STEPS["tooling"].items()}
+    audit: dict[object, object] = {key: value for key, value in HARDEN_AUDIT_STEP.items()}
+    assert not _hardening_selected(".github/workflows/unselected.yml", tooling)
+    assert not _hardening_selected(".github/workflows/unselected.yml", audit)
+    assert _hardening_selected(".github/workflows/link-check.yml", audit)
 
 
 def test_the_package_publication_jobs_keep_audit_mode_until_a_release_records_them() -> None:

@@ -16,6 +16,10 @@ The repository-metadata command is implemented. It validates the source-selected
 
 `.devcontainer/devcontainer.json` names the Ubuntu 24.04 development-container base image (`mcr.microsoft.com/devcontainers/base`), the release the CI runners use, by digest, with no added features, extensions, mounts or privileges; it gives every command the environment the CI workflows set (the uv cache and link mode, the temporary and hook directories, no bytecode files) plus the interpreter directory, the rejection interpreter and, as the runner does, a temporary directory outside the checkout (`RUNNER_TEMP`), and runs `.devcontainer/setup.sh` once after creation. The script installs uv 0.13.14 from its release archive only after the archive matches the SHA-256 the CI workflow pins, then runs the commands CI runs to prepare its environment: the cache directories, the hash-locked tooling environment for CPython 3.13.16, the rejection fixture for CPython 3.12.14 and the selected native tools. `tests/test_devcontainer.py` keeps the image pin, the uv version and checksum, the environment and those commands equal to the workflow policy's own values, so a change to one without the other fails the tests. The tests check the declared environment; a container is built and `make ci` run inside it when the files change, not in every CI run.
 
+## External links
+
+Local links, anchors and assets are checked offline on every change by the documentation check. External web links are checked by `make link-check` and by the `External documentation links` workflow, which runs weekly and on dispatch, never on a push, so an outside site's outage cannot block a change. The target downloads the lychee 0.24.2 release archive, checks its SHA-256 before unpacking it and the unpacked executable's SHA-256 after, then checks every web link of the tracked Markdown with `lychee.toml`: three bounded retries, a 60-second timeout, at most two requests at a time to any host and one a second to www.gnu.org, doi.org and orcid.org, private addresses skipped and no link excluded. A link that still fails fails the run. A 429 answer counts as reachable, because it says the server limits automated checkers, not that the page is gone. The archive is recorded in the workflow receipt with its digests; lychee is licensed Apache-2.0 OR MIT, and its licence texts are in its repository at the release tag.
+
 ## Available commands
 
 Run from the repository root using its selected development environment:
@@ -27,6 +31,7 @@ Run from the repository root using its selected development environment:
     make native-tools
     make native-tools-check
     make dependencies
+    make link-check
 
 The metadata command is also directly available:
 

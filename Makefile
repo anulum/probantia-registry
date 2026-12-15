@@ -31,7 +31,7 @@ metadata: $(PROJECT_ENVIRONMENT)/bin/python
 source-provenance: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/check_source_provenance.py --root . --json
 
-.PHONY: native-tools native-tools-check
+.PHONY: native-tools native-tools-check link-check
 
 native-tools-check: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/bootstrap_native_tools.py --root . --json
@@ -62,6 +62,18 @@ native-tools: $(PROJECT_ENVIRONMENT)/bin/python .tool-cache/native-downloads/act
 	curl --fail --location --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 11358 --output $@.part https://raw.githubusercontent.com/google/osv-scanner/02f96a40691c2d155fdda799af436e111231e365/LICENSE || { rm -f -- $@.part; exit 1; }
 	printf '%s  %s\n' 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
 	mv $@.part $@
+
+.tool-cache/native-downloads/lychee-x86_64-unknown-linux-gnu.tar.gz:
+	mkdir -p .tool-cache/native-downloads
+	curl --fail --location --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 7626970 --output $@.part https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-unknown-linux-gnu.tar.gz || { rm -f -- $@.part; exit 1; }
+	printf '%s  %s\n' '1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
+	mv $@.part $@
+
+link-check: .tool-cache/native-downloads/lychee-x86_64-unknown-linux-gnu.tar.gz
+	mkdir -p .tool-cache/link-check
+	tar --extract --gzip --file .tool-cache/native-downloads/lychee-x86_64-unknown-linux-gnu.tar.gz --directory .tool-cache/link-check --strip-components=1 lychee-x86_64-unknown-linux-gnu/lychee
+	printf '%s  %s\n' '87e6e75195df5753f08c53b5c0a13694b8328edd8df009914ae9e29b5000162d' .tool-cache/link-check/lychee | sha256sum --check --strict
+	.tool-cache/link-check/lychee --config lychee.toml --no-progress -- $$(git ls-files '*.md')
 
 .PHONY: dependencies
 

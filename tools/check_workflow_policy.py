@@ -19,6 +19,7 @@ from typing import TextIO
 
 from workflow_rules import (
     CI_JOBS,
+    LINK_CHECK_TRIGGERS,
     MAX_BYTES,
     PACKAGE_JOBS,
     PROVENANCE_SHA256,
@@ -49,7 +50,7 @@ def _read(root: Path, name: str) -> bytes | WorkflowIssue:
 
 
 def _read_only_workflow_issues(name: str, value: dict[object, object]) -> list[WorkflowIssue]:
-    """Hold one of the six read-only workflows to its selected top level."""
+    """Hold one of the read-only workflows to its selected top level and triggers."""
     reasons: list[WorkflowIssue] = []
     if set(value) - {"name", "on", "permissions", "concurrency", "defaults", "env", "jobs"}:
         reasons.append(WorkflowIssue(name, "workflow_fields_not_selected"))
@@ -62,7 +63,12 @@ def _read_only_workflow_issues(name: str, value: dict[object, object]) -> list[W
     }
     if value.get("env") != expected_env:
         reasons.append(WorkflowIssue(name, "tooling_environment_not_selected"))
-    if value.get("on") != {"push": {}, "pull_request": {}, "workflow_dispatch": {}}:
+    triggers = (
+        LINK_CHECK_TRIGGERS
+        if ROLES.get(Path(name).name) == "link-check"
+        else {"push": {}, "pull_request": {}, "workflow_dispatch": {}}
+    )
+    if value.get("on") != triggers:
         reasons.append(WorkflowIssue(name, "required_trigger_surface_filtered"))
     if value.get("permissions") != {"contents": "read"}:
         reasons.append(WorkflowIssue(name, "permissions_not_read_only"))

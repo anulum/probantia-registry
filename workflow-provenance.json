@@ -176,6 +176,18 @@
     "github_release_digest": "sha256:89824352b54c92eaff54dfcd27cfada6cb579a4c09d6668eba01a32d5a63745d",
     "archive_downloaded_or_executed": false
   },
+  "lychee_archive": {
+    "version": "0.24.2",
+    "release_tag": "lychee-v0.24.2",
+    "archive": "lychee-x86_64-unknown-linux-gnu.tar.gz",
+    "bytes": 7626970,
+    "github_release_digest": "sha256:1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a",
+    "binary_member": "lychee-x86_64-unknown-linux-gnu/lychee",
+    "binary_bytes": 19827680,
+    "binary_sha256": "87e6e75195df5753f08c53b5c0a13694b8328edd8df009914ae9e29b5000162d",
+    "licence_expression": "Apache-2.0 OR MIT",
+    "licence_texts": "LICENSE-APACHE and LICENSE-MIT in the upstream repository at the release tag; the archive carries none"
+  },
   "uv_archive": {
     "version": "0.13.14",
     "bytes": 17687260,
@@ -249,7 +261,7 @@
     "Local CPython 3.13.16 uses the separately recorded original source observation. Updated uv selects a newer standalone build of that same version for a fresh bootstrap; neither runtime byte equivalence nor hosted execution is qualified.",
     "The artifact and cache services that carry the shard plan, the check report, the shard reports and the timing record are maintained externally. The combine job verifies the evidence it receives; a timing-cache miss changes only the shard plan, never which tests run.",
     "The package publication job pins pypa/gh-action-pypi-publish by commit; that composite action runs its container image by a tag equal to the pinned commit, so the image digest is not enforced by the runner. PyPI's acceptance of an upload and its attestations are verified after publication, not by this check.",
-    "Harden-Runner blocks each recorded job's network egress outside the endpoints its audit runs contacted and, by default, sends egress telemetry to StepSecurity's service. The two package publication jobs have no recorded run and stay in audit mode until a release run records them. A hosted run in block mode is not qualified here."
+    "Harden-Runner blocks each recorded job's network egress outside the endpoints its audit runs contacted and, by default, sends egress telemetry to StepSecurity's service. The two package publication jobs have no recorded run and stay in audit mode until a release run records them. The weekly external-link check stays in audit mode: it reaches whichever hosts the tracked documentation links to. A hosted run in block mode is not qualified here."
   ],
   "workflow_definitions_prepared": true,
   "complete_pipeline_wiring_qualified": false,
