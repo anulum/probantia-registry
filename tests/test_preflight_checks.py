@@ -230,7 +230,11 @@ def test_real_software_inventories_match_source_bytes_and_installed_versions(
         )
     ancillary = {
         name for name in PUBLIC_PATHS if name.endswith(".license") or name.startswith("LICENSES/")
-    } | {"LICENSE", "REUSE.toml"}
+    } | {
+        "LICENSE",
+        "REUSE.toml",
+        "vendor/axe-core-4.14.1/LICENSE",
+    }  # REUSE records no licence file, vendored ones included
     # REUSE does not record empty files, such as the PEP 561 marker py.typed.
     ancillary |= {name for name in PUBLIC_PATHS - DIRECTORIES if not (ROOT / name).stat().st_size}
     assert set(records) == PUBLIC_PATHS - DIRECTORIES - ancillary

@@ -193,6 +193,8 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
         for filename in files:
             relative = (directory / filename).relative_to(root).as_posix()
             suffix = Path(filename).suffix.lower()
+            if relative in VENDORED_COMPONENTS:
+                continue
             if suffix == ".py" and not relative.startswith(("src/", "tools/", "tests/")):
                 reasons.append(WorkflowIssue("source_tree", "python_analysis_scope_omitted"))
             elif suffix in {
@@ -210,6 +212,11 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
             }:
                 reasons.append(WorkflowIssue("source_tree", "analysis_language_not_selected"))
     return WorkflowReport(tuple(reasons))
+
+
+#: Third-party files vendored byte for byte and pinned as selected originals by the source-provenance check; they
+#: are not repository source, so they do not select an analysis language.
+VENDORED_COMPONENTS = frozenset({"vendor/axe-core-4.14.1/axe.min.js"})
 
 
 class _Arguments(argparse.Namespace):

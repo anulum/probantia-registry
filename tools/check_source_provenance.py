@@ -56,10 +56,13 @@ EXCLUDED = frozenset(
     }
 )
 SELECTED_ORIGINALS = {
+    "LICENSES/MPL-2.0.txt": "af175b9d96ee93c21a036152e1b905b0b95304d4ae8c2c921c7609100ba8df7e",
+    "vendor/axe-core-4.14.1/LICENSE": "af175b9d96ee93c21a036152e1b905b0b95304d4ae8c2c921c7609100ba8df7e",
+    "vendor/axe-core-4.14.1/axe.min.js": "29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c",
     "LICENSE": "d8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee",
     "LICENSES/AGPL-3.0-or-later.txt": "d8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee",
     "LICENSES/LicenseRef-Owner-Supplied-Emblem.txt": "29eca90a884828796ba532486f3044d0cdc4523220ccde7e0d1b5d12d1076941",
-    "REUSE.toml": "ff9bbe4121a6cdefded40307572c18466f1564b26f669293ad4e55a15e928bea",
+    "REUSE.toml": "9ef38c14425498e9490dfdab844079be555281ea9672428a828180a1ecb8586a",
     "docs/assets/anulum_logo.png": "fe4b3b24226e87045d4aac09284f30ee8a83bd95f9af0509272a063e284067d3",
     "docs/assets/anulum_logo_company.jpg": "9da6307f95e6873a8cfd832711198585f3c941643ba34e294ecdee75c969ac98",
     "docs/assets/brand/PROTOSCIENCE.svg": "4e9ce3e8daad06abfd40adaacf6cc1eb0fb9d5de54ce870f6811716f6cba4763",

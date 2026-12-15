@@ -73,3 +73,5 @@ jobs:
         uv pip sync --require-hashes --build-constraints requirements-dev.txt --python .venv/bin/python requirements-dev.txt
     - name: Build the real documentation
       run: make docs
+    - name: Check every built page with axe-core
+      run: make accessibility

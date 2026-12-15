@@ -75,6 +75,11 @@ link-check: .tool-cache/native-downloads/lychee-x86_64-unknown-linux-gnu.tar.gz
 	printf '%s  %s\n' '87e6e75195df5753f08c53b5c0a13694b8328edd8df009914ae9e29b5000162d' .tool-cache/link-check/lychee | sha256sum --check --strict
 	.tool-cache/link-check/lychee --config lychee.toml --no-progress -- $$(git ls-files '*.md')
 
+.PHONY: accessibility
+
+accessibility: docs
+	$(PROJECT_ENVIRONMENT)/bin/python tools/check_accessibility.py --root . --json
+
 .PHONY: dependencies
 
 dependencies: $(PROJECT_ENVIRONMENT)/bin/python

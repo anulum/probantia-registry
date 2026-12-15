@@ -19,7 +19,7 @@ from mkdocs.config import load_config
 from mkdocs.exceptions import PluginError
 from mkdocs.structure.files import get_files
 
-from documentation_hooks import on_files
+from documentation_hooks import ACCESSIBILITY_STYLE, on_files, on_post_page, on_post_template
 from documentation_html import inspect_html
 from documentation_policy import RENDERED_ROOT_DOCUMENTS
 from repository_policy import PUBLIC_PATHS
@@ -119,3 +119,21 @@ def test_real_registered_hook_builds_all_policy_routes(policy_checkout: Path) ->
         assert ("SPDX" + "-License-Identifier:") not in inspect_html(
             rendered.read_text()
         ).visible_text
+
+
+def test_every_rendered_page_and_the_not_found_page_carry_the_accessibility_style(
+    policy_checkout: Path,
+) -> None:
+    """Add the correction style once to each page and to the not-found template, and to nothing else."""
+    config = load_config(str(policy_checkout / "mkdocs.yml"))
+    page = "<html><head><title>t</title></head><body></body></html>"
+    styled = page.replace("</head>", ACCESSIBILITY_STYLE + "</head>")
+    assert on_post_page(page, page=None, config=config) == styled
+    assert on_post_template(page, template_name="404.html", config=config) == styled
+    assert on_post_template(page, template_name="sitemap.xml", config=config) == page
+    for broken in ("<html><body></body></html>", page + page):
+        with pytest.raises(PluginError):
+            on_post_page(broken, page=None, config=config)
+    site = SOURCE / ".tool-cache/site"
+    for built in (site / "index.html", site / "404.html"):
+        assert built.read_text(encoding="utf-8").count(ACCESSIBILITY_STYLE) == 1

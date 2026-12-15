@@ -165,7 +165,10 @@ def test_real_shebang_and_unicode_source_name_keep_native_header_semantics(candi
     [
         "LICENSE",
         "LICENSES/AGPL-3.0-or-later.txt",
+        "LICENSES/MPL-2.0.txt",
         "REUSE.toml",
+        "vendor/axe-core-4.14.1/LICENSE",
+        "vendor/axe-core-4.14.1/axe.min.js",
         "docs/assets/anulum_logo.png",
         "docs/assets/anulum_logo_company.jpg",
         "docs/assets/fortis_studio_logo.jpg",

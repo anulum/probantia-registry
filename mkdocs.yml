@@ -15,6 +15,7 @@ exclude_docs: |
   /internal/
 theme:
   name: material
+  font: false
   logo: assets/anulum_logo.png
   favicon: assets/anulum_logo.png
 hooks:

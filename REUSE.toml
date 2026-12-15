@@ -30,3 +30,9 @@ path = ["docs/assets/probantia_registry_header.png"]
 precedence = "override"
 SPDX-FileCopyrightText = "2020-2026 Miroslav Šotek <protoscience@anulum.li>"
 SPDX-License-Identifier = "AGPL-3.0-or-later AND LicenseRef-Owner-Supplied-Emblem"
+
+[[annotations]]
+path = ["vendor/axe-core-4.14.1/axe.min.js", "vendor/axe-core-4.14.1/LICENSE"]
+precedence = "override"
+SPDX-FileCopyrightText = "2015-2026 Deque Systems, Inc."
+SPDX-License-Identifier = "MPL-2.0"

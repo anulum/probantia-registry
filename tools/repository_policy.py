@@ -111,6 +111,9 @@ PUBLIC_PATHS = REQUIRED_PATHS | frozenset(
     (
         "LICENSES/AGPL-3.0-or-later.txt",
         "LICENSES/LicenseRef-Owner-Supplied-Emblem.txt",
+        "LICENSES/MPL-2.0.txt",
+        "vendor/axe-core-4.14.1/LICENSE",
+        "vendor/axe-core-4.14.1/axe.min.js",
         "native-tool-provenance.json",
         "native-tool-provenance.json.license",
         "requirements-rejection.in",
@@ -127,6 +130,8 @@ PUBLIC_PATHS = REQUIRED_PATHS | frozenset(
         "tests/test_workflow_rules.py",
         "tests/test_workflow_yaml.py",
         "tools/bootstrap_native_tools.py",
+        "tools/check_accessibility.py",
+        "tests/test_accessibility.py",
         "lychee.toml",
         ".devcontainer/devcontainer.json",
         ".devcontainer/devcontainer.json.license",

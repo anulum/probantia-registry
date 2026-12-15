@@ -188,6 +188,22 @@
     "licence_expression": "Apache-2.0 OR MIT",
     "licence_texts": "LICENSE-APACHE and LICENSE-MIT in the upstream repository at the release tag; the archive carries none"
   },
+  "axe_core_archive": {
+    "version": "4.14.1",
+    "archive": "axe-core-4.14.1.tgz",
+    "source": "https://registry.npmjs.org/axe-core/-/axe-core-4.14.1.tgz",
+    "bytes": 708405,
+    "sha256": "e6b0ce02b84d892e2e33e403485e7f3d6c29e2be6df65daf44d89ba564139745",
+    "npm_shasum": "14d8a6f3f085afd126b8b5ca1e42e50e17fb1d99",
+    "file": "package/axe.min.js",
+    "file_bytes": 653780,
+    "file_sha256": "29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c",
+    "licence_file": "package/LICENSE",
+    "licence_bytes": 15921,
+    "licence_sha256": "af175b9d96ee93c21a036152e1b905b0b95304d4ae8c2c921c7609100ba8df7e",
+    "licence_expression": "MPL-2.0",
+    "custody": "vendored byte for byte under vendor/axe-core-4.14.1/ (axe.min.js, LICENSE); never downloaded by a job"
+  },
   "uv_archive": {
     "version": "0.13.14",
     "bytes": 17687260,

@@ -252,6 +252,13 @@ def test_codeql_scope_enrols_actual_new_languages_and_python_locations(candidate
     native.parent.mkdir(exist_ok=True)
     native.write_text("new analysis surface")
     assert {"path": "source_tree", "code": "analysis_language_not_selected"} in _api(candidate, 2)
+    native.unlink()
+    assert {"path": "source_tree", "code": "analysis_language_not_selected"} not in _api(
+        candidate, 0
+    )
+    beside = candidate / "vendor/axe-core-4.14.1/runner.js"
+    beside.write_text("a script beside the vendored component is repository source")
+    assert {"path": "source_tree", "code": "analysis_language_not_selected"} in _api(candidate, 2)
 
 
 def test_actual_caches_and_private_sources_do_not_enter_the_analysis_scope(candidate: Path) -> None:

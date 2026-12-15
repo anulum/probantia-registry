@@ -17,6 +17,21 @@ from mkdocs.structure.files import File, Files
 
 from documentation_policy import RENDERED_ROOT_DOCUMENTS, DocumentationIssue, _read
 
+#: Accessibility corrections of the theme, found by the accessibility check (WCAG 2.2 A and AA): the footer notice at
+#: the theme's readable footer contrast, links inside text underlined so colour is not their only mark, and code
+#: blocks wrapped so no region needs keyboard scrolling; the highlighter's muted colours (comments, generic output,
+#: operators, punctuation, variables) take #5c6670, 5.37:1 on the code background #f5f5f5, because the theme's
+#: light foreground misses the 4.5:1 that WCAG AA requires for text.
+ACCESSIBILITY_STYLE = (
+    "<style>"
+    ".md-copyright{color:var(--md-footer-fg-color--light)}"
+    ".md-typeset a{text-decoration:underline}"
+    ".md-typeset pre>code{white-space:pre-wrap;overflow-wrap:anywhere}"
+    ":root,[data-md-color-scheme=default]{--md-code-hl-comment-color:#5c6670;--md-code-hl-generic-color:#5c6670;"
+    "--md-code-hl-operator-color:#5c6670;--md-code-hl-punctuation-color:#5c6670;--md-code-hl-variable-color:#5c6670}"
+    "</style>"
+)
+
 
 def on_files(files: Files, *, config: MkDocsConfig) -> Files:
     """Render selected policies from their original repository files.
@@ -48,3 +63,59 @@ def on_files(files: Files, *, config: MkDocsConfig) -> Files:
             raise PluginError(f"Repository policy unavailable: {name} ({source.code})")
         files.append(File(name, str(root), config.site_dir, config.use_directory_urls))
     return files
+
+
+def on_post_page(output: str, *, page: object, config: MkDocsConfig) -> str:
+    """Add the theme's accessibility corrections to every rendered page.
+
+    Parameters
+    ----------
+    output : str
+        The rendered page.
+    page : object
+        The page, a ``mkdocs.structure.pages.Page``; unused.
+    config : mkdocs.config.defaults.MkDocsConfig
+        The loaded configuration; unused.
+
+    Returns
+    -------
+    str
+        The page with the correction style as the last element of its head.
+
+    Raises
+    ------
+    mkdocs.exceptions.PluginError
+        The page has no single head end.
+    """
+    return _styled(output)
+
+
+def on_post_template(output_content: str, *, template_name: str, config: MkDocsConfig) -> str:
+    """Add the same corrections to the not-found page, which the theme renders as a template.
+
+    Parameters
+    ----------
+    output_content : str
+        The rendered template.
+    template_name : str
+        The template's name; only ``404.html`` is a page.
+    config : mkdocs.config.defaults.MkDocsConfig
+        The loaded configuration; unused.
+
+    Returns
+    -------
+    str
+        The not-found page with the correction style; any other template unchanged.
+
+    Raises
+    ------
+    mkdocs.exceptions.PluginError
+        The not-found page has no single head end.
+    """
+    return _styled(output_content) if template_name == "404.html" else output_content
+
+
+def _styled(output: str) -> str:
+    if output.count("</head>") != 1:
+        raise PluginError("Rendered page without a single head end")
+    return output.replace("</head>", ACCESSIBILITY_STYLE + "</head>")

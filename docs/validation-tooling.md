@@ -20,6 +20,10 @@ The repository-metadata command is implemented. It validates the source-selected
 
 Local links, anchors and assets are checked offline on every change by the documentation check. External web links are checked by `make link-check` and by the `External documentation links` workflow, which runs weekly and on dispatch, never on a push, so an outside site's outage cannot block a change. The target downloads the lychee 0.24.2 release archive, checks its SHA-256 before unpacking it and the unpacked executable's SHA-256 after, then checks every web link of the tracked Markdown with `lychee.toml`: three bounded retries, a 60-second timeout, at most two requests at a time to any host and one a second to www.gnu.org, doi.org and orcid.org, private addresses skipped and no link excluded. A link that still fails fails the run. A 429 answer counts as reachable, because it says the server limits automated checkers, not that the page is gone. The archive is recorded in the workflow receipt with its digests; lychee is licensed Apache-2.0 OR MIT, and its licence texts are in its repository at the release tag.
 
+## Accessibility
+
+`make accessibility`, also a step of the documentation workflow, checks every page of the built site against WCAG 2.0, 2.1 and 2.2 at levels A and AA with axe-core 4.14.1. `axe.min.js` and its licence file are vendored under `vendor/axe-core-4.14.1/`, byte for byte as the npm archive carries them, so no CI job reaches the npm registry; the workflow receipt records the archive they come from, and the tool refuses an `axe.min.js` whose size or SHA-256 differs from the selected one before any page is rendered. axe-core is MPL-2.0; its licence text is `LICENSES/MPL-2.0.txt`. `tools/check_accessibility.py` adds axe-core and a small runner to each page of a temporary copy of the site, renders the page once in the host's Chrome through the repository's process launcher, with every host name made unresolvable, and reads the result the runner leaves in the dumped page. Any violation, whatever its impact, is refused, and so is a page whose load still asked for a remote resource or whose stylesheet did not load, because axe-core would then judge the browser's defaults instead of the theme; a site without pages is refused. A missing browser, or a page that leaves no result after three runs, is unavailable, never a pass. The not-found page names its assets from the site root, as a server serves it, so the checked copy maps those names onto the site root. The theme's own corrections, found by this check, are added to every page by `tools/documentation_hooks.py`: the footer notice at a readable contrast, links in text underlined, and code blocks wrapped instead of scrolled. The theme loads no web fonts, so no page asks a font service for anything. The check runs where a browser is: the documentation workflow and the `make accessibility` target. It is not part of the preflight, because the development container carries no browser; the tests drive the tool with a scripted browser.
+
 ## Available commands
 
 Run from the repository root using its selected development environment:
@@ -31,6 +35,7 @@ Run from the repository root using its selected development environment:
     make native-tools
     make native-tools-check
     make dependencies
+    make accessibility
     make link-check
 
 The metadata command is also directly available:
