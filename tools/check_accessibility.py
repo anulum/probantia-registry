@@ -26,7 +26,7 @@ import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TextIO
+from typing import BinaryIO, TextIO
 
 from command_runner import ChildUnavailableError, run_child
 
@@ -38,6 +38,8 @@ AXE_SHA256 = "29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c"
 CHROME = "google-chrome"
 TAGS = ("wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa")
 MAX_PAGES = 500
+#: Bytes of a failed browser run's standard error that are reported.
+DIAGNOSTIC_BYTES = 4096
 MAX_PAGE_BYTES = 8_388_608
 ATTEMPTS = 3
 TIMEOUT_SECONDS = 120.0
@@ -262,6 +264,17 @@ def _result(text: str, page: str) -> tuple[list[str], list[str], list[Accessibil
     return [str(x) for x in remote], [str(x) for x in unloaded], findings
 
 
+def _report_browser_failure(page: str, status: int, diagnostics: BinaryIO) -> None:
+    """Write a failed browser run's exit status and the end of its standard error to standard error."""
+    diagnostics.seek(0, 2)
+    size = diagnostics.tell()
+    diagnostics.seek(max(0, size - DIAGNOSTIC_BYTES))
+    tail = diagnostics.read().decode("utf-8", "replace")
+    sys.stderr.write(
+        f"{page}: the browser exited with status {status}; end of its standard error:\n{tail}\n"
+    )
+
+
 def check_page(
     site: Path, page: str, profile: Path
 ) -> tuple[list[AccessibilityIssue], list[AccessibilityFinding]]:
@@ -283,14 +296,19 @@ def check_page(
         stylesheet that did not load) and the violations.
     """
     for _ in range(ATTEMPTS):
-        try:
-            status, output = run_child(
-                _command(site / page, profile), cwd=site, timeout=TIMEOUT_SECONDS
-            )
-        except ChildUnavailableError:
-            return [AccessibilityIssue(page, "browser_unavailable", 3)], []
-        if status != 0:
-            return [AccessibilityIssue(page, "browser_failed", 3)], []
+        with tempfile.TemporaryFile() as diagnostics:
+            try:
+                status, output = run_child(
+                    _command(site / page, profile),
+                    cwd=site,
+                    timeout=TIMEOUT_SECONDS,
+                    stderr=diagnostics,
+                )
+            except ChildUnavailableError:
+                return [AccessibilityIssue(page, "browser_unavailable", 3)], []
+            if status != 0:
+                _report_browser_failure(page, status, diagnostics)
+                return [AccessibilityIssue(page, "browser_failed", 3)], []
         try:
             parsed = _result(output.decode("utf-8", "replace"), page)
         except ValueError:

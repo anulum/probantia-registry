@@ -35,6 +35,8 @@ PROBANTIA-REGISTRY — repository foundation
 
 ### Fixed
 
+- When headless Chrome exits with an error, the accessibility check now writes the browser's exit status and the
+  end of its standard error to its own standard error, so the CI log shows why a page could not be rendered.
 - Combining the CI test shards now requires complete evidence for every case. Each shard records the options
   that could narrow its run, every collected case and its exit status. The combine and record jobs refuse a shard
   that did not finish cleanly or ran with a deselection, keyword, marker, last-failed, failed-first or

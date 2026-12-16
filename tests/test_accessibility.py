@@ -37,6 +37,7 @@ step = plan.get(page.parent.name + "/" + page.name, plan["default"])
 attempt = len([1 for line in (here / "calls.jsonl").read_text().splitlines() if json.loads(line)["argv"][-1] == sys.argv[-1]])
 reply = step["replies"][min(attempt, len(step["replies"])) - 1]
 sys.stdout.write("<html><body></body>" + (reply["comment"] or "") + "</html>")
+sys.stderr.write(reply.get("stderr", ""))
 sys.exit(reply.get("status", 0))
 """
 PAGE = '<!doctype html><html lang="en"><head><title>t</title></head><body><main><h1>t</h1>{}</main></body></html>'
@@ -205,7 +206,16 @@ def test_a_missing_or_failing_browser_is_unavailable(
     checkout: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Report a browser that fails or does not start as unavailable."""
-    _plan(_browser(), {"default": {"replies": [{"comment": None, "status": 1}]}})
+    _plan(
+        _browser(),
+        {
+            "default": {
+                "replies": [
+                    {"comment": None, "status": 1, "stderr": "#" * 5000 + "No usable sandbox"}
+                ]
+            }
+        },
+    )
     assert _codes(checkout) == (3, {"browser_failed"})
     monkeypatch.setattr(check_accessibility, "CHROME", str(_browser() / "absent"))
     assert _codes(checkout) == (3, {"browser_unavailable"})
@@ -320,3 +330,25 @@ def test_an_invalid_root_is_refused_before_any_page(value: str) -> None:
         {"path": "invocation", "code": "invalid_root"}
     ]
     assert main(["--root", value, "--json"], stdout=io.StringIO()) == 4
+
+
+def test_a_failing_browser_reports_its_status_and_the_end_of_its_error(
+    checkout: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Write the browser's exit status and the last bytes of its standard error, never the whole stream."""
+    _plan(
+        _browser(),
+        {
+            "default": {
+                "replies": [
+                    {"comment": None, "status": 133, "stderr": "#" * 5000 + "No usable sandbox"}
+                ]
+            }
+        },
+    )
+    assert _codes(checkout) == (3, {"browser_failed"})
+    reported = capsys.readouterr().err
+    blocks = reported.split("the browser exited with status 133")[1:]
+    assert len(blocks) == 2  # one report per page of the fixture site
+    assert all(0 < block.count("#") <= check_accessibility.DIAGNOSTIC_BYTES for block in blocks)
+    assert all("No usable sandbox" in block for block in blocks)
