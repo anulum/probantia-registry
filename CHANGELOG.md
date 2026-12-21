@@ -14,6 +14,10 @@ PROBANTIA-REGISTRY — repository foundation
 
 ### Changed
 
+- The development inputs pytest-xdist 3.8.0 → 3.9.0, ruff 0.17.6 → 0.17.7 and uv 0.13.14 → 0.13.15 move, Dependabot's
+  monthly proposal taken by this repository's own commit: the lock is recompiled from its inputs with the other pins as
+  preferences, the CI and the development container install uv 0.13.15 by the size and digest of its release archive,
+  the receipts record the new artefacts, and the code is formatted by the new ruff.
 - Dependabot proposes version updates once a month instead of weekly, with the minor and patch updates of each
   ecosystem in one pull request; a major update stays on its own. Security updates are unaffected and still arrive
   as soon as an advisory applies. The group environment sets the tool versions; kept updates land through the

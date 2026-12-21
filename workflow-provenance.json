@@ -205,14 +205,14 @@
     "custody": "vendored byte for byte under vendor/axe-core-4.14.1/ (axe.min.js, LICENSE); never downloaded by a job"
   },
   "uv_archive": {
-    "version": "0.13.14",
-    "bytes": 17687260,
-    "github_release_digest": "sha256:7102a7a85acbd33cd847451ead0b1e955ce28029e17ddb6bcc2bbc35f8fa2595"
+    "version": "0.13.15",
+    "bytes": 17665243,
+    "github_release_digest": "sha256:0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab"
   },
   "python_manifest": {
-    "source": "https://github.com/astral-sh/uv/blob/4cfccfead462cb297673f397d565449fd187d2e2/crates/uv-python-managed/download-metadata.json",
-    "bytes": 3841164,
-    "sha256": "ceb01bdf95116b8d160e49e7ca9b59b15c3d814c0f4366a1d0896a3d9f6f0418",
+    "source": "https://github.com/astral-sh/uv/blob/4beab086383cda16c11141168a697f9ef11197db/crates/uv-python-managed/download-metadata.json",
+    "bytes": 3932580,
+    "sha256": "310c8e3bd3b6c84195f4503623016f6da62b4fdb1802f2440156a7917d039d7f",
     "selected_python": "3.13.16",
     "selected_linux_x86_64_sha256": "d0080766b6b74aeb81e1949ef0d9a20e6c17f7b160fb295a69b936ccb17660be"
   },
