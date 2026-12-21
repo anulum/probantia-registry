@@ -14,6 +14,7 @@ import json
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import cast
 
@@ -31,7 +32,7 @@ from urllib.parse import unquote, urlparse
 here = Path(__file__).resolve().parent
 page = Path(unquote(urlparse(sys.argv[-1]).path))
 with (here / "calls.jsonl").open("a") as calls:
-    calls.write(json.dumps({{"argv": sys.argv[1:], "text": page.read_text()}}) + "\\n")
+    calls.write(json.dumps({{"argv": sys.argv[1:], "text": page.read_text(), "tmpdir": __import__("os").environ.get("TMPDIR")}}) + "\\n")
 plan = json.loads((here / "plan.json").read_text())
 step = plan.get(page.parent.name + "/" + page.name, plan["default"])
 attempt = len([1 for line in (here / "calls.jsonl").read_text().splitlines() if json.loads(line)["argv"][-1] == sys.argv[-1]])
@@ -352,3 +353,67 @@ def test_a_failing_browser_reports_its_status_and_the_end_of_its_error(
     assert len(blocks) == 2  # one report per page of the fixture site
     assert all(0 < block.count("#") <= check_accessibility.DIAGNOSTIC_BYTES for block in blocks)
     assert all("No usable sandbox" in block for block in blocks)
+
+
+def test_the_browser_profile_stays_under_the_unix_socket_limit(
+    checkout: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep Chrome's singleton socket path short even when the temporary directory is deep, as on a CI runner."""
+    deep = tmp_path / ("d" * 60) / ("e" * 60)
+    deep.mkdir(parents=True)
+    short = tmp_path.parent / "rt"
+    short.mkdir(exist_ok=True)
+    monkeypatch.setattr(tempfile, "tempdir", str(deep))
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(short))
+    base = check_accessibility.profile_base()
+    assert base is not None
+    assert (
+        len(str(base)) + check_accessibility.PROFILE_SUFFIX <= check_accessibility.SOCKET_PATH_LIMIT
+    )
+    assert _codes(checkout) == (0, set())
+    profiles = [cast(list[str], call["argv"]) for call in _calls()]
+    assert profiles
+    for argv in profiles:
+        profile = next(
+            a.removeprefix("--user-data-dir=") for a in argv if a.startswith("--user-data-dir=")
+        )
+        assert not profile.startswith(str(deep))
+        socket = str(Path(profile).parent) + "/.org.chromium.Chromium.123456/SingletonSocket"
+        assert len(socket.encode()) <= check_accessibility.SOCKET_PATH_LIMIT
+    assert all(
+        call["tmpdir"]
+        == str(
+            Path(
+                next(
+                    a.removeprefix("--user-data-dir=")
+                    for a in cast(list[str], call["argv"])
+                    if a.startswith("--user-data-dir=")
+                )
+            ).parent
+        )
+        for call in _calls()
+    )
+
+
+def test_without_a_runtime_directory_the_profile_falls_back_to_the_system_directory(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Use the platform's temporary directory when TMPDIR is too deep and no user runtime directory is set."""
+    deep = tmp_path / ("d" * 60) / ("e" * 60)
+    deep.mkdir(parents=True)
+    monkeypatch.setattr(tempfile, "tempdir", str(deep))
+    monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
+    system = check_accessibility.system_temporary_directory()
+    assert check_accessibility.profile_base() == system
+    assert not str(system).startswith(str(deep))
+    assert tempfile.tempdir == str(deep)  # the caller's choice is restored
+
+
+def test_no_short_profile_base_is_unavailable(
+    checkout: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Report the check as unavailable, before any browser run, when no base keeps the socket path short."""
+    monkeypatch.setattr(check_accessibility, "SOCKET_PATH_LIMIT", 10)
+    assert check_accessibility.profile_base() is None
+    assert _codes(checkout) == (3, {"profile_path_too_long"})
+    assert _calls() == []

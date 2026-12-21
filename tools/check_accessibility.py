@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 import sys
@@ -38,6 +39,13 @@ AXE_SHA256 = "29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c"
 CHROME = "google-chrome"
 TAGS = ("wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa")
 MAX_PAGES = 500
+#: Longest path of a Unix socket (sun_path holds 108 bytes with the terminating NUL). Chrome creates its singleton
+#: socket in a new directory under its TMPDIR, so the browser runs with TMPDIR set to a short directory.
+SOCKET_PATH_LIMIT = 107
+#: The socket's path below a base: this check's directory, Chrome's directory and the socket's name.
+PROFILE_SUFFIX = len(
+    "/accessibility-profile-12345678/.org.chromium.Chromium.123456/SingletonSocket"
+)
 #: Bytes of a failed browser run's standard error that are reported.
 DIAGNOSTIC_BYTES = 4096
 MAX_PAGE_BYTES = 8_388_608
@@ -213,6 +221,39 @@ def instrument(site: Path, page: str, axe: Path) -> AccessibilityIssue | None:
     return None
 
 
+def system_temporary_directory() -> Path:
+    """Return the platform's own temporary directory, as Python finds it when no variable names one."""
+    names = ("TMPDIR", "TEMP", "TMP")
+    saved = {name: os.environ.pop(name) for name in names if name in os.environ}
+    chosen, tempfile.tempdir = tempfile.tempdir, None
+    try:
+        return Path(tempfile.gettempdir())
+    finally:
+        os.environ.update(saved)
+        tempfile.tempdir = chosen
+
+
+def profile_base() -> Path | None:
+    """Return the first writable base whose browser socket path fits the Unix limit, or None.
+
+    The candidates are the temporary directory, the user's runtime directory and the platform's own temporary
+    directory, in this order.
+    """
+    candidates = [Path(tempfile.gettempdir())]
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    if runtime:
+        candidates.append(Path(runtime))
+    candidates.append(system_temporary_directory())
+    for base in candidates:
+        if (
+            len(str(base).encode("utf-8")) + PROFILE_SUFFIX <= SOCKET_PATH_LIMIT
+            and base.is_dir()
+            and os.access(base, os.W_OK | os.X_OK)
+        ):
+            return base
+    return None
+
+
 def _command(page: Path, profile: Path) -> list[str]:
     return [
         CHROME,
@@ -302,6 +343,7 @@ def check_page(
                     _command(site / page, profile),
                     cwd=site,
                     timeout=TIMEOUT_SECONDS,
+                    environment={**os.environ, "TMPDIR": str(profile.parent)},
                     stderr=diagnostics,
                 )
             except ChildUnavailableError:
@@ -348,7 +390,15 @@ def check_accessibility(root: Path) -> AccessibilityReport:
         return AccessibilityReport((pages,))
     reasons: list[AccessibilityIssue] = []
     findings: list[AccessibilityFinding] = []
-    with tempfile.TemporaryDirectory(prefix="accessibility-") as folder:
+    base = profile_base()
+    if base is None:
+        return AccessibilityReport(
+            (AccessibilityIssue("browser_profile", "profile_path_too_long", 3),)
+        )
+    with (
+        tempfile.TemporaryDirectory(prefix="accessibility-") as folder,
+        tempfile.TemporaryDirectory(prefix="accessibility-profile-", dir=base) as profiles,
+    ):
         copy = Path(folder) / "site"
         shutil.copytree(root / SITE, copy, symlinks=True)
         axe_copy = Path(folder) / "axe.min.js"
@@ -358,7 +408,7 @@ def check_accessibility(root: Path) -> AccessibilityReport:
             if issue is not None:
                 reasons.append(issue)
                 continue
-            issues, found = check_page(copy, page, Path(folder) / "profile")
+            issues, found = check_page(copy, page, Path(profiles) / "profile")
             reasons.extend(issues)
             findings.extend(found)
     if findings:

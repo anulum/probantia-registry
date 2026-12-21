@@ -35,6 +35,11 @@ PROBANTIA-REGISTRY — repository foundation
 
 ### Fixed
 
+- The accessibility check keeps the browser's profile, and with it Chrome's singleton socket, in a directory whose
+  path fits the Unix socket limit: the temporary directory, the user's runtime directory or the platform's own
+  temporary directory. The documentation job sets its temporary directory inside the checkout, and with longer
+  repository names Chrome aborted with "Socket path too long" on every page; when no short directory exists the
+  check is unavailable, never a pass.
 - When headless Chrome exits with an error, the accessibility check now writes the browser's exit status and the
   end of its standard error to its own standard error, so the CI log shows why a page could not be rendered.
 - Combining the CI test shards now requires complete evidence for every case. Each shard records the options
