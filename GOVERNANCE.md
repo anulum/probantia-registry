@@ -14,4 +14,4 @@ Miroslav Šotek, ANULUM, owns project direction, licensing and publication decis
 
 The repository has no released runtime, hosted service or device integration. A successful local check does not authorise publishing a package, changing contracts or profiles owned elsewhere, registering a record format, appending real records or publishing a projection.
 
-Changes need a concrete user-visible purpose, complete affected behaviour, actual validation and review. See [contribution requirements](CONTRIBUTING.md) and [support](SUPPORT.md).
+Changes need a concrete user-visible purpose, complete affected behaviour, actual validation and review. See [contribution requirements](CONTRIBUTING.md), [maintainers](MAINTAINERS.md) and [support](SUPPORT.md).

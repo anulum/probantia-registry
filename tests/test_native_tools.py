@@ -26,6 +26,7 @@ SOURCE = Path(__file__).resolve().parents[1]
 ARCHIVES = (
     "actionlint_1.7.12_linux_amd64.tar.gz",
     "gitleaks_8.30.1_linux_x64.tar.gz",
+    "vale_3.32.0_Linux_64-bit.tar.gz",
 )
 DOWNLOADS = ("osv-scanner_2.7.1_linux_amd64", "osv-scanner_2.7.1_LICENSE")
 DIRECT_BINARY = ".tool-cache/native/bin/osv-scanner"
@@ -98,6 +99,11 @@ def test_real_installation_matches_official_bytes_and_runs_native_versions(insta
             "version",
             "8.30.1",
         ),
+        "vale": (
+            "a7a624e4d1716d83530ebfedc1e954730be3c3ab3505f52258a0d18a6acf3b59",
+            "--version",
+            "vale version 3.32.0",
+        ),
         "osv-scanner": (
             "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8",
             "--version",
@@ -143,7 +149,7 @@ def test_read_only_verification_never_installs_missing_tools(candidate: Path) ->
     """Distinguish missing native files from permission to install them."""
     report = bootstrap_native_tools(candidate)
     assert report.exit_code == 3
-    assert len(report.reasons) == 6
+    assert len(report.reasons) == 8
     assert not (candidate / ".tool-cache/native").exists()
 
 
@@ -160,7 +166,7 @@ def test_source_receipt_cannot_reselect_the_bootstrap_policy(
     elif mutation == "long":
         receipt.write_bytes(original + b" ")
     elif mutation == "same_size":
-        receipt.write_bytes(original.replace(b"PROBANTIA-REGISTRY", b"PROBANTIA-REGISTRy", 1))
+        receipt.write_bytes(original.replace(b"PROBANTIA-REGISTRY", b"probantia-registry", 1))
     code, reasons = _codes(candidate, install=True)
     assert code == (3 if mutation == "missing" else 2)
     assert reasons

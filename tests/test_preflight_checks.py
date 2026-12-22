@@ -203,6 +203,8 @@ def test_real_software_inventories_match_source_bytes_and_installed_versions(
         ".tool-cache/native/licences/gitleaks/LICENSE",
         ".tool-cache/native/bin/osv-scanner",
         ".tool-cache/native/licences/osv-scanner/LICENSE",
+        ".tool-cache/native/bin/vale",
+        ".tool-cache/native/licences/vale/LICENSE",
     ):
         destination = tmp_path / name
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -217,6 +219,8 @@ def test_real_software_inventories_match_source_bytes_and_installed_versions(
     private = tmp_path / "docs/internal/nonsecret-inventory-fixture.md"
     private.parent.mkdir(parents=True)
     private.write_text("PRIVATE_BITSTREAM_SBOM_FIXTURE_20261022")
+    fragment = "changelog.d/inventory-fixture.added.md"
+    (tmp_path / fragment).write_text("A fixture entry.\n")
     result = run_check(tmp_path, "sbom")
     assert result.exit_code == 0, result
     text = (tmp_path / ".tool-cache/reports/source.spdx").read_text()
@@ -237,9 +241,10 @@ def test_real_software_inventories_match_source_bytes_and_installed_versions(
     }  # REUSE records no licence file, vendored ones included
     # REUSE does not record empty files, such as the PEP 561 marker py.typed.
     ancillary |= {name for name in PUBLIC_PATHS - DIRECTORIES if not (ROOT / name).stat().st_size}
-    assert set(records) == PUBLIC_PATHS - DIRECTORIES - ancillary
+    assert set(records) == (PUBLIC_PATHS - DIRECTORIES - ancillary) | {fragment}
     assert all(
-        records[name] == hashlib.sha1((ROOT / name).read_bytes(), usedforsecurity=False).hexdigest()
+        records[name]
+        == hashlib.sha1((tmp_path / name).read_bytes(), usedforsecurity=False).hexdigest()
         for name in records
     )
     assert not any(name.startswith("docs/internal/") for name in records)
@@ -248,7 +253,7 @@ def test_real_software_inventories_match_source_bytes_and_installed_versions(
     actual = {canonicalize_name(x["name"]): x["version"] for x in bom["components"]}
     expected = {canonicalize_name(x.metadata["Name"]): x.version for x in distributions()}
     assert actual == expected
-    assert len(actual) == 104
+    assert len(actual) == 118
     assert bom["bomFormat"] == "CycloneDX"
 
     target = tmp_path / ".tool-cache/reports/source.spdx"

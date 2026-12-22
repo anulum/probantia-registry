@@ -41,6 +41,7 @@ from documentation_policy import (
     _read,
     validate_documentation_configuration,
 )
+from repository_policy import CHANGELOG_FRAGMENT, changelog_fragments
 
 _HEADING = re.compile(r"(?m)^##\s+\[([^\]]*)\](.*)$")
 _RELEASED = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
@@ -407,6 +408,7 @@ def validate_documentation(root: Path) -> DocumentationReport:
     roots, issues = _root_documents(root)
     reasons.extend(issues)
     sources.extend(roots)
+    sources.extend(sorted(changelog_fragments(root)))
     site = root / ".tool-cache/site"
     rendered, issues = _tree(root, ".tool-cache/site", 1024)
     reasons.extend(issues)
@@ -427,7 +429,7 @@ def validate_documentation(root: Path) -> DocumentationReport:
             )
         doc = inspect_html(markdown.markdown(text, extensions=["fenced_code", "tables", "toc"]))
         documents[name] = doc
-        if not doc.headings:
+        if not doc.headings and not CHANGELOG_FRAGMENT.fullmatch(name):
             reasons.append(DocumentationIssue(name, "document_content_empty"))
         if FORBIDDEN_TEXT.search(doc.visible_text) or FORBIDDEN_TEXT.search(_without_header(text)):
             reasons.append(DocumentationIssue(name, "private_or_provenance_text_visible"))

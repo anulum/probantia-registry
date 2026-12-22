@@ -63,10 +63,14 @@ def _read_only_workflow_issues(name: str, value: dict[object, object]) -> list[W
     }
     if value.get("env") != expected_env:
         reasons.append(WorkflowIssue(name, "tooling_environment_not_selected"))
-    triggers = (
-        LINK_CHECK_TRIGGERS
-        if ROLES.get(Path(name).name) == "link-check"
-        else {"push": {}, "pull_request": {}, "workflow_dispatch": {}}
+    # The dependency review compares a pull request with its base, so nothing else can trigger it.
+    special: dict[str, dict[str, object]] = {
+        "link-check": LINK_CHECK_TRIGGERS,
+        "review": {"pull_request": {}},
+    }
+    triggers = special.get(
+        ROLES.get(Path(name).name, ""),
+        {"push": {}, "pull_request": {}, "workflow_dispatch": {}},
     )
     if value.get("on") != triggers:
         reasons.append(WorkflowIssue(name, "required_trigger_surface_filtered"))
@@ -81,10 +85,10 @@ def _read_only_workflow_issues(name: str, value: dict[object, object]) -> list[W
 
 
 def validate_workflow_policy(root: Path) -> WorkflowReport:
-    """Inspect the seven required source-selected workflow definitions.
+    """Inspect every required source-selected workflow definition.
 
-    Six are read-only. The seventh, the Scorecard publication, is the single
-    job allowed an identity token, and is held to its own exact contract.
+    All are read-only but two: the Scorecard publication and, after the release
+    transition, the package publication. Each of them is held to its own exact contract.
 
     Parameters
     ----------

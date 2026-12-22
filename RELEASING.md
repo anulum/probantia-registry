@@ -18,11 +18,11 @@ The Python package is published from this repository to PyPI. A release is admit
 
 ## Steps
 
-1. Land the release commit on `main`: the version, the dated changelog section and the citation metadata. The hosted CI must be green on that commit.
+1. Land the release commit on `main`: the version, the dated changelog section and the citation metadata. `make changelog VERSION=X.Y.Z` compiles the fragments of `changelog.d` into the new section and removes them; entries still written under `[Unreleased]` move there by hand. A tag is refused while a fragment is left. The hosted CI must be green on that commit.
 2. The owner creates the annotated tag `vX.Y.Z` on that commit and publishes the GitHub Release in the GitHub interface. Publishing starts the `Package publication` workflow (`release: published`).
 3. The build job requires the run's ref to be an annotated tag that names the checked-out commit, the tracked files to be unchanged from that commit and that commit to be on `main`. It then runs `make dist`.
 4. The publish job waits for the owner's approval of the `pypi` environment, which admits only tags `v*`. It verifies the downloaded files against the manifest and uploads exactly those files with PyPI trusted publishing. The upload also sends PEP 740 attestations.
-5. Afterwards, compare the file digests PyPI reports with the build job's `SHA256SUMS`, and record the release. Zenodo archives the published release through its GitHub integration and assigns the version a DOI under the repository's concept DOI; record both DOIs. The README's DOI badge and the `doi` field of `CITATION.cff` carry the concept DOI, which always resolves to the newest archived release, so they do not change with a release.
+5. Afterwards, compare the file digests PyPI reports with the build job's `SHA256SUMS`, and record the release. After the first package release, `SECURITY.md` and `SECURITY-INSIGHTS.yml` name the package on PyPI. Zenodo archives the published release through its GitHub integration and assigns the version a DOI under the repository's concept DOI; record both DOIs. The README's DOI badge and the `doi` field of `CITATION.cff` carry the concept DOI, which always resolves to the newest archived release, so they do not change with a release.
 6. Attach the release assets to the GitHub Release (see below), after checking each one.
 
 **Fallback.** A Release created by a workflow with the repository token starts no other workflow. Then dispatch `Package publication` by hand on the tag itself (choose the tag as the ref) and enter the same tag as the input. The build job refuses any other ref.
@@ -36,6 +36,7 @@ The Python package is published from this repository to PyPI. A release is admit
 ## Release assets
 
 Every release carries these assets on its GitHub Release:
+
 - `probantia_registry-X.Y.Z.cdx.json`, the package SBOM. The build job writes it with `make dist` and hands it over with the distribution and manifest. Before it is attached, `tools/release_assets.py sbom` run on the published files at the tag must write the same bytes.
 - `<file>.provenance.json` for each published file: the PEP 740 provenance PyPI serves at `https://pypi.org/integrity/probantia-registry/X.Y.Z/<file>/provenance`. Before it is attached, `tools/release_assets.py provenance` must pass on the published files and these bundles.
 - `SHA256SUMS`, the manifest of the published files.

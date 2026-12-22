@@ -98,4 +98,4 @@ def test_setup_is_strict_and_fetches_nothing_but_the_checked_release() -> None:
     assert code.count("curl ") == 1
     for forbidden in ("wget", "pip install", "apt-get", "sudo ", "--no-verify"):
         assert forbidden not in code
-    assert not re.search(r"\|\s*(?:ba)?sh\b", code)
+    assert not re.search(r"\|\s*(?:bash|sh)\b", code)

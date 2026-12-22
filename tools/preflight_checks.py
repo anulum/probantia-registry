@@ -27,6 +27,7 @@ from repository_policy import (
     PUBLIC_PATHS,
     InventoryIssue,
     admit_root,
+    changelog_fragments,
     read_inventory_input,
 )
 
@@ -59,43 +60,44 @@ CHECKS = (
     Check(
         "repository-metadata",
         (PYTHON, "tools/check_repository_metadata.py", "--json"),
-        30,
+        300,
         "repository_metadata",
     ),
     Check(
         "source-provenance",
         (PYTHON, "tools/check_source_provenance.py", "--json"),
-        30,
+        300,
         "source_provenance",
     ),
     Check(
         "workflow-policy",
         (PYTHON, "tools/check_workflow_policy.py", "--json"),
-        30,
+        300,
         "workflow_policy",
     ),
     Check(
         "dependency-alignment",
         (PYTHON, "tools/check_dependency_alignment.py", "--json"),
-        30,
+        300,
         "dependency_alignment",
     ),
     Check(
-        "native-tools", (PYTHON, "tools/bootstrap_native_tools.py", "--json"), 30, "native_tools"
+        "native-tools", (PYTHON, "tools/bootstrap_native_tools.py", "--json"), 300, "native_tools"
     ),
     Check(
         "repository-inventory",
         (PYTHON, "tools/check_repository_inventory.py", "--json"),
-        60,
+        300,
         "repository_inventory",
     ),
-    Check("release-version", (PYTHON, "tools/release_check.py", "version"), 30, "release_check"),
-    Check("ruff", (".venv/bin/ruff", "check", "src", "tools", "tests"), 60),
-    Check("format", (".venv/bin/ruff", "format", "--check", "src", "tools", "tests"), 60),
-    Check("mypy", (".venv/bin/mypy", "--strict", "src", "tools", "tests"), 120),
-    Check("reuse", (".venv/bin/reuse", "--no-multiprocessing", "lint"), 60),
-    Check("documentation", ("/usr/bin/make", "docs"), 120),
-    Check("bandit", (".venv/bin/bandit", "-r", "src", "tools", "-q"), 60),
+    Check("release-version", (PYTHON, "tools/release_check.py", "version"), 300, "release_check"),
+    Check("ruff", (".venv/bin/ruff", "check", "src", "tools", "tests"), 300),
+    Check("format", (".venv/bin/ruff", "format", "--check", "src", "tools", "tests"), 300),
+    Check("mypy", (".venv/bin/mypy", "--strict", "src", "tools", "tests"), 300),
+    Check("reuse", (".venv/bin/reuse", "--no-multiprocessing", "lint"), 300),
+    Check("documentation", ("/usr/bin/make", "docs"), 300),
+    Check("style", ("/usr/bin/make", "style"), 300),
+    Check("bandit", (".venv/bin/bandit", "-r", "src", "tools", "-q"), 300),
     Check(
         "gitleaks",
         (
@@ -108,11 +110,11 @@ CHECKS = (
             "--gitleaks-ignore-path",
             "/dev/null",
             "--timeout",
-            "30",
+            "240",
         ),
-        60,
+        300,
     ),
-    Check("actionlint", (".tool-cache/native/bin/actionlint", "-color", "-shellcheck="), 60),
+    Check("actionlint", (".tool-cache/native/bin/actionlint", "-color", "-shellcheck="), 300),
     Check(
         "zizmor",
         (
@@ -123,10 +125,10 @@ CHECKS = (
             "--strict-collection",
             ".github/workflows",
         ),
-        60,
+        300,
     ),
     Check("dependency-audits", ("/usr/bin/make", "dependency-audits"), 300),
-    Check("sbom", ("/usr/bin/make", "sbom"), 120),
+    Check("sbom", ("/usr/bin/make", "sbom"), 300),
     # The complete suite in one process with coverage; a loaded machine needs more than 900 s for it.
     Check("tests", ("/usr/bin/make", "test-ci"), 1800),
     Check("wheel-boundary", (PYTHON, "tools/wheel_boundary.py", "--json"), 600, "wheel_boundary"),
@@ -135,7 +137,7 @@ CHECKS = (
 )
 
 
-AUXILIARY_CHECKS = (Check("source-spdx", (".venv/bin/reuse", "spdx"), 60),)
+AUXILIARY_CHECKS = (Check("source-spdx", (".venv/bin/reuse", "spdx"), 300),)
 #: Checks that build, install or mutate outside the checkout keep the caller's temporary
 #: directory, because the per-check directory lies inside the checkout's cache. The tests
 #: belong here because they exercise the same tools.
@@ -255,7 +257,7 @@ def run_check(root: Path, name: str) -> CheckResult:
             if name in {"gitleaks", "source-spdx"}:
                 projection = directory / REPOSITORY_NAME
                 projection.mkdir()
-                for relative in sorted(PUBLIC_PATHS - DIRECTORIES):
+                for relative in sorted((PUBLIC_PATHS - DIRECTORIES) | changelog_fragments(root)):
                     data = read_inventory_input(root, relative)
                     if isinstance(data, InventoryIssue):
                         return CheckResult(

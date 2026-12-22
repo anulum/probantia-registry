@@ -8,6 +8,8 @@
 
 minimum_pre_commit_version: "4.6.2"
 fail_fast: false
+default_install_hook_types: [pre-commit, commit-msg]
+default_stages: [pre-commit]
 repos:
   - repo: local
     hooks:
@@ -81,9 +83,40 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      - id: conventional-subject
+        name: Conventional commit subject
+        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/python" tools/check_commit_subject.py "$@"' --
+        language: system
+        stages: [commit-msg]
+        args: ['--pattern', '^(?:build|chore|ci|docs|feat|fix|perf|refactor|revert|security|style|test)(?:\([a-z0-9._/-]+\))?!?: \S']
       - id: gitleaks
         name: Native staged-source secret inspection
         entry: .tool-cache/native/bin/gitleaks git --pre-commit --staged --no-banner --redact --ignore-gitleaks-allow --gitleaks-ignore-path /dev/null --timeout 30
         language: system
         pass_filenames: false
         always_run: true
+      - id: typos
+        name: Source spelling
+        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/typos" --force-exclude "$@"' --
+        language: system
+        types: [text]
+      - id: yamllint
+        name: YAML structure and style
+        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/yamllint" --strict "$@"' --
+        language: system
+        types: [yaml]
+      - id: pymarkdown
+        name: Markdown structure
+        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/pymarkdown" scan "$@"' --
+        language: system
+        types: [markdown]
+      - id: vale
+        name: Prose style
+        entry: .tool-cache/native/bin/vale --config .vale.ini --no-wrap
+        language: system
+        types: [markdown]
+      - id: toml-sort
+        name: TOML form
+        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/toml-sort" --check "$@"' --
+        language: system
+        types: [toml]

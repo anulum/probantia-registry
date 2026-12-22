@@ -624,3 +624,36 @@ def test_the_package_publication_jobs_keep_audit_mode_until_a_release_records_th
     assert {x.code for x in check_package_jobs(".github/workflows/publish.yml", jobs)} == {
         "publish_job_contract_changed"
     }
+
+
+@pytest.mark.parametrize(
+    "inputs",
+    [
+        {"fail-on-severity": "critical", "comment-summary-in-pr": "never"},
+        {"fail-on-severity": "low"},
+        {"fail-on-severity": "low", "comment-summary-in-pr": "always"},
+        {"fail-on-severity": "low", "comment-summary-in-pr": "never", "warn-only": True},
+    ],
+)
+def test_the_dependency_review_inputs_cannot_drift(inputs: dict[str, object]) -> None:
+    """Refuse a review that tolerates a severity, posts comments, only warns or drops an input."""
+    name = ".github/workflows/dependency-review.yml"
+    job = _job("dependency-review.yml")
+    assert check_job_policy(name, job) == []
+    steps = job["steps"]
+    assert isinstance(steps, list)
+    steps[-1]["with"] = inputs
+    assert [x.code for x in check_job_policy(name, job)] == ["action_or_inputs_not_selected"]
+
+
+@pytest.mark.parametrize("filename", ["semgrep.yml", "dependency-review.yml"])
+def test_the_unrecorded_jobs_keep_audit_mode_until_their_runs_record_them(filename: str) -> None:
+    """Admit only the audit step while no audit run of the job has recorded its endpoints."""
+    name = ".github/workflows/" + filename
+    job = _job(filename)
+    assert check_job_policy(name, job) == []
+    assert filename not in EGRESS_CLASS
+    steps = job["steps"]
+    assert isinstance(steps, list)
+    steps[0] = HARDEN_STEPS["tooling"]
+    assert [x.code for x in check_job_policy(name, job)] == ["action_or_inputs_not_selected"]

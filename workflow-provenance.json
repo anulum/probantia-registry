@@ -167,6 +167,21 @@
       },
       "source_url": "https://github.com/step-security/harden-runner/tree/a0aec960f8e7f7f2a0335a089fb53d28a4bedeab",
       "action_bytes": 4051
+    },
+    {
+      "repo": "actions/dependency-review-action",
+      "selected_tag": "v5.0.1",
+      "commit": "bbc44d14a204704ccc493733616cd1e93a0321ec",
+      "action_path": "action.yml",
+      "action_sha256": "582ebeb27ae108f3d8786b5f7b29ddebc5bee3a5446e7ef2b94a3ac984cf587b",
+      "licence": {
+        "path": "LICENSE",
+        "spdx_id": "MIT",
+        "sha256": "399ebcd5cf53d2ba8f32e8d7c7aa77a64b959734f662c533f30b0e75d76012a1",
+        "bytes": 1095
+      },
+      "source_url": "https://github.com/actions/dependency-review-action/tree/bbc44d14a204704ccc493733616cd1e93a0321ec",
+      "action_bytes": 4683
     }
   ],
   "codeql_bundle": {
@@ -187,6 +202,14 @@
     "binary_sha256": "87e6e75195df5753f08c53b5c0a13694b8328edd8df009914ae9e29b5000162d",
     "licence_expression": "Apache-2.0 OR MIT",
     "licence_texts": "LICENSE-APACHE and LICENSE-MIT in the upstream repository at the release tag; the archive carries none"
+  },
+  "semgrep_image": {
+    "version": "1.190.0",
+    "image": "semgrep/semgrep",
+    "digest": "sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8",
+    "platform": "linux/amd64",
+    "licence_expression": "LGPL-2.1-only",
+    "licence_texts": "LICENSE in the upstream repository github.com/semgrep/semgrep; the image is run, not redistributed"
   },
   "axe_core_archive": {
     "version": "4.14.1",
@@ -266,7 +289,10 @@
     },
     "audit_mode_kept_for": [
       "publish.yml build",
-      "publish.yml publish"
+      "publish.yml publish",
+      "link-check.yml validation",
+      "semgrep.yml validation",
+      "dependency-review.yml validation"
     ]
   },
   "residuals": [
@@ -277,7 +303,7 @@
     "Local CPython 3.13.16 uses the separately recorded original source observation. Updated uv selects a newer standalone build of that same version for a fresh bootstrap; neither runtime byte equivalence nor hosted execution is qualified.",
     "The artifact and cache services that carry the shard plan, the check report, the shard reports and the timing record are maintained externally. The combine job verifies the evidence it receives; a timing-cache miss changes only the shard plan, never which tests run.",
     "The package publication job pins pypa/gh-action-pypi-publish by commit; that composite action runs its container image by a tag equal to the pinned commit, so the image digest is not enforced by the runner. PyPI's acceptance of an upload and its attestations are verified after publication, not by this check.",
-    "Harden-Runner blocks each recorded job's network egress outside the endpoints its audit runs contacted and, by default, sends egress telemetry to StepSecurity's service. The two package publication jobs have no recorded run and stay in audit mode until a release run records them. The weekly external-link check stays in audit mode: it reaches whichever hosts the tracked documentation links to. A hosted run in block mode is not qualified here."
+    "Harden-Runner blocks each recorded job's network egress outside the endpoints its audit runs contacted and, by default, sends egress telemetry to StepSecurity's service. The two package publication jobs have no recorded run and stay in audit mode until a release run records them. The weekly external-link check stays in audit mode: it reaches whichever hosts the tracked documentation links to. The Semgrep and dependency-review jobs have no recorded run yet and stay in audit mode until their runs record the endpoints. A hosted run in block mode is not qualified here."
   ],
   "workflow_definitions_prepared": true,
   "complete_pipeline_wiring_qualified": false,

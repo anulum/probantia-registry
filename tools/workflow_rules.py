@@ -14,7 +14,7 @@ from pathlib import Path
 
 from check_repository_metadata import LIFECYCLE, SCOPE
 
-PROVENANCE_SHA256 = "8fafa51b8d63d93a219d35e3a2ef5355c43bbc2e5359d82eda23f5c158192de1"
+PROVENANCE_SHA256 = "c3ccde5281027cbc1543e55a421e018e1f657f9370ebe5f6d59c9f1ad73f7c5f"
 ROLES = {
     "ci.yml": "correctness",
     "pre-commit.yml": "hook-parity",
@@ -24,11 +24,18 @@ ROLES = {
     "sbom.yml": "inventory",
     "scorecard.yml": "publication",
     "link-check.yml": "link-check",
+    "semgrep.yml": "rules",
+    "dependency-review.yml": "review",
     # Package publication exists only after the release transition; before it, publish.yml refuses.
     **({"publish.yml": "package-publication"} if LIFECYCLE == "release_or_deployment" else {}),
 }
 CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 SETUP_UV = "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951"
+DEPENDENCY_REVIEW = "actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec"
+DEPENDENCY_REVIEW_INPUTS: dict[str, object] = {
+    "fail-on-severity": "low",
+    "comment-summary-in-pr": "never",
+}
 CODEQL_INIT = "github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3"
 #: The runner's network egress is blocked in every job outside the endpoints its audit runs recorded.
 HARDEN_RUNNER = "step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab"
@@ -68,8 +75,9 @@ EGRESS_CLASS = {
     "codeql.yml": "tooling-github-api",
 }
 #: The weekly external-link check reaches whichever hosts the tracked documentation links to, so no allow-list can
-#: hold for it; it keeps Harden-Runner in audit mode, and the workflow receipt's residual says so.
-AUDIT_EGRESS_WORKFLOWS = frozenset({"link-check.yml"})
+#: hold for it. The Semgrep and dependency-review jobs have no recorded audit run yet. All three keep
+#: Harden-Runner in audit mode, and the workflow receipt's residual says so.
+AUDIT_EGRESS_WORKFLOWS = frozenset({"link-check.yml", "semgrep.yml", "dependency-review.yml"})
 
 
 def _harden_step(endpoint_class: str) -> dict[str, object]:
@@ -150,6 +158,8 @@ APPROVED_OPERATIONS: dict[str, list[tuple[str, str]]] = {
     ],
     "docs.yml": [*BASE_OPERATIONS, ("run", "make docs"), ("run", "make accessibility")],
     "link-check.yml": [*BASE_OPERATIONS, ("run", "make link-check")],
+    "semgrep.yml": [*BASE_OPERATIONS[:2], ("run", "make semgrep")],
+    "dependency-review.yml": [*BASE_OPERATIONS[:2], ("uses", DEPENDENCY_REVIEW)],
     "pre-commit.yml": [*BASE_OPERATIONS, ("run", "make native-tools"), ("run", "make hook-check")],
     "sbom.yml": [*BASE_OPERATIONS, ("run", "make native-tools"), ("run", "make sbom")],
     "security-audit.yml": [
@@ -599,6 +609,8 @@ def _action_valid(action: str, inputs: object) -> bool:
         return False
     if action == CHECKOUT:
         return inputs == {"persist-credentials": False, "fetch-depth": 0}
+    if action == DEPENDENCY_REVIEW:
+        return inputs == DEPENDENCY_REVIEW_INPUTS
     if action == SETUP_UV:
         return inputs == SETUP_UV_INPUTS
     if action == CODEQL_INIT:
@@ -769,7 +781,7 @@ def check_job_policy(name: str, job: object) -> list[WorkflowIssue]:
     name : str
         Trusted repository-relative required workflow name.
     job : object
-        Received YAML job object of one of the six workflows other than the
+        Received YAML job object of one of the workflows other than the
         correctness workflow, whose jobs have their exact contract.
 
     Returns
@@ -866,6 +878,8 @@ def check_job_policy(name: str, job: object) -> list[WorkflowIssue]:
         "pre-commit.yml": {"make hook-check", "make native-tools"},
         "docs.yml": {"make docs", "make accessibility"},
         "link-check.yml": {"make link-check"},
+        "semgrep.yml": {"make semgrep"},
+        "dependency-review.yml": set(),
         "security-audit.yml": {"make source-audit", "make native-tools"},
         "sbom.yml": {"make sbom", "make native-tools"},
         "codeql.yml": set(),

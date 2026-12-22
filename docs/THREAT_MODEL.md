@@ -23,11 +23,13 @@ Foundation qualification is in progress.
 ## Future domain inputs
 
 **Supplied data, with no authority.** The following inputs are treated strictly as supplied data:
+
 - records and their parents;
 - disposition events;
 - journal checkpoints and inclusion proofs.
 
 They grant no authority to:
+
 - edit or delete a record;
 - publish a restricted record;
 - restore a record without a new admission.

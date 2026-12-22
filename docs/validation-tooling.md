@@ -37,6 +37,8 @@ Run from the repository root using its selected development environment:
     make dependencies
     make accessibility
     make link-check
+    make style
+    make semgrep
 
 The metadata command is also directly available:
 
@@ -88,6 +90,28 @@ The dedicated metadata tests exercise a genuinely different Python interpreter a
 
 The local pre-commit configuration runs native Ruff and NumPy docstrings, format checking, strict mypy, the metadata and source-provenance commands, REUSE and strict API documentation. It also runs native Bandit on maintained tooling and Gitleaks on the actual staged source. These checks cover the named current source surfaces; they do not qualify absent project controls, hosted automation or domain results.
 
+## Style checks
+
+`make style` runs typos over every tracked file, yamllint over the YAML files, pymarkdown over the Markdown documents, Vale with the house prose style over the same documents and toml-sort over the TOML files, and builds a draft changelog from the fragments. The preflight runs it, and the same checks run as commit hooks on the changed files. Their configuration is in pyproject.toml, .yamllint.yml and .vale.ini. The house prose style refuses self-praise and American spellings and ignores code.
+
+## Changelog fragments
+
+Each user-visible change adds a fragment to `changelog.d`. Fragments come and go with every change, so the tree and index checks admit them by the form of their name instead of by a list. A fragment has the source header of every Markdown file and then its entry's text; the source check refuses one without the header or without text. The documentation check inspects fragments like the root documents, and the secret scan and the source inventory include them. `make changelog VERSION=X.Y.Z` compiles them with towncrier and leaves their headers out, and a release tag is refused while one is left.
+
+## Commit subject
+
+The commit-msg hook conventional-subject runs tools/check_commit_subject.py on the message Git is about to record. The first line must start with a Conventional Commits type (build, chore, ci, docs, feat, fix, perf, refactor, revert, security, style or test), an optional scope and an optional breaking-change mark, then a colon and a space. The pattern is in .pre-commit-config.yaml. The check reports a fixed reason and never echoes the message.
+
+::: check_commit_subject
+
+## Semgrep
+
+`make semgrep`, the only command of the Semgrep workflow, runs the local rules in .semgrep.yml: no shell subprocess, no eval or exec, no unsafe YAML load, no pickle, no racy temporary name and no os.system. It first tests every rule on a planted violation, then requires no finding in any tracked Python file and that Semgrep really scanned each of them. Semgrep runs in its container, selected by digest, without network, with a read-only file system and read-only inputs. It needs Docker, so it is not part of the preflight.
+
+## Dependency review
+
+On a pull request the dependency review compares the dependency graph with that of the base and fails on a known vulnerability of any severity. It posts no comment and holds only read access.
+
 ## Native metadata API
 
 ::: check_repository_metadata
@@ -98,9 +122,9 @@ The local pre-commit configuration runs native Ruff and NumPy docstrings, format
 
 ## Selected native tool files
 
-The native-tools target downloads exact official Linux x86-64 Actionlint and Gitleaks archives, and the osv-scanner executable with its licence from the release commit, into the repository cache, checks their selected digests, then installs only their named executable and original licence files. The Python bootstrap itself makes no network requests and executes no binary. Its selected receipt and expected sizes/hashes are maintained source; a received receipt cannot select a new policy. Existing changed files and any linked path refuse instead of being overwritten. Default native-tools-check is read-only. Download and file identity are separate from reproducible-build, audit findings or hosted qualification.
+The native-tools target downloads exact official Linux x86-64 Actionlint, Gitleaks and Vale archives, and the osv-scanner executable with its licence from the release commit, into the repository cache, checks their selected digests, then installs only their named executable and original licence files. The Python bootstrap itself makes no network requests and executes no binary. Its selected receipt and expected sizes/hashes are maintained source; a received receipt cannot select a new policy. Existing changed files and any linked path refuse instead of being overwritten. Default native-tools-check is read-only. Download and file identity are separate from reproducible-build, audit findings or hosted qualification.
 
-The local commit hook verifies selected native file identity before the native Gitleaks hook uses the repository-local executable. The original upstream licence texts (MIT for Actionlint and Gitleaks, Apache-2.0 for osv-scanner) are retained next to their installed files. Exact source references and artifact digests are in native-tool-provenance.json. Run make native-tools before the first hook/test invocation in a new checkout; the tool-specific tests use the actual downloads and execute the installed version commands. Missing inputs fail instead of being skipped.
+The local commit hook verifies selected native file identity before the native Gitleaks hook uses the repository-local executable. The original upstream licence texts (MIT for Actionlint, Gitleaks and Vale, Apache-2.0 for osv-scanner) are retained next to their installed files. Exact source references and artifact digests are in native-tool-provenance.json. Run make native-tools before the first hook/test invocation in a new checkout; the tool-specific tests use the actual downloads and execute the installed version commands. Missing inputs fail instead of being skipped.
 
 The installer report uses gate native_tools and scope selected_native_files, with operation install or verify, status and all authored reasons. It follows the documented 4>3>2>0 exit precedence. Installation may create missing selected files; it preserves every existing file and reports output failures. Verification writes nothing. Neither operation asserts numerical, hardware, security-audit or hosted CI acceptance.
 
@@ -122,7 +146,7 @@ Every make target, hook and maintained command runs its tools from one virtual e
 
 Development installation uses requirements-dev.txt both as the runtime lock and as isolated build constraints. This selects the hash-locked poetry-core backend for REUSE source builds. An isolated build with an incorrect backend artifact hash must refuse, even if the backend version matches. Cached installation and a fresh source build remain distinct evidence; neither proves bit-for-bit reproducibility of every installed payload.
 
-Run make dependencies or .venv/bin/python tools/check_dependency_alignment.py --root . --json. The check first selects dependency-provenance.json by a digest in maintained source. That receipt records all 24 direct development inputs, the complete 104-package reachable graph, original artifact identifiers and hashes, original installed METADATA digests, raw requirements, active extras and licence declarations. Each selected original artifact hash occurs in its package's actual lock block. The selected graph's active version requirements and extras closure were evaluated independently of the runtime checker. REUSE's selected source archive and locally built wheel metadata are recorded separately. There are no domain runtime dependencies.
+Run make dependencies or .venv/bin/python tools/check_dependency_alignment.py --root . --json. The check first selects dependency-provenance.json by a digest in maintained source. That receipt records all 29 direct development inputs, the complete 118-package reachable graph, original artifact identifiers and hashes, original installed METADATA digests, raw requirements, active extras and licence declarations. Each selected original artifact hash occurs in its package's actual lock block. The selected graph's active version requirements and extras closure were evaluated independently of the runtime checker. REUSE's selected source archive and locally built wheel metadata are recorded separately. There are no domain runtime dependencies.
 
 The command compares selected direct/hash locks, rejection-test lock, hooks, Make configuration, Python settings, native provenance and workflow inputs with maintained digests. It checks the actual executing interpreter, requires a virtual environment, compares every installed METADATA file, refuses unselected distribution metadata and requires the selected console files to exist and be executable. It also runs the read-only native-file verifier. Each input read is bounded to two MiB; the actual site-directory scan is bounded to 4096 entries. Source and metadata links, missing inputs and unsupported changes refuse with located fixed diagnostics. Received metadata cannot choose another path, policy, executable or error message.
 
@@ -154,8 +178,11 @@ colliding routes stop the renderer. Final inspection requires the actual policy
 HTML and compares its headings and visible content with the original source,
 so stale or missing policy pages cannot inherit a passing source inspection.
 
-::: documentation_hooks
+After every build the same hook writes llms.txt into the site: the site name,
+its description and every navigation page as a Markdown link to its built
+route. It is generated from the configuration, so it cannot drift from the site.
 
+::: documentation_hooks
 
 ## Capability inventory
 
@@ -169,7 +196,7 @@ Generate to an exclusive new caller-chosen output:
 
 Generation first validates the actual selected metadata inputs. It creates exactly the repository identity, lifecycle state, empty capabilities/claims/qualified schema arrays and raw descriptor digest. It needs neither a previous inventory nor a complete required tree. A planned schema name does not become qualified. The output has no self-digest, and its attribution sidecar is authored separately. Publication uses a same-directory temporary regular file and an exclusive hard link; existing files, directories and links are preserved. This is atomic exclusive creation, without a durability or concurrent-source-snapshot guarantee.
 
-Verification independently checks the received inventory against actual metadata and source-selected policy. It checks every required path, actual file kinds, a bounded public source cohort, forbidden actual state, links, unexpected/generated material, source-size limits and actual native Git root/branch/remotes/index/private-ignore behaviour. Exact source-selected ignore, file-attribute and update configuration complements the finite native probes; a filename-specific private exception cannot select a weaker policy. The published repository accepts main, including an unborn main, or a detached HEAD as in a hosted pull-request checkout; any other named branch is refused. It accepts no remote, or exactly one remote named origin at its canonical public remote, https://github.com/anulum/probantia-registry, with or without the .git suffix; any other remote, URL or second remote is refused. Cache contents and ignored private documentation are outside the source cohort, after their enclosing paths are checked for links. Git must be available at /usr/bin/git on the selected Linux tooling platform. This does not qualify Git's build, history, remote transport or hosted settings.
+Verification independently checks the received inventory against actual metadata and source-selected policy. It checks every required path, actual file kinds, a bounded public source cohort, forbidden actual state, links, unexpected/generated material, source-size limits and actual native Git root/branch/remotes/index/private-ignore behaviour. Exact source-selected ignore, file-attribute and update configuration complements the finite native probes; a filename-specific private exception cannot select a weaker policy. The published repository accepts main, including an unborn main, or a detached HEAD as in a hosted pull-request checkout; any other named branch is refused. It accepts no remote, or exactly one remote named origin at its canonical public remote, <https://github.com/anulum/probantia-registry>, with or without the .git suffix; any other remote, URL or second remote is refused. Cache contents and ignored private documentation are outside the source cohort, after their enclosing paths are checked for links. Git must be available at /usr/bin/git on the selected Linux tooling platform. This does not qualify Git's build, history, remote transport or hosted settings.
 
 Each source is limited to four MiB and the inspected tree to 512 entries. Git queries have finite direct-child deadlines and a one-MiB completed-output limit. Source identity, attribution, rendered documentation, dependency alignment and domain acceptance remain separate checks. Generated diagnostics use the documented 4>3>2>0 meanings, with distinct generation and verification scopes.
 
@@ -221,7 +248,7 @@ Every direct child, whether a preflight check or a Git query, is launched by one
 
 ::: command_runner
 
-The maintained chain includes the seven repository controls, native file identity, lint/format/strict types, REUSE, strict native documentation, Bandit, Gitleaks, Actionlint, offline Zizmor, both hash-locked vulnerability audits (pip-audit and osv-scanner on each lock), the installed-environment CycloneDX inventory and infrastructure tests. The secret scanner receives a temporary projection of the source-selected public files, excluding private docs and caches; its actual findings remain blocking. The two Python locks are audited in full without resolution or production-only filtering. The software inventories describe the actual installed tooling environment through CycloneDX and the native REUSE source cohort through SPDX, including actual source checksums and declared licences. Both source scanners consume a temporary projection containing only source-selected public inputs, so private documentation is excluded independently of native Git ignore handling. The source-spdx auxiliary command writes only its fixed cache artifact, refuses linked outputs and reports only this native source-inventory operation. The source SPDX excludes attribution sidecars, licence texts and the REUSE annotation recipe; it does not claim to inventory those ancillary bytes. Package source-artifact hashes and licence provenance are separately retained in dependency-provenance.json. No runtime distribution or empty package build is fabricated.
+The maintained chain includes the seven repository controls, native file identity, lint/format/strict types, REUSE, strict native documentation, the style checks, Bandit, Gitleaks, Actionlint, offline Zizmor, both hash-locked vulnerability audits (pip-audit and osv-scanner on each lock), the installed-environment CycloneDX inventory and infrastructure tests. The secret scanner receives a temporary projection of the source-selected public files, excluding private docs and caches; its actual findings remain blocking. The two Python locks are audited in full without resolution or production-only filtering. The software inventories describe the actual installed tooling environment through CycloneDX and the native REUSE source cohort through SPDX, including actual source checksums and declared licences. Both source scanners consume a temporary projection containing only source-selected public inputs, so private documentation is excluded independently of native Git ignore handling. The source-spdx auxiliary command writes only its fixed cache artifact, refuses linked outputs and reports only this native source-inventory operation. The source SPDX excludes attribution sidecars, licence texts and the REUSE annotation recipe; it does not claim to inventory those ancillary bytes. Package source-artifact hashes and licence provenance are separately retained in dependency-provenance.json. No runtime distribution or empty package build is fabricated.
 
 Make ci invokes the full preflight; make hook-check invokes the real configured hooks; make source-audit runs named source/workflow/native/static/lock checks; make sbom generates the actual environment CycloneDX inventory and source SPDX inventory. These commands do not establish hosted execution, all-file SBOM coverage, independent review or domain qualification. Hosted use follows the same inventory policy: branch main or a detached checkout, and either no remote or exactly one remote named origin at the canonical public remote.
 
@@ -286,12 +313,12 @@ A release is admitted only when `repository-domain.json` declares the `release_o
 
 ## Workflow policy API
 
-Every job starts with Harden-Runner, pinned to one release commit with its action file and licence recorded in the workflow receipt. Each job whose outbound connections were recorded in audit mode now runs in block mode: it may reach only the endpoints its class of job contacted in every recorded run, and every other destination is blocked. The policy holds each hardening step to its exact name, mode and endpoint list, so one workflow cannot pass with another's list, and the job that only compares results may reach no endpoint. The two package publication jobs have no recorded run yet; they stay in audit mode, by exact contract, until a release run records their connections. A new destination therefore fails the run until a reviewed change admits it.
+Every job starts with Harden-Runner, pinned to one release commit with its action file and licence recorded in the workflow receipt. Each job whose outbound connections were recorded in audit mode now runs in block mode: it may reach only the endpoints its class of job contacted in every recorded run, and every other destination is blocked. The policy holds each hardening step to its exact name, mode and endpoint list, so one workflow cannot pass with another's list, and the job that only compares results may reach no endpoint. The two package publication jobs have no recorded run yet; they stay in audit mode, by exact contract, until a release run records their connections. The Semgrep and dependency-review jobs stay in audit mode for the same reason until their first runs are recorded. A new destination therefore fails the run until a reviewed change admits it.
 
-Six of the seven workflows are read-only. The policy holds each of them to read-only token authority, the selected
-tooling environment and an approved operation sequence.
+Every workflow except the two publications is read-only. The policy holds each of them to read-only token authority,
+the selected tooling environment and an approved operation sequence.
 
-The Scorecard workflow is the single exception. Publishing a result to the OpenSSF Scorecard service, which the
+The Scorecard workflow is one exception; the package publication, described under the release steps, is the other. Publishing a result to the OpenSSF Scorecard service, which the
 Scorecard badge reads, needs a GitHub identity token. The service accepts a publishing workflow only without
 top-level or job-level environment variables or defaults, and only with steps from its allow list, so the read-only
 contract cannot apply to it. The policy holds that one job to an exact shape instead:

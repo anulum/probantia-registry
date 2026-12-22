@@ -267,6 +267,13 @@ def test_tag_must_be_annotated_on_the_unchanged_checked_out_commit_on_main(
     assert off_main.value.code == "tag_not_on_main"
     _git(release, "update-ref", "refs/remotes/origin/main", head)
     assert check_tag(release, tag, f"refs/tags/{tag}") == f"{version} {head}"
+    fragment = release / "changelog.d/left-over.added.md"
+    fragment.parent.mkdir()
+    fragment.write_text("An entry no release section has.\n")
+    with pytest.raises(ReleaseRefusal) as left_over:
+        check_tag(release, tag, f"refs/tags/{tag}")
+    assert (left_over.value.path, left_over.value.code) == ("changelog.d", "fragments_not_compiled")
+    fragment.unlink()
     report = io.StringIO()
     arguments = ["tag", "--root", str(release), "--tag", tag, "--ref", f"refs/tags/{tag}"]
     assert main(arguments, output=report) == 0

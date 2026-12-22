@@ -38,6 +38,7 @@ Probantia Registry is part of the **Scientific Discovery and Experimentation** g
 There is no append, project or withdraw command, no registered record format, and no stored record, roster or public projection.
 
 **What does not exist yet:**
+
 - a record store or its CI;
 - a disposition or intake-provenance record;
 - a roster or public projection;
@@ -70,6 +71,7 @@ There is no append, project or withdraw command, no registered record format, an
 **Downstream:** Probantia and Probantia Agent Calibration read it by digest, never by import; the public projection is rendered read-only elsewhere.
 
 **Explicit non-claims and operating boundaries:**
+
 - Records are never edited or deleted; a correction is a new record that cites the old one.
 - Domain records are referenced by digest and never copied or re-issued.
 - A restricted record's existence or links are omitted where their disclosure is not itself authorised.
@@ -78,6 +80,7 @@ There is no append, project or withdraw command, no registered record format, an
 ## Current tooling
 
 Repository controls inspect:
+
 - metadata and source attribution;
 - workflows and dependency alignment;
 - native documentation and repository inventory;
@@ -100,6 +103,7 @@ None of the planned record schemas is registered or qualified by this foundation
 Read [Architecture](ARCHITECTURE.md), [support](SUPPORT.md), [security reporting](SECURITY.md) and [citation metadata](CITATION.cff). Each release is archived on Zenodo. The DOI badge links the concept DOI, which always resolves to the newest archived release.
 
 **Not claimed:**
+
 - a hosted service or released package;
 - a public CI status;
 - a stored record, a roster or a public projection.
@@ -125,6 +129,7 @@ Source is licensed under [AGPL-3.0-or-later](LICENSE). A commercial licence is a
 </p>
 
 ## Text and data mining reservation
+
 The rightsholder, Miroslav Šotek (ANULUM), expressly reserves the use of the
 works in this repository for text and data mining, including the collection of
 this content for, and its use in, training, fine-tuning or evaluating machine

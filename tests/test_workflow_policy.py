@@ -357,3 +357,33 @@ def test_publication_workflow_cannot_run_for_pull_requests(candidate: Path) -> N
         "path": ".github/workflows/scorecard.yml",
         "code": "publication_triggers_not_selected",
     } in reasons
+
+
+@pytest.mark.parametrize(
+    "triggers",
+    [{"push": {}, "pull_request": {}}, {"pull_request_target": {}}, {"workflow_dispatch": {}}],
+    ids=["added-push", "privileged-target", "no-pull-request"],
+)
+def test_the_dependency_review_runs_only_on_pull_requests(
+    candidate: Path, triggers: dict[str, object]
+) -> None:
+    """Refuse any other trigger: the review compares a pull request with its base."""
+    path = candidate / ".github/workflows/dependency-review.yml"
+    document = yaml.safe_load(path.read_text())
+    document["on"] = triggers
+    path.write_text(yaml.safe_dump(document, sort_keys=False))
+    assert {
+        "path": ".github/workflows/dependency-review.yml",
+        "code": "required_trigger_surface_filtered",
+    } in _api(candidate, 2)
+
+
+def test_the_semgrep_job_must_run_the_semgrep_target(candidate: Path) -> None:
+    """Refuse a Semgrep job that runs anything but the selected target."""
+    path = candidate / ".github/workflows/semgrep.yml"
+    document = yaml.safe_load(path.read_text())
+    document["jobs"]["validation"]["steps"][-1]["run"] = "make docs"
+    path.write_text(yaml.safe_dump(document, sort_keys=False))
+    reasons = _api(candidate, 2)
+    for code in ("operation_sequence_not_selected", "required_surface_omitted"):
+        assert {"path": ".github/workflows/semgrep.yml", "code": code} in reasons

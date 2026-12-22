@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import NoReturn, TextIO
 
 from command_runner import ChildUnavailableError, run_child
-from repository_policy import admit_root
+from repository_policy import admit_root, changelog_fragments
 from repro_build import MTIME_SHIFT_SECONDS, shift_mtimes
 from wheel_boundary import SOURCE_DATE_EPOCH
 
@@ -274,6 +274,8 @@ def check_tag(root: Path, tag: str, ref: str) -> str:
     """
     root = _admitted(root)
     version = check_version(root, tag)
+    if changelog_fragments(root):
+        raise ReleaseRefusal("changelog.d", "fragments_not_compiled")
     if ref != f"refs/tags/{tag}":
         raise ReleaseRefusal("ref", "ref_not_the_tag")
     code, kind = _git(root, "cat-file", "-t", f"refs/tags/{tag}")

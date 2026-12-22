@@ -119,3 +119,54 @@ def _styled(output: str) -> str:
     if output.count("</head>") != 1:
         raise PluginError("Rendered page without a single head end")
     return output.replace("</head>", ACCESSIBILITY_STYLE + "</head>")
+
+
+def _pages(entries: object) -> list[tuple[int, str, str]]:
+    """Flatten a native navigation configuration into depth, title and source path."""
+    found: list[tuple[int, str, str]] = []
+    pending: list[tuple[int, object]] = [
+        (0, item) for item in reversed(entries if isinstance(entries, list) else [])
+    ]
+    while pending:
+        depth, item = pending.pop()
+        if not isinstance(item, dict):
+            continue
+        for title, value in item.items():
+            if isinstance(value, str):
+                found.append((depth, str(title), value))
+            else:
+                found.append((depth, str(title), ""))
+                pending.extend(
+                    (depth + 1, child)
+                    for child in reversed(value if isinstance(value, list) else [])
+                )
+    return found
+
+
+def on_post_build(*, config: MkDocsConfig) -> None:
+    """Write ``llms.txt``, a plain index of the built site for language-model readers.
+
+    The file follows the llms.txt convention: the site name as the title, the
+    site description as a quotation, then every navigation page as a Markdown
+    link to its built route, nested as the navigation is. It is generated at
+    every build from the same configuration, so it cannot drift from the site.
+
+    Parameters
+    ----------
+    config : mkdocs.config.defaults.MkDocsConfig
+        Loaded native configuration of the finished build.
+    """
+    lines = ["# " + config.site_name, ""]
+    if config.site_description:
+        lines += ["> " + config.site_description, ""]
+    lines += ["## Documentation", ""]
+    for depth, title, path in _pages(config.nav):
+        indent = "  " * depth
+        if path:
+            route = (
+                File(path, config.docs_dir, config.site_dir, config.use_directory_urls).url or "./"
+            )
+            lines.append(f"{indent}- [{title}]({route})")
+        else:
+            lines.append(f"{indent}- {title}")
+    Path(config.site_dir, "llms.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")

@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import NoReturn, TextIO
 
 from check_repository_metadata import SCOPE
+from repository_policy import CHANGELOG_FRAGMENT
 
 LICENCE_TAG = "SPDX" + "-License-Identifier"
 COPYRIGHT_TAG = "SPDX" + "-FileCopyrightText"
@@ -83,7 +84,9 @@ SELECTED_ORIGINALS = {
     # The PEP 561 typing marker: exactly empty, so it carries no licence text and REUSE skips it.
     "src/probantia_registry/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
 }
-COMMENT_SUFFIXES = frozenset({".py", ".md", ".yml", ".yaml", ".toml", ".cff", ".in", ".txt", ".sh"})
+COMMENT_SUFFIXES = frozenset(
+    {".py", ".md", ".yml", ".yaml", ".toml", ".cff", ".in", ".txt", ".sh", ".ini"}
+)
 COMMENT_NAMES = frozenset(
     {".editorconfig", ".gitattributes", ".gitignore", "Makefile", "CODEOWNERS"}
 )
@@ -333,6 +336,9 @@ def validate_source_provenance(root: Path) -> SourceReport:
             reasons.append(SourceIssue(name, "invalid_source_utf8"))
         else:
             reasons.extend(_text_issues(name, text, sidecar=sidecar))
+            if CHANGELOG_FRAGMENT.fullmatch(name) and not text.partition("-->")[2].strip():
+                # A release takes only the text after the header into the changelog.
+                reasons.append(SourceIssue(name, "changelog_fragment_empty"))
     ordered = tuple(sorted(reasons, key=lambda x: (x.path, x.code, x.exit_code)))
     return SourceReport(ordered)
 

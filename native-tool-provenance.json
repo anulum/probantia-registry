@@ -64,6 +64,37 @@
       "licence_expression": "MIT"
     },
     {
+      "name": "vale",
+      "version": "3.32.0",
+      "platform": "linux-x86_64",
+      "upstream_repository": "https://github.com/vale-cli/vale",
+      "upstream_commit": "25540b75b3156918ac8b83da064c1db8ce318141",
+      "release_tag": "v3.32.0",
+      "selection_date": "2026-12-22",
+      "archive_name": "vale_3.32.0_Linux_64-bit.tar.gz",
+      "archive_url": "https://github.com/vale-cli/vale/releases/download/v3.32.0/vale_3.32.0_Linux_64-bit.tar.gz",
+      "archive_size": 14869175,
+      "archive_sha256": "2ef171fe912ba94b3d0c41460920140484704c78d5fcb21207b7279938124252",
+      "archive_digest_sources": [
+        "GitHub release asset digest",
+        "vale_3.32.0_checksums.txt of the release (2604 bytes, 35ddd88c41f5f47cdac2157740331c4af7d76cd6a9251def7bdcfcb7c35a4a49)"
+      ],
+      "binary_member": "vale",
+      "binary_size": 35078304,
+      "binary_sha256": "a7a624e4d1716d83530ebfedc1e954730be3c3ab3505f52258a0d18a6acf3b59",
+      "licence_member": "LICENSE",
+      "licence_size": 1068,
+      "licence_sha256": "29a16197c8d01cafcacbd9c1774b66b28d7c0f15a6aceed88e4e8068ea398470",
+      "licence_source_url": "https://raw.githubusercontent.com/vale-cli/vale/25540b75b3156918ac8b83da064c1db8ce318141/LICENSE",
+      "archive_entries": [
+        "LICENSE",
+        "README.md",
+        "vale"
+      ],
+      "actual_native_execution_qualified": false,
+      "licence_expression": "MIT"
+    },
+    {
       "name": "osv-scanner",
       "version": "2.7.1",
       "platform": "linux-x86_64",

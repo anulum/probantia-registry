@@ -108,7 +108,7 @@ def test_every_environment_hook_reads_the_setting() -> None:
     """Launch each environment tool through the setting, with the default and the received files."""
     entries = [hook["entry"] for hook in HOOKS]
     environment = [entry for entry in entries if "PROJECT_ENVIRONMENT" in entry]
-    assert len(environment) == 11
+    assert len(environment) == 16
     assert all(entry.startswith(LAUNCH) and entry.endswith(' "$@"\' --') for entry in environment)
     assert [entry for entry in entries if ".venv" in entry and entry not in environment] == []
 

@@ -36,7 +36,7 @@ source-provenance: $(PROJECT_ENVIRONMENT)/bin/python
 native-tools-check: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/bootstrap_native_tools.py --root . --json
 
-native-tools: $(PROJECT_ENVIRONMENT)/bin/python .tool-cache/native-downloads/actionlint_1.7.12_linux_amd64.tar.gz .tool-cache/native-downloads/gitleaks_8.30.1_linux_x64.tar.gz .tool-cache/native-downloads/osv-scanner_2.7.1_linux_amd64 .tool-cache/native-downloads/osv-scanner_2.7.1_LICENSE
+native-tools: $(PROJECT_ENVIRONMENT)/bin/python .tool-cache/native-downloads/actionlint_1.7.12_linux_amd64.tar.gz .tool-cache/native-downloads/gitleaks_8.30.1_linux_x64.tar.gz .tool-cache/native-downloads/vale_3.32.0_Linux_64-bit.tar.gz .tool-cache/native-downloads/osv-scanner_2.7.1_linux_amd64 .tool-cache/native-downloads/osv-scanner_2.7.1_LICENSE
 	$(PROJECT_ENVIRONMENT)/bin/python tools/bootstrap_native_tools.py --root . --install --json
 
 .tool-cache/native-downloads/actionlint_1.7.12_linux_amd64.tar.gz:
@@ -49,6 +49,12 @@ native-tools: $(PROJECT_ENVIRONMENT)/bin/python .tool-cache/native-downloads/act
 	mkdir -p .tool-cache/native-downloads
 	curl --fail --location --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 8230402 --output $@.part https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz || { rm -f -- $@.part; exit 1; }
 	printf '%s  %s\n' '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
+	mv $@.part $@
+
+.tool-cache/native-downloads/vale_3.32.0_Linux_64-bit.tar.gz:
+	mkdir -p .tool-cache/native-downloads
+	curl --fail --location --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 14869175 --output $@.part https://github.com/vale-cli/vale/releases/download/v3.32.0/vale_3.32.0_Linux_64-bit.tar.gz || { rm -f -- $@.part; exit 1; }
+	printf '%s  %s\n' '2ef171fe912ba94b3d0c41460920140484704c78d5fcb21207b7279938124252' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
 	mv $@.part $@
 
 .tool-cache/native-downloads/osv-scanner_2.7.1_linux_amd64:
@@ -79,6 +85,28 @@ link-check: .tool-cache/native-downloads/lychee-x86_64-unknown-linux-gnu.tar.gz
 
 accessibility: docs
 	$(PROJECT_ENVIRONMENT)/bin/python tools/check_accessibility.py --root . --json
+
+.PHONY: style semgrep changelog
+
+# Spelling, YAML, Markdown, prose and TOML form of every tracked file, and the changelog fragments' names and types.
+style: $(PROJECT_ENVIRONMENT)/bin/python native-tools-check
+	git ls-files -z | xargs -0 $(PROJECT_ENVIRONMENT)/bin/typos --force-exclude
+	git ls-files -z '*.yml' '*.yaml' | xargs -0 $(PROJECT_ENVIRONMENT)/bin/yamllint --strict
+	git ls-files -z '*.md' | xargs -0 $(PROJECT_ENVIRONMENT)/bin/pymarkdown scan
+	git ls-files -z '*.md' | xargs -0 .tool-cache/native/bin/vale --config .vale.ini --no-wrap
+	git ls-files -z '*.toml' | xargs -0 $(PROJECT_ENVIRONMENT)/bin/toml-sort --check
+	$(PROJECT_ENVIRONMENT)/bin/towncrier build --draft --version check > /dev/null
+
+semgrep:
+	bash tools/semgrep_check.sh
+
+# Compile the changelog fragments into CHANGELOG.md under VERSION and remove them; their headers and repeated blank lines go.
+changelog: $(PROJECT_ENVIRONMENT)/bin/towncrier
+	test -n "$(VERSION)"
+	$(PROJECT_ENVIRONMENT)/bin/towncrier build --yes --version "$(VERSION)"
+	mkdir -p .tool-cache/tmp
+	sed --null-data --regexp-extended 's/\n- <!--\n(  [^\n]+\n){7}  -->\n\n  /\n- /g; s/\n{3,}/\n\n/g' CHANGELOG.md > .tool-cache/tmp/CHANGELOG.md
+	cp .tool-cache/tmp/CHANGELOG.md CHANGELOG.md
 
 .PHONY: dependencies
 

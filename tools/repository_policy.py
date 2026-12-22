@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import stat
 from dataclasses import dataclass
 from pathlib import Path
@@ -191,9 +192,31 @@ PUBLIC_PATHS = REQUIRED_PATHS | frozenset(
         "tools/wheel_boundary.py",
         "tools/wheel_boundary_cases.json",
         "tools/wheel_boundary_cases.json.license",
+        ".semgrep.yml",
+        ".vale.ini",
+        ".vale/styles/House/British.yml",
+        ".vale/styles/House/Promotional.yml",
+        ".yamllint.yml",
+        ".github/workflows/dependency-review.yml",
+        ".github/workflows/semgrep.yml",
+        "MAINTAINERS.md",
+        "SECURITY-INSIGHTS.yml",
+        "changelog.d/README.md",
+        "tests/test_changelog_fragments.py",
+        "tests/test_commit_subject.py",
+        "tests/test_security_insights.py",
+        "tests/test_semgrep.py",
+        "tools/check_commit_subject.py",
+        "tools/semgrep_check.sh",
         "workflow-provenance.json",
         "workflow-provenance.json.license",
     )
+)
+
+#: A changelog fragment, the entry of one user-visible change that a release compiles into CHANGELOG.md. Fragments come
+#: and go with every change, so the public tree admits them by this form instead of by name.
+CHANGELOG_FRAGMENT = re.compile(
+    r"changelog\.d/[a-z0-9]+(?:-[a-z0-9]+)*\.(?:added|changed|fixed|removed|security)\.md"
 )
 
 SELECTED_CONFIGURATION = {
@@ -292,6 +315,26 @@ class InventoryReport:
             "status": {0: "pass", 2: "refused", 3: "unavailable", 4: "invalid"}[self.exit_code],
             "reasons": [{"path": x.path, "code": x.code} for x in self.reasons],
         }
+
+
+def changelog_fragments(root: Path) -> frozenset[str]:
+    """Return the names of the changelog fragments that await the next release.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        Repository checkout.
+
+    Returns
+    -------
+    frozenset of str
+        Repository-relative names; empty without a fragment directory, whose absence the tree check reports.
+    """
+    try:
+        names = [f"changelog.d/{path.name}" for path in (root / "changelog.d").iterdir()]
+    except OSError:
+        return frozenset()
+    return frozenset(name for name in names if CHANGELOG_FRAGMENT.fullmatch(name))
 
 
 def admit_root(root: Path) -> Path | InventoryIssue:

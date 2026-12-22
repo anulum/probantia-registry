@@ -17,6 +17,7 @@ Records have a lifecycle unlike code: they are appended, cited and withdrawn, ne
 ## Decision
 
 **What Probantia Registry owns:**
+
 - record node;
 - freeze chain;
 - attempt index;
@@ -43,6 +44,7 @@ Records have a lifecycle unlike code: they are appended, cited and withdrawn, ne
 **What it cannot qualify:** unimplemented schemas, checks or records.
 
 **Architectural consequences:**
+
 - CI validates every appended record with the admission and benchmark validators.
 - The public view is generated from this repository at a head, so it cannot drift.
 - A dependency between the group's repositories is a pinned local release (a wheel and its digest), never a sibling path or an editable install, and it points one way only.

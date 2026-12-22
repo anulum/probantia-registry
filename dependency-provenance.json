@@ -2,12 +2,102 @@
   "format": "probantia-registry.development-dependency-provenance.v1",
   "graph_validation": {
     "all_active_constraints_satisfied": true,
-    "direct_count": 24,
-    "installed_count": 104,
-    "method": "Own current installed METADATA: independent packaging requirement/marker evaluation, fixed-point active-extra closure and all edge/version checks from the 24 direct inputs.",
-    "reachable_count": 104
+    "direct_count": 29,
+    "installed_count": 118,
+    "method": "Own current installed METADATA: independent packaging requirement/marker evaluation, fixed-point active-extra closure and all edge/version checks from the 29 direct inputs.",
+    "reachable_count": 118
   },
   "packages": [
+    {
+      "active_dependencies": [
+        {
+          "requirement": "typing-extensions>=4.5.0",
+          "selected_name": "typing-extensions",
+          "selected_version": "4.16.0"
+        },
+        {
+          "requirement": "py-walk>=0.3.3",
+          "selected_name": "py-walk",
+          "selected_version": "0.3.3"
+        }
+      ],
+      "active_extras": [],
+      "installed_metadata_path": "application_file_scanner-0.6.4.dist-info/METADATA",
+      "installed_metadata_sha256": "da5904bf0bd6fd1f6a3e0bbaaedf9204e9e721b47c8a46416843b73126437b0a",
+      "licence_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "licence_expression": null,
+      "licence_label": "MIT",
+      "name": "application-file-scanner",
+      "purpose": "Required by the selected active development graph.",
+      "requires_dist": [
+        "typing-extensions>=4.5.0",
+        "py-walk>=0.3.3"
+      ],
+      "requires_python": ">=3.10.0",
+      "role": "transitive",
+      "source_artifact": {
+        "bytes": 15445,
+        "filename": "application_file_scanner-0.6.4-py3-none-any.whl",
+        "kind": "bdist_wheel",
+        "sha256": "49c211c60f1932812477facc38701d58037b07b031fdb6a6061fdee3fd53e35f",
+        "url": "https://files.pythonhosted.org/packages/ca/83/e9a5a14c1b6c20ad44abcdb7bb2f34d860aa4f4ee64c526247066b6c42fb/application_file_scanner-0.6.4-py3-none-any.whl"
+      },
+      "source_metadata_observation_sha256": "5726bea22ad19f1407ad643a5ebfea7306a523e9f4540b8235ca0df317bf6241",
+      "version": "0.6.4"
+    },
+    {
+      "active_dependencies": [
+        {
+          "requirement": "typing-extensions>=4.5.0",
+          "selected_name": "typing-extensions",
+          "selected_version": "4.16.0"
+        },
+        {
+          "requirement": "tomli>=2.0.1",
+          "selected_name": "tomli",
+          "selected_version": "2.5.0"
+        },
+        {
+          "requirement": "pyyaml>=5.4.1",
+          "selected_name": "pyyaml",
+          "selected_version": "6.0.5"
+        },
+        {
+          "requirement": "pyjson5>=1.6.9",
+          "selected_name": "pyjson5",
+          "selected_version": "2.1.0"
+        }
+      ],
+      "active_extras": [],
+      "installed_metadata_path": "application_properties-0.9.3.dist-info/METADATA",
+      "installed_metadata_sha256": "c718813ccf04c1006836b1e9acca18eda6d13111731d47554c7936643318516d",
+      "licence_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "licence_expression": null,
+      "licence_label": "MIT",
+      "name": "application-properties",
+      "purpose": "Required by the selected active development graph.",
+      "requires_dist": [
+        "typing-extensions>=4.5.0",
+        "tomli>=2.0.1",
+        "pyyaml>=5.4.1",
+        "pyjson5>=1.6.9"
+      ],
+      "requires_python": ">=3.10.0",
+      "role": "transitive",
+      "source_artifact": {
+        "bytes": 24595,
+        "filename": "application_properties-0.9.3-py3-none-any.whl",
+        "kind": "bdist_wheel",
+        "sha256": "32dbd62b3fb657ec1c7fdc352590463c2ffd14950ffd258a5c091e8798d8aec0",
+        "url": "https://files.pythonhosted.org/packages/95/72/3ac1bda73e9c95444b1e13a0de73e847048a776e5ac5b3977c37f04167f9/application_properties-0.9.3-py3-none-any.whl"
+      },
+      "source_metadata_observation_sha256": "ddf66536329d2599373ac9484a3275c9c6292aafb5f7da0f69cc74c3ae0220dc",
+      "version": "0.9.3"
+    },
     {
       "active_dependencies": [
         {
@@ -443,6 +533,45 @@
       },
       "source_metadata_observation_sha256": "43fb351344384a44c2b7d7fff1c63496b89ac830aea714301525c1f3718addd1",
       "version": "0.4.6"
+    },
+    {
+      "active_dependencies": [
+        {
+          "requirement": "toolz",
+          "selected_name": "toolz",
+          "selected_version": "1.2.0"
+        },
+        {
+          "requirement": "wcwidth",
+          "selected_name": "wcwidth",
+          "selected_version": "0.9.6"
+        }
+      ],
+      "active_extras": [],
+      "installed_metadata_path": "Columnar-1.4.1.dist-info/METADATA",
+      "installed_metadata_sha256": "d7bb63dd2f7e5000e3b4d8832cd6dbe021bd83bb70279e97a181dccb5820c4fa",
+      "licence_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "licence_expression": null,
+      "licence_label": "UNKNOWN",
+      "name": "columnar",
+      "purpose": "Required by the selected active development graph.",
+      "requires_dist": [
+        "toolz",
+        "wcwidth"
+      ],
+      "requires_python": null,
+      "role": "transitive",
+      "source_artifact": {
+        "bytes": 11845,
+        "filename": "Columnar-1.4.1-py3-none-any.whl",
+        "kind": "bdist_wheel",
+        "sha256": "8efb692a7e6ca07dcc8f4ea889960421331a5dffa8e5af81f0a67ad8ea1fc798",
+        "url": "https://files.pythonhosted.org/packages/06/00/a17a5657bf090b9dffdb310ac273c553a38f9252f60224da9fe62d9b60e9/Columnar-1.4.1-py3-none-any.whl"
+      },
+      "source_metadata_observation_sha256": "a4d7bb5a0716db524779c01b3a699f0d1f3ab05c9764abd03d49bc4ceb3053ea",
+      "version": "1.4.1"
     },
     {
       "active_dependencies": [],
@@ -2453,6 +2582,50 @@
       "version": "2.2.0"
     },
     {
+      "active_dependencies": [
+        {
+          "requirement": "sly",
+          "selected_name": "sly",
+          "selected_version": "0.5"
+        }
+      ],
+      "active_extras": [],
+      "installed_metadata_path": "py_walk-0.3.3.dist-info/METADATA",
+      "installed_metadata_sha256": "25702be14ec1c113d835da36c4fe82afc19a32602a8b3b38873e30fd746fca15",
+      "licence_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "licence_expression": null,
+      "licence_label": null,
+      "name": "py-walk",
+      "purpose": "Required by the selected active development graph.",
+      "requires_dist": [
+        "sly",
+        "black; extra == 'code-formatting'",
+        "black; extra == 'dev'",
+        "mypy; extra == 'dev'",
+        "pytest; extra == 'dev'",
+        "pyyaml; extra == 'dev'",
+        "types-pyyaml; extra == 'dev'",
+        "build; extra == 'publish'",
+        "pytest; extra == 'tests'",
+        "pyyaml; extra == 'tests'",
+        "mypy; extra == 'type-checks'",
+        "types-pyyaml; extra == 'type-checks'"
+      ],
+      "requires_python": ">=3.7",
+      "role": "transitive",
+      "source_artifact": {
+        "bytes": 14537,
+        "filename": "py_walk-0.3.3-py3-none-any.whl",
+        "kind": "bdist_wheel",
+        "sha256": "238fc018165138021ce0bfd9c351cdc473d3120ccc5534df35611b92608c94d5",
+        "url": "https://files.pythonhosted.org/packages/27/38/56b67abdbf6797475dfe2f62d391b4a6ead851c76acbaf07e118e53651b6/py_walk-0.3.3-py3-none-any.whl"
+      },
+      "source_metadata_observation_sha256": "10941f609884e54078c15ea8d0e454ac27f1c13b5277dc7d935dc2ee1221e960",
+      "version": "0.3.3"
+    },
+    {
       "active_dependencies": [],
       "active_extras": [],
       "installed_metadata_path": "pygments-2.21.0.dist-info/METADATA",
@@ -2476,6 +2649,86 @@
       },
       "source_metadata_observation_sha256": "330104a10adc8a587e3f98f4e207557125ca0c1d489e129334da5acb2b813a03",
       "version": "2.21.0"
+    },
+    {
+      "active_dependencies": [],
+      "active_extras": [],
+      "installed_metadata_path": "pyjson5-2.1.0.dist-info/METADATA",
+      "installed_metadata_sha256": "5a21c43bc8ba9074c9a23a7855a64ce0f4eff0e2127dbb89da1d9ed854693305",
+      "licence_classifiers": [],
+      "licence_expression": null,
+      "licence_label": "MIT OR Apache-2.0",
+      "name": "pyjson5",
+      "purpose": "Required by the selected active development graph.",
+      "requires_dist": [],
+      "requires_python": ">=3.10",
+      "role": "transitive",
+      "source_artifact": {
+        "bytes": 186262,
+        "filename": "pyjson5-2.1.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+        "kind": "bdist_wheel",
+        "sha256": "a678812bc64269516d46b7daaa28f8274c4165616dcccc42d6ce962349d9a3b8",
+        "url": "https://files.pythonhosted.org/packages/b2/e2/a77338e8700014aef02ffbd6d802fc65736db751ce6123b3b1f6aee852f6/pyjson5-2.1.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
+      },
+      "source_metadata_observation_sha256": "b1e324fb01e34ea1b66c7c2a9f65af6f222265d894f2d2af308d6c161d79f85d",
+      "version": "2.1.0"
+    },
+    {
+      "active_dependencies": [
+        {
+          "requirement": "typing-extensions>=4.15.0",
+          "selected_name": "typing-extensions",
+          "selected_version": "4.16.0"
+        },
+        {
+          "requirement": "application-properties>=0.9.3",
+          "selected_name": "application-properties",
+          "selected_version": "0.9.3"
+        },
+        {
+          "requirement": "application-file-scanner>=0.6.4",
+          "selected_name": "application-file-scanner",
+          "selected_version": "0.6.4"
+        },
+        {
+          "requirement": "columnar>=1.4.0",
+          "selected_name": "columnar",
+          "selected_version": "1.4.1"
+        },
+        {
+          "requirement": "py-walk>=0.3.3",
+          "selected_name": "py-walk",
+          "selected_version": "0.3.3"
+        }
+      ],
+      "active_extras": [],
+      "installed_metadata_path": "pymarkdownlnt-0.9.43.dist-info/METADATA",
+      "installed_metadata_sha256": "8c1c519cc863b46485f12d22345e75cd3cf91c505f67609d3dd89ab0227f006b",
+      "licence_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "licence_expression": null,
+      "licence_label": "MIT",
+      "name": "pymarkdownlnt",
+      "purpose": "Structure check of the maintained Markdown documents.",
+      "requires_dist": [
+        "typing-extensions>=4.15.0",
+        "application-properties>=0.9.3",
+        "application-file-scanner>=0.6.4",
+        "columnar>=1.4.0",
+        "py-walk>=0.3.3"
+      ],
+      "requires_python": ">=3.11.0",
+      "role": "direct",
+      "source_artifact": {
+        "bytes": 565184,
+        "filename": "pymarkdownlnt-0.9.43-py3-none-any.whl",
+        "kind": "bdist_wheel",
+        "sha256": "6d3e0ca5019b607623787762bcaf131c2dd97a155f7d05753a520016bd2eca33",
+        "url": "https://files.pythonhosted.org/packages/fc/fc/d58482c677799db2549414c2bee65ca55f6b6504807808fd4b029f2bfb7f/pymarkdownlnt-0.9.43-py3-none-any.whl"
+      },
+      "source_metadata_observation_sha256": "c97aeace78b0c959704241d783e5d4d966dda9a1188384df99e57566e85f1f01",
+      "version": "0.9.43"
     },
     {
       "active_dependencies": [
@@ -3246,6 +3499,31 @@
     {
       "active_dependencies": [],
       "active_extras": [],
+      "installed_metadata_path": "sly-0.5.dist-info/METADATA",
+      "installed_metadata_sha256": "4673c0b3f57147c6588fdbc3261646d0d82fe031c9558079fe1ee219ab819bb7",
+      "licence_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "licence_expression": null,
+      "licence_label": "MIT",
+      "name": "sly",
+      "purpose": "Required by the selected active development graph.",
+      "requires_dist": [],
+      "requires_python": null,
+      "role": "transitive",
+      "source_artifact": {
+        "bytes": 28864,
+        "filename": "sly-0.5-py3-none-any.whl",
+        "kind": "bdist_wheel",
+        "sha256": "20485483259eec7f6ba85ff4d2e96a4e50c6621902667fc2695cc8bc2a3e5133",
+        "url": "https://files.pythonhosted.org/packages/8e/4d/c96d807295183f2360329cd8d8bf5e8072c53d664125b3858c04153f026e/sly-0.5-py3-none-any.whl"
+      },
+      "source_metadata_observation_sha256": "2cc661ca590b75da61787ffafe57e28223d38000a08c1d419ddccac016c0a5a4",
+      "version": "0.5"
+    },
+    {
+      "active_dependencies": [],
+      "active_extras": [],
       "installed_metadata_path": "sortedcontainers-2.4.0.dist-info/METADATA",
       "installed_metadata_sha256": "eedf115109e215001e904da0882851beae50b03c0b0161a8b9e74b7cfd679473",
       "licence_classifiers": [
@@ -3290,6 +3568,39 @@
       },
       "source_metadata_observation_sha256": "14cf6cfc370a15cb407e3939acc873f41d424a5b32ced22b51ee3bc6eb192dd8",
       "version": "5.10.0"
+    },
+    {
+      "active_dependencies": [
+        {
+          "requirement": "tomlrt (>=2.2.0)",
+          "selected_name": "tomlrt",
+          "selected_version": "2.3.7"
+        }
+      ],
+      "active_extras": [],
+      "installed_metadata_path": "toml_sort-0.26.0.dist-info/METADATA",
+      "installed_metadata_sha256": "79eb58e047c1743dd06c676208d8e0a4a6c982fd207525d918d0aefc62a26b4b",
+      "licence_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "licence_expression": null,
+      "licence_label": "MIT",
+      "name": "toml-sort",
+      "purpose": "Form check of the maintained TOML files.",
+      "requires_dist": [
+        "tomlrt (>=2.2.0)"
+      ],
+      "requires_python": ">=3.11",
+      "role": "direct",
+      "source_artifact": {
+        "bytes": 12727,
+        "filename": "toml_sort-0.26.0-py3-none-any.whl",
+        "kind": "bdist_wheel",
+        "sha256": "03090d3d1a3e2c059059090e5be4a6d040ecb070ee44f02f3f44a1dc84a9cde0",
+        "url": "https://files.pythonhosted.org/packages/56/74/2c3efe9387a9b33c99f789fb6e5776426ed575fb809dd4dade905879fcd7/toml_sort-0.26.0-py3-none-any.whl"
+      },
+      "source_metadata_observation_sha256": "2be174f02dbf4cf9843511f1f987f4737b22d4cefc496bf162734bc45147d8b9",
+      "version": "0.26.0"
     },
     {
       "active_dependencies": [],
@@ -3361,6 +3672,102 @@
       },
       "source_metadata_observation_sha256": "dec36defa9111b00274150f8fb9467ef526f33a3d2c9a99d6f7a600d23c04ed6",
       "version": "0.15.3"
+    },
+    {
+      "active_dependencies": [],
+      "active_extras": [],
+      "installed_metadata_path": "tomlrt-2.3.7.dist-info/METADATA",
+      "installed_metadata_sha256": "96a0e672177cf774fdbe88c20e0322e3cdedea97a8f717926c9e7520c6b3cc90",
+      "licence_classifiers": [],
+      "licence_expression": "MIT",
+      "licence_label": null,
+      "name": "tomlrt",
+      "purpose": "Required by the selected active development graph.",
+      "requires_dist": [
+        "typing_extensions>=4; python_version < '3.12'"
+      ],
+      "requires_python": ">=3.11",
+      "role": "transitive",
+      "source_artifact": {
+        "bytes": 131358,
+        "filename": "tomlrt-2.3.7-py3-none-any.whl",
+        "kind": "bdist_wheel",
+        "sha256": "48f67db19230e151311ac0ddacdd4669e3bd31dd6692211cb10239c3fc918154",
+        "url": "https://files.pythonhosted.org/packages/96/72/cd24715ae26726ca76d31df3582614ca8b0cefa03ce1a02e60f7e2676477/tomlrt-2.3.7-py3-none-any.whl"
+      },
+      "source_metadata_observation_sha256": "5df09bfe914ecaee9d21c7dd8d90175acd746c9a03eaf72e95281f3a359b2046",
+      "version": "2.3.7"
+    },
+    {
+      "active_dependencies": [],
+      "active_extras": [],
+      "installed_metadata_path": "toolz-1.2.0.dist-info/METADATA",
+      "installed_metadata_sha256": "d4f718dcebfaec34c8073aec7ab43c6de48112a65149899c29963a7e94302f7b",
+      "licence_classifiers": [],
+      "licence_expression": "BSD-3-Clause",
+      "licence_label": null,
+      "name": "toolz",
+      "purpose": "Required by the selected active development graph.",
+      "requires_dist": [],
+      "requires_python": ">=3.9",
+      "role": "transitive",
+      "source_artifact": {
+        "bytes": 60789,
+        "filename": "toolz-1.2.0-py3-none-any.whl",
+        "kind": "bdist_wheel",
+        "sha256": "890f820b1cb8152785aaf9386d8707770110809035800985ca65cb24ce1120ef",
+        "url": "https://files.pythonhosted.org/packages/db/17/4c8beb6c8c4176c6bf143bfd7e1e4dd6719b00ced90738c7ac471b71c1df/toolz-1.2.0-py3-none-any.whl"
+      },
+      "source_metadata_observation_sha256": "3264ce5f1049c94d487061e56dc2e9c759ecf4ef16db3ccfc43c5a432813c438",
+      "version": "1.2.0"
+    },
+    {
+      "active_dependencies": [
+        {
+          "requirement": "click",
+          "selected_name": "click",
+          "selected_version": "8.5.1"
+        },
+        {
+          "requirement": "jinja2",
+          "selected_name": "jinja2",
+          "selected_version": "3.1.6"
+        }
+      ],
+      "active_extras": [],
+      "installed_metadata_path": "towncrier-26.9.0.dist-info/METADATA",
+      "installed_metadata_sha256": "f72327ddd7aed32bd516a82936e48598c8b5405c398ba640120dd269d2096c7e",
+      "licence_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "licence_expression": "MIT",
+      "licence_label": null,
+      "name": "towncrier",
+      "purpose": "Compilation of the changelog fragments at a release.",
+      "requires_dist": [
+        "click",
+        "importlib-metadata>=4.6; python_version < '3.10'",
+        "importlib-resources>=5; python_version < '3.10'",
+        "jinja2",
+        "tomli; python_version < '3.11'",
+        "codespell>=2.4; extra == 'dev'",
+        "furo>=2024.05.06; extra == 'dev'",
+        "nox; extra == 'dev'",
+        "packaging; extra == 'dev'",
+        "sphinx>=5; extra == 'dev'",
+        "twisted; extra == 'dev'"
+      ],
+      "requires_python": ">=3.9",
+      "role": "direct",
+      "source_artifact": {
+        "bytes": 67030,
+        "filename": "towncrier-26.9.0-py3-none-any.whl",
+        "kind": "bdist_wheel",
+        "sha256": "ae4d223e6aadaff98d29b7f09e58d9c9ccf4cd3b455a2d2e0486d432cd8bf660",
+        "url": "https://files.pythonhosted.org/packages/82/88/f9340b545dafa64de053798e760515a2736fbb60092cf9aa6b146ccf3ede/towncrier-26.9.0-py3-none-any.whl"
+      },
+      "source_metadata_observation_sha256": "20e688a6205b29a19a6de1a3c7f2b404aceb78045a0eac6d359259b82da6b935",
+      "version": "26.9.0"
     },
     {
       "active_dependencies": [
@@ -3461,6 +3868,32 @@
       },
       "source_metadata_observation_sha256": "2140da00d62dde967f52d0be0ae28444f1d6a3fe603f52c83c23988c32122d5a",
       "version": "4.16.0"
+    },
+    {
+      "active_dependencies": [],
+      "active_extras": [],
+      "installed_metadata_path": "typos-1.53.0.dist-info/METADATA",
+      "installed_metadata_sha256": "59bb507b2071bc2882ebc4ffcd51963831348fed2f8968835b8395e4a4f37eef",
+      "licence_classifiers": [
+        "License :: OSI Approved :: MIT License",
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "licence_expression": null,
+      "licence_label": "MIT OR Apache-2.0",
+      "name": "typos",
+      "purpose": "Spelling check of every tracked text file.",
+      "requires_dist": [],
+      "requires_python": ">=3.8",
+      "role": "direct",
+      "source_artifact": {
+        "bytes": 7942061,
+        "filename": "typos-1.53.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "kind": "bdist_wheel",
+        "sha256": "c4bb011a3f73e7dcea6d5a8e753e5922219ac965df8a92973689c7c5644dcd74",
+        "url": "https://files.pythonhosted.org/packages/a2/09/e7ce75dd072b8a7ac02d26752c0faea19451a8c881e6aa23c23ade950b8f/typos-1.53.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+      },
+      "source_metadata_observation_sha256": "011e67e3627447dda0a4e70cc85b266eae4199697aeff1a609e6b46f4d08cf08",
+      "version": "1.53.0"
     },
     {
       "active_dependencies": [],
@@ -3668,6 +4101,31 @@
     {
       "active_dependencies": [],
       "active_extras": [],
+      "installed_metadata_path": "wcwidth-0.9.6.dist-info/METADATA",
+      "installed_metadata_sha256": "64c8eea0f330709ab883c340326a554f5d43890929bfed30d32608125a9fc280",
+      "licence_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "licence_expression": null,
+      "licence_label": null,
+      "name": "wcwidth",
+      "purpose": "Required by the selected active development graph.",
+      "requires_dist": [],
+      "requires_python": ">=3.9",
+      "role": "transitive",
+      "source_artifact": {
+        "bytes": 827267,
+        "filename": "wcwidth-0.9.6-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+        "kind": "bdist_wheel",
+        "sha256": "d71521ccee1bf117a6cc7d1fed8c8d926e908e5b8cda9bc6f84fef386be7233b",
+        "url": "https://files.pythonhosted.org/packages/b8/5e/bdc1d849bea14c735c8a9f467c7b807e6618b63a7dba2e90bee43a122492/wcwidth-0.9.6-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+      },
+      "source_metadata_observation_sha256": "24cc3de85cbaba670e72d0667e1c601f4aedb567e257fb7e1ffe1bb49cbc4b77",
+      "version": "0.9.6"
+    },
+    {
+      "active_dependencies": [],
+      "active_extras": [],
       "installed_metadata_path": "webcolors-25.10.0.dist-info/METADATA",
       "installed_metadata_sha256": "53b0da874b2e90dd8f1ccaa9c75c41e8db9107eb2568fc7a4e605b71c955d099",
       "licence_classifiers": [
@@ -3689,6 +4147,49 @@
       },
       "source_metadata_observation_sha256": "76d2d8cdb8f5996e7fad22dfcff92d0a1388c3501e6c4ea40ef1fa038d05f6ba",
       "version": "25.10.0"
+    },
+    {
+      "active_dependencies": [
+        {
+          "requirement": "pathspec>=1.0.0",
+          "selected_name": "pathspec",
+          "selected_version": "1.1.1"
+        },
+        {
+          "requirement": "pyyaml",
+          "selected_name": "pyyaml",
+          "selected_version": "6.0.5"
+        }
+      ],
+      "active_extras": [],
+      "installed_metadata_path": "yamllint-1.38.0.dist-info/METADATA",
+      "installed_metadata_sha256": "f13f5614251abcf75c30beb59c5104ae137b50acc026f8e59ccbd3550ace7a9e",
+      "licence_classifiers": [],
+      "licence_expression": "GPL-3.0-or-later",
+      "licence_label": null,
+      "name": "yamllint",
+      "purpose": "Structure and style check of the maintained YAML files.",
+      "requires_dist": [
+        "pathspec>=1.0.0",
+        "pyyaml",
+        "doc8; extra == \"dev\"",
+        "flake8; extra == \"dev\"",
+        "flake8-import-order; extra == \"dev\"",
+        "rstcheck[sphinx]; extra == \"dev\"",
+        "ruff; extra == \"dev\"",
+        "sphinx; extra == \"dev\""
+      ],
+      "requires_python": ">=3.10",
+      "role": "direct",
+      "source_artifact": {
+        "bytes": 68940,
+        "filename": "yamllint-1.38.0-py3-none-any.whl",
+        "kind": "bdist_wheel",
+        "sha256": "fc394a5b3be980a4062607b8fdddc0843f4fa394152b6da21722f5d59013c220",
+        "url": "https://files.pythonhosted.org/packages/05/92/aed08e68de6e6a3d7c2328ce7388072cd6affc26e2917197430b646aed02/yamllint-1.38.0-py3-none-any.whl"
+      },
+      "source_metadata_observation_sha256": "91bf3dae3f038b104b9949ad820027bdb38129c93459440b10d871871fafd367",
+      "version": "1.38.0"
     },
     {
       "active_dependencies": [],
@@ -3733,10 +4234,15 @@
       "mypy",
       "pip-audit",
       "pre-commit",
+      "pymarkdown",
       "pytest",
       "reuse",
       "ruff",
+      "toml-sort",
+      "towncrier",
+      "typos",
       "uv",
+      "yamllint",
       "zizmor"
     ],
     "file_sha256": {
@@ -3748,15 +4254,15 @@
       ".github/workflows/sbom.yml": "206416ba776c2382f6654402178bd8419f5fe05509d71128e47b0a50351144a0",
       ".github/workflows/scorecard.yml": "b6741c103668c786c3fe6475eb3270ae5d6b945bb1c69d8ccf5169d394647d5a",
       ".github/workflows/security-audit.yml": "1332f208e58b9ea3669c96af236c15df4a14d2fa750a61287a06df6689fd18fb",
-      ".pre-commit-config.yaml": "8636edcbf22c1f7ccd97464dbeeb695d1c716d6da2cbfba636412340aaa50326",
-      "Makefile": "77fc166495c7ebe4b18e3016ec0b3138dac63f6aaaa80b2f15b724b164c730c8",
-      "native-tool-provenance.json": "e9eaa35798bb984d2d23ab9fd68377091a1c240fc8ee0db3c61327dbf432852a",
-      "pyproject.toml": "4157c5e907e73c1a05cd62204e3ab3aff57b27a66ba73217cb6e181210a17c75",
-      "requirements-dev.in": "e8cd06d1a4278fcabe7aa3e811416910435d4d03d7b70d6c07977212753fceb8",
-      "requirements-dev.txt": "69f5c64f3923ee33cc79169e55b5f6b1d0c4caf398c56b7917818785b42ded45",
+      ".pre-commit-config.yaml": "a18a540f46c19b8d6e2be32bbe271683983f62546a74be32620ea8d990260b7e",
+      "Makefile": "14048974a724f86565eb09af232a94ee41192e555b2585e64af78f76d0cf152f",
+      "native-tool-provenance.json": "98fbd91522aa7201160473059ba62e6d4c25bd0c6a3a14b963bf8395c1cdb1e0",
+      "pyproject.toml": "a1dbdb932c4c2745831bd42e8f605629c06664799d72c85257cbe210c19cfecf",
+      "requirements-dev.in": "8c85b2b0308321f705a3b659a8f0f35734eff3b1de81f271e465976bfac435f2",
+      "requirements-dev.txt": "2bbbc3faf524809ef0e7e2ceadd56fdcf074b1085842f297e7c10950de59d737",
       "requirements-rejection.in": "0b1bf14502c110b0b891f32e37eb8b53a3d9626fe7eb25f303e973895ee40a69",
       "requirements-rejection.txt": "b7f311b8692854cddc869728323c3e372671cf7c20b539024087405b3554fd1a",
-      "workflow-provenance.json": "8fafa51b8d63d93a219d35e3a2ef5355c43bbc2e5359d82eda23f5c158192de1"
+      "workflow-provenance.json": "c3ccde5281027cbc1543e55a421e018e1f657f9370ebe5f6d59c9f1ad73f7c5f"
     },
     "installed_metadata_sha256": {
       "mkdocs-1.6.1.dist-info/METADATA": "fc27725a75617c8fa3a63108f1086ec2149071d6f8edf790a30b586f7700b34e",
@@ -3862,7 +4368,21 @@
       "pip-26.3.dist-info/METADATA": "ad63a8564cd158c8de9e6a912e92776b4abc56cfa2d8286ef4c35bfb9cb9e439",
       "zizmor-1.33.1.dist-info/METADATA": "9349bbb12cafbe40cf642e56d21eb1dee420f817be9e165d952653c0aefea31a",
       "execnet-2.1.2.dist-info/METADATA": "7343015d62b2eaa1841ec06a7c7c132aeb482921f73ab6e0fd18331495684c61",
-      "ast_serialize-0.13.1.dist-info/METADATA": "f6005532f49c7c552572bfab83625c00b7d6fb886067d416da0601c28111acf7"
+      "ast_serialize-0.13.1.dist-info/METADATA": "f6005532f49c7c552572bfab83625c00b7d6fb886067d416da0601c28111acf7",
+      "Columnar-1.4.1.dist-info/METADATA": "d7bb63dd2f7e5000e3b4d8832cd6dbe021bd83bb70279e97a181dccb5820c4fa",
+      "application_file_scanner-0.6.4.dist-info/METADATA": "da5904bf0bd6fd1f6a3e0bbaaedf9204e9e721b47c8a46416843b73126437b0a",
+      "application_properties-0.9.3.dist-info/METADATA": "c718813ccf04c1006836b1e9acca18eda6d13111731d47554c7936643318516d",
+      "py_walk-0.3.3.dist-info/METADATA": "25702be14ec1c113d835da36c4fe82afc19a32602a8b3b38873e30fd746fca15",
+      "pyjson5-2.1.0.dist-info/METADATA": "5a21c43bc8ba9074c9a23a7855a64ce0f4eff0e2127dbb89da1d9ed854693305",
+      "pymarkdownlnt-0.9.43.dist-info/METADATA": "8c1c519cc863b46485f12d22345e75cd3cf91c505f67609d3dd89ab0227f006b",
+      "sly-0.5.dist-info/METADATA": "4673c0b3f57147c6588fdbc3261646d0d82fe031c9558079fe1ee219ab819bb7",
+      "toml_sort-0.26.0.dist-info/METADATA": "79eb58e047c1743dd06c676208d8e0a4a6c982fd207525d918d0aefc62a26b4b",
+      "tomlrt-2.3.7.dist-info/METADATA": "96a0e672177cf774fdbe88c20e0322e3cdedea97a8f717926c9e7520c6b3cc90",
+      "toolz-1.2.0.dist-info/METADATA": "d4f718dcebfaec34c8073aec7ab43c6de48112a65149899c29963a7e94302f7b",
+      "towncrier-26.9.0.dist-info/METADATA": "f72327ddd7aed32bd516a82936e48598c8b5405c398ba640120dd269d2096c7e",
+      "typos-1.53.0.dist-info/METADATA": "59bb507b2071bc2882ebc4ffcd51963831348fed2f8968835b8395e4a4f37eef",
+      "wcwidth-0.9.6.dist-info/METADATA": "64c8eea0f330709ab883c340326a554f5d43890929bfed30d32608125a9fc280",
+      "yamllint-1.38.0.dist-info/METADATA": "f13f5614251abcf75c30beb59c5104ae137b50acc026f8e59ccbd3550ace7a9e"
     }
   },
   "source_observation": "Official source-artifact identities retained from the selected graph; every artifact hash occurs in the actual development lock."

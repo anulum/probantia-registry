@@ -13,7 +13,13 @@ from pathlib import Path
 
 from check_repository_metadata import PUBLIC_REMOTE
 from command_runner import ChildUnavailableError, run_child
-from repository_policy import EXCLUDED, PUBLIC_PATHS, InventoryIssue, admit_root
+from repository_policy import (
+    CHANGELOG_FRAGMENT,
+    EXCLUDED,
+    PUBLIC_PATHS,
+    InventoryIssue,
+    admit_root,
+)
 
 PRIVATE_PROBES = ("docs/internal/probe.md", "docs/internal/nested/probe.json")
 MAX_GIT_BYTES = 1_048_576
@@ -87,7 +93,7 @@ def inspect_repository_git(root: Path) -> tuple[InventoryIssue, ...]:
     ):
         reasons.append(InventoryIssue("git", "remote_not_canonical"))
     for name in sorted(set(outputs[3].split("\0")) - {""}):
-        if name not in PUBLIC_PATHS or any(
+        if not (name in PUBLIC_PATHS or CHANGELOG_FRAGMENT.fullmatch(name)) or any(
             name == item or name.startswith(item + "/") for item in EXCLUDED
         ):
             reasons.append(InventoryIssue("git_index", "unapproved_tracked_path"))

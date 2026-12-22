@@ -37,6 +37,8 @@ NATIVE_FILES = (
     ".tool-cache/native/licences/gitleaks/LICENSE",
     ".tool-cache/native/bin/osv-scanner",
     ".tool-cache/native/licences/osv-scanner/LICENSE",
+    ".tool-cache/native/bin/vale",
+    ".tool-cache/native/licences/vale/LICENSE",
 )
 
 
@@ -167,13 +169,13 @@ def test_actual_reinstalled_graph_passes_the_public_command(
 def test_source_receipt_matches_actual_metadata_and_each_package_lock_block() -> None:
     """Check licences, raw dependencies and archive membership using independent metadata APIs."""
     installed = {canonicalize_name(d.metadata["Name"]): d for d in distributions()}
-    assert len(installed) == len(RECEIPT["packages"]) == 104
+    assert len(installed) == len(RECEIPT["packages"]) == 118
     direct = {
         canonicalize_name(Requirement(line).name)
         for line in (SOURCE / "requirements-dev.in").read_text().splitlines()
         if line and not line.startswith("#")
     }
-    assert len(direct) == 24
+    assert len(direct) == 29
     lock = (SOURCE / "requirements-dev.txt").read_text()
     blocks: dict[str, str] = {}
     current = ""

@@ -53,6 +53,56 @@ select = ["E4", "E7", "E9", "F", "I", "UP", "B", "D"]
 [tool.ruff.lint.pydocstyle]
 convention = "numpy"
 
+[tool.typos.default.extend-words]
+certifi = "certifi"
+
+[tool.typos.files]
+extend-exclude = ["*.png", "*.jpg", "*.svg", "LICENSE", "LICENSES/", "vendor/"]
+
+[tool.pymarkdown]
+plugins.md013.enabled = false
+plugins.md024.siblings_only = true
+plugins.md033.allowed_elements = "!--,a,br,em,img,p,strong,sub,sup"
+plugins.md041.enabled = false
+
+[tool.tomlsort]
+no_sort_tables = true
+spaces_indent_inline_array = 4
+trailing_comma_inline_array = true
+
+[tool.towncrier]
+directory = "changelog.d"
+filename = "CHANGELOG.md"
+start_string = "<!-- towncrier release notes start -->\n"
+title_format = "## [{version}] - {project_date}"
+issue_format = ""
+ignore = ["README.md"]
+
+[[tool.towncrier.type]]
+directory = "added"
+name = "Added"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "changed"
+name = "Changed"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "fixed"
+name = "Fixed"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "removed"
+name = "Removed"
+showcontent = true
+
+[[tool.towncrier.type]]
+directory = "security"
+name = "Security"
+showcontent = true
+
 [tool.mypy]
 python_version = "3.13"
 strict = true

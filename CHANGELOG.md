@@ -20,7 +20,7 @@ PROBANTIA-REGISTRY — repository foundation
   by the size and digest of its release archive, and the receipts record the new artefacts. PyYAML 6.0.5 bounds the
   parsing of base-60 integers (CVE-2026-142207); mkdocs-material 9.8.3 repairs two advisories of its privacy plugin,
   which this documentation does not use.
-- The CodeQL action (init and analyze) moves v4.39.5 → v4.39.6, Dependabot's monthly actions proposal taken by this
+- The CodeQL action (`init` and `analyze`) moves v4.39.5 → v4.39.6, Dependabot's monthly actions proposal taken by this
   repository's own commit; its pinned commit, tag and source record move together, the action file, licence and the
   selected CodeQL bundle 2.27.6 are unchanged.
 - The local preflight allows the complete serial test suite 1800 seconds instead of 900, the limit the guard-mutation
@@ -69,6 +69,8 @@ PROBANTIA-REGISTRY — repository foundation
   exit code zero for every check, and only the tests may be deferred to the shards. Previously a missing case, a
   missing teardown, swapped phases or a check that contradicted itself could still combine to 100 % coverage.
 - The documentation tests can run in parallel. The test that rebuilds the built site in the source checkout now holds an exclusive lock on `.tool-cache/site.lock`, and the tests that link or read that site hold a shared one, so parallel workers no longer see a half-built site; the tests themselves are unchanged. The validation-tooling page no longer gives a count of the required paths, which no check kept equal to the policy (it said 74).
+
+<!-- towncrier release notes start -->
 
 ## [0.0.2] - 2026-12-08
 

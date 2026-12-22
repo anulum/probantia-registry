@@ -13,6 +13,7 @@ import stat
 from pathlib import Path
 
 from repository_policy import (
+    CHANGELOG_FRAGMENT,
     DIRECTORIES,
     EXCLUDED,
     FORBIDDEN_NAMES,
@@ -96,7 +97,7 @@ def inspect_repository_tree(root: Path) -> tuple[InventoryIssue, ...]:
                 elif not stat.S_ISREG(mode):
                     reasons.append(InventoryIssue(name, "source_not_regular"))
                 else:
-                    if name not in PUBLIC_PATHS:
+                    if name not in PUBLIC_PATHS and not CHANGELOG_FRAGMENT.fullmatch(name):
                         reasons.append(InventoryIssue(name, "unaccounted_public_file"))
                     if path.stat().st_size > MAX_FILE_BYTES:
                         reasons.append(InventoryIssue(name, "source_limit_exceeded"))

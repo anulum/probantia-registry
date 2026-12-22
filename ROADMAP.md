@@ -13,6 +13,7 @@ PROBANTIA-REGISTRY — repository foundation
 ## Current foundation
 
 **Being qualified:**
+
 - repository identity and legal texts;
 - architecture and governance;
 - native documentation;
@@ -27,12 +28,14 @@ PROBANTIA-REGISTRY — repository foundation
 3. **Rosters at a registry head** and the **public projection generator,** with the joint withdrawal and restart test.
 
 **Enrolled with every implementation change:**
+
 - strict native typing and linting;
 - native documentation;
 - meaningful statement and branch coverage;
 - affected boundary tests and benchmarks.
 
 **Requires its own evidence and explicit approval:**
+
 - publication of any record or projection;
 - public activation and release.
 
