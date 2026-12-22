@@ -240,6 +240,8 @@ def _run_tests(python: Path, tree: Path, tests: Sequence[str], basetemp: Path) -
         "-x",
         "-p",
         "no:cacheprovider",
+        "-p",
+        "no:randomly",
         f"--basetemp={basetemp}",
         *tests,
     ]

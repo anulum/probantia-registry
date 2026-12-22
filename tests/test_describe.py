@@ -100,10 +100,8 @@ def _run(arguments: list[str]) -> tuple[int, str]:
     return code, stream.getvalue()
 
 
-def test_the_command_describes_and_refuses_with_its_exit_codes(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Exit 0 described, 2 refused, 3 unavailable, 4 invalid; help exits zero."""
+def test_the_command_describes_and_refuses_with_its_exit_codes() -> None:
+    """Exit 0 when described and 4 for an invalid invocation; help exits zero."""
     code, text = _run([])
     assert code == 0 and json.loads(text)["status"] == "described"
     for flag in ("--help", "-h"):
@@ -113,27 +111,25 @@ def test_the_command_describes_and_refuses_with_its_exit_codes(
         4,
         json.dumps({"code": "invalid_arguments", "status": "invalid_invocation"}) + "\n",
     )
-    monkeypatch.setattr(describe, "_packaged", lambda: b"[]")
-    code, text = _run([])
-    assert (code, json.loads(text)) == (2, {"code": "descriptor_not_selected", "status": "refused"})
 
 
-def test_an_unreadable_packaged_descriptor_is_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Report the packaged descriptor as unavailable when it cannot be read."""
-
-    class _Missing:
-        def joinpath(self, name: str) -> _Missing:
-            return self
-
-        def read_bytes(self) -> bytes:
-            raise FileNotFoundError("descriptor.json")
-
-    monkeypatch.setattr("importlib.resources.files", lambda package: _Missing())
-    code, text = _run([])
-    assert (code, json.loads(text)) == (
-        3,
-        {"code": "descriptor_unavailable", "status": "unavailable"},
-    )
+@pytest.mark.parametrize(
+    ("content", "code", "status"),
+    [
+        (None, {"code": "descriptor_unavailable", "status": "unavailable"}, 3),
+        (b"not JSON", {"code": "descriptor_not_strict_json", "status": "refused"}, 2),
+        (b"[]", {"code": "descriptor_not_selected", "status": "refused"}, 2),
+    ],
+)
+def test_a_package_without_its_descriptor(
+    tmp_path: Path, content: bytes | None, code: dict[str, str], status: int
+) -> None:
+    """Report a package directory without a descriptor as unavailable and refuse a wrong one."""
+    if content is not None:
+        (tmp_path / "descriptor.json").write_bytes(content)
+    stream = io.StringIO()
+    result = main([], output=stream, package=tmp_path)
+    assert (result, json.loads(stream.getvalue())) == (status, code)
 
 
 def test_a_failing_destination_is_unavailable() -> None:

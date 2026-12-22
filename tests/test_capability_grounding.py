@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+import capability_grounding
 from capability_grounding import (
     MAX_SOURCE_BYTES,
     heading_slug,
@@ -24,6 +26,7 @@ from capability_grounding import (
     module_interface,
 )
 from check_repository_metadata import CAPABILITIES
+from repository_policy import InventoryIssue
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = '''"""A module."""
@@ -195,22 +198,37 @@ def test_invalid_and_linked_roots(tmp_path: Path) -> None:
     assert [x.code for x in inspect_capability_grounding(link, [ENTRY])] == ["root_link_refused"]
 
 
-@pytest.mark.parametrize("outcome", ["unavailable", "failed", "oversize", "undecodable"])
-def test_git_index_unavailable(tree: Path, monkeypatch: pytest.MonkeyPatch, outcome: str) -> None:
-    """Report an unavailable index when Git cannot start, fails or answers out of bounds."""
-    import capability_grounding
-    from command_runner import ChildUnavailableError
+#: The object identifier Git gives to an empty file.
+EMPTY_BLOB = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
 
-    def child(*_: object, **__: object) -> tuple[int, bytes]:
-        if outcome == "unavailable":
-            raise ChildUnavailableError("FileNotFoundError")
-        if outcome == "failed":
-            return 128, b""
-        if outcome == "oversize":
-            return 0, b"x" * (capability_grounding.MAX_GIT_BYTES + 1)
-        return 0, b"\xff"
 
-    monkeypatch.setattr(capability_grounding, "run_child", child)
+@pytest.mark.parametrize("outcome", ["failed", "oversize", "undecodable"])
+def test_git_index_unavailable(tree: Path, outcome: str) -> None:
+    """Report an unavailable index when it is damaged, above the bound or names a file outside UTF-8."""
+    if outcome == "failed":
+        (tree / ".git/index").write_bytes(b"not an index")
+    elif outcome == "oversize":
+        entries = (
+            f"100644 {EMPTY_BLOB}\t{number:06d}{'x' * 200}\n"
+            for number in range(capability_grounding.MAX_GIT_BYTES // 200)
+        )
+        subprocess.run(
+            ["/usr/bin/git", "update-index", "--add", "--index-info"],
+            cwd=tree,
+            check=True,
+            input="".join(entries).encode(),
+            timeout=300,
+        )
+    else:
+        (tree / os.fsdecode(b"\xe9.txt")).write_bytes(b"x")
+        subprocess.run(["/usr/bin/git", "add", "-A"], cwd=tree, check=True, timeout=300)
     assert [x.code for x in inspect_capability_grounding(tree, [ENTRY])] == [
         "git_query_unavailable"
     ]
+
+
+def test_git_that_cannot_start_is_unavailable(tree: Path) -> None:
+    """Report an unavailable index when Git has no directory to start in."""
+    assert capability_grounding.tracked_files(tree / "absent") == InventoryIssue(
+        "git", "git_query_unavailable", 3
+    )

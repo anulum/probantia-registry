@@ -14,7 +14,7 @@ from pathlib import Path
 
 from check_repository_metadata import LIFECYCLE, SCOPE
 
-PROVENANCE_SHA256 = "c3ccde5281027cbc1543e55a421e018e1f657f9370ebe5f6d59c9f1ad73f7c5f"
+PROVENANCE_SHA256 = "846d04fe893f02bacf15cb51990ede97e86536404cba8e023d40cdbd0babe11b"
 ROLES = {
     "ci.yml": "correctness",
     "pre-commit.yml": "hook-parity",
@@ -36,9 +36,9 @@ DEPENDENCY_REVIEW_INPUTS: dict[str, object] = {
     "fail-on-severity": "low",
     "comment-summary-in-pr": "never",
 }
-CODEQL_INIT = "github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3"
+CODEQL_INIT = "github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c"
 #: The runner's network egress is blocked in every job outside the endpoints its audit runs recorded.
-HARDEN_RUNNER = "step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab"
+HARDEN_RUNNER = "step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c"
 _TOOLING_ENDPOINTS = (
     "files.pythonhosted.org:443",
     "github.com:443",
@@ -98,12 +98,19 @@ HARDEN_AUDIT_STEP: dict[str, object] = {
     "uses": HARDEN_RUNNER,
     "with": {"egress-policy": "audit"},
 }
-CODEQL_ANALYZE = "github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3"
+CODEQL_ANALYZE = "github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c"
 PUBLICATION_ACTION = "ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5"
 PUBLICATION_SCOPE = "$" + "{{ github.event.repository.private == false }}"
 PUBLICATION_TRIGGERS: dict[str, object] = {
     "push": {"branches": ["main"]},
     "schedule": [{"cron": "47 5 * * 1"}],
+}
+#: A change is checked once: on its pull request, and on main after a push. A push to another branch starts
+#: nothing, because its pull request does.
+CHANGE_TRIGGERS: dict[str, object] = {
+    "push": {"branches": ["main"]},
+    "pull_request": {},
+    "workflow_dispatch": {},
 }
 #: The external-link check runs weekly and on dispatch, never on a push: an external site's outage must not block a change.
 LINK_CHECK_TRIGGERS: dict[str, object] = {
@@ -151,10 +158,10 @@ APPROVED_OPERATIONS: dict[str, list[tuple[str, str]]] = {
         *BASE_OPERATIONS,
         (
             "run",
-            "mkdir -p .tool-cache/codeql\ncurl --fail --location --proto '=https' --tlsv1.2 --max-time 300 --output .tool-cache/codeql/bundle.tar.gz https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.6/codeql-bundle-linux64.tar.gz\nsha256sum --check --strict <<'CHECKSUM'\n89824352b54c92eaff54dfcd27cfada6cb579a4c09d6668eba01a32d5a63745d  .tool-cache/codeql/bundle.tar.gz\nCHECKSUM\ntest \"$(wc -c < .tool-cache/codeql/bundle.tar.gz)\" -eq 696152722",
+            "mkdir -p .tool-cache/codeql\ncurl --fail --location --proto '=https' --tlsv1.2 --max-time 300 --output .tool-cache/codeql/bundle.tar.gz https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.7/codeql-bundle-linux64.tar.gz\nsha256sum --check --strict <<'CHECKSUM'\n3305b7323394d5a0e31b1804bdb6869ecb79417d14b8a7d1ae66e5fdc347ff60  .tool-cache/codeql/bundle.tar.gz\nCHECKSUM\ntest \"$(wc -c < .tool-cache/codeql/bundle.tar.gz)\" -eq 696161987",
         ),
-        ("uses", "github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3"),
-        ("uses", "github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3"),
+        ("uses", "github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c"),
+        ("uses", "github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c"),
     ],
     "docs.yml": [*BASE_OPERATIONS, ("run", "make docs"), ("run", "make accessibility")],
     "link-check.yml": [*BASE_OPERATIONS, ("run", "make link-check")],
@@ -328,6 +335,14 @@ CI_JOBS: dict[str, dict[str, object]] = {
                     "checks-report-" + _RUN,
                     ".tool-cache/checks-report/",
                 ),
+            },
+            {
+                "name": "Compare the public API with the newest release",
+                "run": ".venv/bin/python tools/api_diff.py --root . --json",
+            },
+            {
+                "name": "Check every docstring against its signature",
+                "run": ".venv/bin/pydoclint --quiet src",
             },
         ],
     },

@@ -18,8 +18,7 @@ from pathlib import Path
 
 import pytest
 
-import repro_build
-from command_runner import ChildUnavailableError
+from project_environment import DEFAULT, SETTING, environment_executable
 from repro_build import compare_builds, export_index, main, shift_mtimes
 from wheel_boundary import SOURCE_DATE_EPOCH, BoundaryIssue
 
@@ -58,7 +57,53 @@ def test_shift_mtimes(tmp_path: Path) -> None:
     assert shift_mtimes(tmp_path / "b" / "missing-dir", 1) == 0
 
 
-def test_export_failures(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+#: A build backend inside the project. Its wheel records the directory it was built in, so two exports differ.
+BACKEND = '''"""Write a wheel that records where it was built."""
+
+import os
+import zipfile
+
+INFO = "example-1.0.dist-info/"
+
+
+def build_wheel(directory, config_settings=None, metadata_directory=None):
+    """Write the wheel and return its name."""
+    name = "example-1.0-py3-none-any.whl"
+    with zipfile.ZipFile(os.path.join(directory, name), "w") as archive:
+        archive.writestr("example/built_in.txt", os.getcwd())
+        archive.writestr(INFO + "METADATA", "Metadata-Version: 2.4\\nName: example\\nVersion: 1.0\\n")
+        archive.writestr(INFO + "WHEEL", "Wheel-Version: 1.0\\nTag: py3-none-any\\n")
+        archive.writestr(INFO + "RECORD", "")
+    return name
+'''
+PROJECT = """[build-system]
+requires = []
+build-backend = "backend"
+backend-path = ["."]
+[project]
+name = "example"
+version = "1.0"
+"""
+
+
+def make_repository(root: Path, files: dict[str, str | Path]) -> Path:
+    """Create a repository whose index holds each text as a file and each path as a link to it.
+
+    Its default tool environment is a link to the one this checkout uses, outside the index.
+    """
+    root.mkdir()
+    for name, content in files.items():
+        if isinstance(content, Path):
+            (root / name).symlink_to(content)
+        else:
+            (root / name).write_text(content, encoding="utf-8")
+    subprocess.run(["/usr/bin/git", "init", "-q", "-b", "main"], cwd=root, check=True, timeout=300)
+    subprocess.run(["/usr/bin/git", "add", "-A"], cwd=root, check=True, timeout=300)
+    (root / DEFAULT).symlink_to((ROOT / environment_executable("uv")).parent.parent)
+    return root
+
+
+def test_export_failures(tmp_path: Path) -> None:
     """Refuse an export when Git fails and report it unavailable when Git cannot start."""
     subprocess.run(
         ["/usr/bin/git", "init", "-q", "-b", "main"], cwd=tmp_path, check=True, timeout=300
@@ -67,23 +112,49 @@ def test_export_failures(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     (tmp_path / "existing" / "file").write_text("x")
     issue = export_index(tmp_path, tmp_path / "unborn-export")
     assert issue == BoundaryIssue("git", "export_failed")
-
-    def unavailable(*_: object, **__: object) -> tuple[int, bytes]:
-        raise ChildUnavailableError("FileNotFoundError")
-
-    monkeypatch.setattr(repro_build, "run_child", unavailable)
-    assert export_index(tmp_path, tmp_path / "x") == BoundaryIssue("git", "export_unavailable", 3)
+    assert export_index(tmp_path / "absent", tmp_path / "x") == BoundaryIssue(
+        "git", "export_unavailable", 3
+    )
 
 
-def test_versions_fall_back_to_unavailable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Record unavailable versions instead of guessing them."""
-    (tmp_path / "requirements-dev.txt").write_text("ruff==1\n")
+def test_versions_fall_back_to_unavailable(tmp_path: Path) -> None:
+    """Record unavailable versions instead of guessing them.
 
-    def unavailable(*_: object, **__: object) -> tuple[int, bytes]:
-        raise ChildUnavailableError("FileNotFoundError")
-
-    monkeypatch.setattr(repro_build, "run_child", unavailable)
-    assert repro_build._versions(tmp_path) == {"poetry_core": "unavailable", "uv": "unavailable"}
+    The project has no backend pin, and its second build removes the link to the tool environment.
+    """
+    root = tmp_path / "repository"
+    leaving = (
+        'if "second-export" in os.getcwd() and os.path.islink({link!r}):\n    os.unlink({link!r})\n'
+    ).format(link=str(root / DEFAULT))
+    files: dict[str, str | Path] = {
+        "pyproject.toml": PROJECT,
+        "backend.py": BACKEND + "\n\n" + leaving,
+        "requirements-dev.txt": "ruff==1\n",
+    }
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "coverage",
+            "run",
+            "--branch",
+            "--parallel-mode",
+            "--source=tools",
+            str(ROOT / "tools" / "repro_build.py"),
+            "--root",
+            str(make_repository(root, files)),
+            "--json",
+        ],
+        cwd=ROOT,
+        env={name: value for name, value in os.environ.items() if name != SETTING},
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+    )
+    assert result.returncode == 2, result.stderr
+    inputs = json.loads(result.stdout)["inputs"]
+    assert (inputs["poetry_core"], inputs["uv"]) == ("unavailable", "unavailable")
 
 
 def test_refusals_before_building(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -93,50 +164,34 @@ def test_refusals_before_building(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert compare_builds(ROOT)[0] == (BoundaryIssue("TMPDIR", "temporary_inside_checkout"),)
 
 
-def test_empty_index_export_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Refuse a comparison when the second export holds no files."""
-
-    def build(root: Path, source: Path, output: Path, cache: Path) -> Path:
-        wheel = output / "example.whl"
-        wheel.write_bytes(b"wheel")
-        return wheel
-
-    monkeypatch.setattr(repro_build, "export_index", lambda root, target: target.mkdir())
-    monkeypatch.setattr(repro_build, "build_wheel", build)
-    assert compare_builds(ROOT)[0] == (BoundaryIssue("export", "export_empty"),)
-
-
-def test_export_and_build_failures_stop_the_comparison(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Stop at the first failed export or build."""
-    failure = BoundaryIssue("git", "export_failed")
-    monkeypatch.setattr(repro_build, "export_index", lambda root, target: failure)
-    assert compare_builds(ROOT)[0] == (failure,)
-
-    def export(root: Path, target: Path) -> None:
-        target.mkdir()
-        (target / "file").write_text("x")
-
-    monkeypatch.setattr(repro_build, "export_index", export)
-    built = BoundaryIssue("build", "wheel_build_failed")
-    monkeypatch.setattr(repro_build, "build_wheel", lambda *_: built)
-    assert compare_builds(ROOT)[0] == (built,)
+def test_empty_index_export_is_refused(tmp_path: Path) -> None:
+    """Refuse a comparison when the exports hold links but no file whose time could be shifted."""
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (elsewhere / "pyproject.toml").write_text(PROJECT)
+    (elsewhere / "backend.py").write_text(BACKEND)
+    links: dict[str, str | Path] = {path.name: path for path in elsewhere.iterdir()}
+    assert compare_builds(make_repository(tmp_path / "repository", links))[0] == (
+        BoundaryIssue("export", "export_empty"),
+    )
 
 
-def test_different_wheels_are_refused(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Refuse two builds whose wheels differ and record both digests."""
+def test_export_and_build_failures_stop_the_comparison(tmp_path: Path) -> None:
+    """Stop at the export of an empty index and at the build of a project without a valid table."""
+    assert compare_builds(make_repository(tmp_path / "empty", {}))[0] == (
+        BoundaryIssue("git", "export_failed"),
+    )
+    invalid = make_repository(tmp_path / "invalid", {"pyproject.toml": "not a table\n"})
+    assert compare_builds(invalid)[0] == (BoundaryIssue("build", "wheel_build_failed"),)
 
-    def export(root: Path, target: Path) -> None:
-        target.mkdir()
-        (target / "file").write_text("x")
 
-    def build(root: Path, source: Path, output: Path, cache: Path) -> Path:
-        wheel = output / "example.whl"
-        wheel.write_bytes(source.name.encode())
-        return wheel
-
-    monkeypatch.setattr(repro_build, "export_index", export)
-    monkeypatch.setattr(repro_build, "build_wheel", build)
-    issues, facts = compare_builds(ROOT)
+def test_different_wheels_are_refused(tmp_path: Path) -> None:
+    """Refuse a project whose wheel depends on the directory it is built in, and record both digests."""
+    repository = make_repository(
+        tmp_path / "repository",
+        {"pyproject.toml": PROJECT, "backend.py": BACKEND, "requirements-dev.txt": ""},
+    )
+    issues, facts = compare_builds(repository)
     assert issues == (BoundaryIssue("wheel", "wheel_not_reproducible"),)
     assert facts["wheel_sha256"] != facts["second_wheel_sha256"]
 
@@ -157,20 +212,22 @@ def test_invalid_invocations(arguments: list[str], code: str) -> None:
     )
 
 
-def test_unwritable_output_and_process_arguments(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Return unavailable when the report cannot be written, and read process arguments."""
+def test_unwritable_output_and_a_reported_refusal(tmp_path: Path) -> None:
+    """Return unavailable when the report cannot be written, and report the refusal of an empty index."""
 
     class Broken(io.StringIO):
         def write(self, text: str) -> int:
             raise OSError("closed")
 
     assert main(["--unknown"], output=Broken()) == 4
-    monkeypatch.setattr(repro_build, "compare_builds", lambda root: ((), {}))
-    monkeypatch.setattr("sys.argv", ["repro_build.py", "--json"])
-    assert main() == 0
-    assert json.loads(capsys.readouterr().out)["status"] == "pass"
+    assert _report(["--root", str(make_repository(tmp_path / "empty", {})), "--json"]) == (
+        2,
+        {
+            "gate": "repro_build",
+            "status": "refused",
+            "reasons": [{"path": "git", "code": "export_failed"}],
+        },
+    )
 
 
 def test_command_runs_as_a_real_process() -> None:

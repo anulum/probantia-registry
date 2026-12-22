@@ -35,9 +35,9 @@
     },
     {
       "repo": "github/codeql-action",
-      "selected_tag": "v4.39.6",
-      "annotated_tag": "ffc7fcb0bf2af26a8781c331b5da2f3c9cbe7a2e",
-      "commit": "819595899d1cfe1cc8699600736abce75d59edb3",
+      "selected_tag": "v4.39.7",
+      "annotated_tag": "faf3e3d1797bc5b1e86869552ce4a683cbc8d678",
+      "commit": "536ab0cf61cdc964bbc218ac93b5274e7c297b2c",
       "action_path": "init/action.yml",
       "action_sha256": "1736c835aa095a368d943eeb451dfa01e841ef411490171668b13de57bfb6820",
       "licence": {
@@ -46,7 +46,7 @@
         "sha256": "3243761cbac07e6d169a5a2f4e7c25cc544da85248e735df74c3672e055cc87b",
         "bytes": 1063
       },
-      "source_url": "https://github.com/github/codeql-action/tree/819595899d1cfe1cc8699600736abce75d59edb3",
+      "source_url": "https://github.com/github/codeql-action/tree/536ab0cf61cdc964bbc218ac93b5274e7c297b2c",
       "action_bytes": 8911
     },
     {
@@ -155,8 +155,8 @@
     },
     {
       "repo": "step-security/harden-runner",
-      "selected_tag": "v2.24.0",
-      "commit": "a0aec960f8e7f7f2a0335a089fb53d28a4bedeab",
+      "selected_tag": "v2.24.1",
+      "commit": "2729a7c62761011636927c1fdd6ae297c79cf96c",
       "action_path": "action.yml",
       "action_sha256": "cb34e89731ca610095cc85754e61531a7117e1c6cb783291bcec0c8848e6ac61",
       "licence": {
@@ -165,7 +165,7 @@
         "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
         "bytes": 11357
       },
-      "source_url": "https://github.com/step-security/harden-runner/tree/a0aec960f8e7f7f2a0335a089fb53d28a4bedeab",
+      "source_url": "https://github.com/step-security/harden-runner/tree/2729a7c62761011636927c1fdd6ae297c79cf96c",
       "action_bytes": 4051
     },
     {
@@ -185,10 +185,10 @@
     }
   ],
   "codeql_bundle": {
-    "version": "2.27.6",
+    "version": "2.27.7",
     "archive": "codeql-bundle-linux64.tar.gz",
-    "bytes": 696152722,
-    "github_release_digest": "sha256:89824352b54c92eaff54dfcd27cfada6cb579a4c09d6668eba01a32d5a63745d",
+    "bytes": 696161987,
+    "github_release_digest": "sha256:3305b7323394d5a0e31b1804bdb6869ecb79417d14b8a7d1ae66e5fdc347ff60",
     "archive_downloaded_or_executed": false
   },
   "lychee_archive": {

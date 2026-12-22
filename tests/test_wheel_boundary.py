@@ -20,14 +20,14 @@ import sys
 import tempfile
 import tomllib
 import zipfile
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 import wheel_boundary
-from project_environment import SETTING, environment_executable
+from project_environment import DEFAULT, SETTING, environment_executable
 from repro_build import export_index
 from wheel_boundary import (
     SOURCE_DATE_EPOCH,
@@ -288,24 +288,24 @@ def _probe(**changes: Any) -> dict[str, Any]:
 
 
 def test_population_refusals(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Refuse an invalid probe, an import from elsewhere and each differing population."""
+    """Refuse a probe without a report, an import from elsewhere and each differing population."""
     monkeypatch.setattr(wheel_boundary, "CAPABILITIES", (SAMPLE_CAPABILITY,))
     module = str(SAMPLE_CAPABILITY["module"])
-    issues = wheel_boundary._population_issues
-    assert issues(_probe(), PROJECT) == []
-    assert [x.code for x in issues(None, PROJECT)] == ["probe_report_invalid"]
-    assert [x.code for x in issues(_probe(installed=False), PROJECT)] == [
-        "imported_outside_installation"
-    ]
-    assert [x.code for x in issues(_probe(version="2"), PROJECT)] == ["installed_version_differs"]
-    assert [x.code for x in issues(_probe(scripts=[]), PROJECT)] == ["installed_scripts_differ"]
-    assert [x.code for x in issues(_probe(modules=[]), PROJECT)] == [
-        "imported_outside_installation"
-    ]
-    stray = _probe(modules={module: {"installed": False, "all": []}})
-    assert [x.code for x in issues(stray, PROJECT)] == ["imported_outside_installation"]
-    differs = _probe(modules={module: {"installed": True, "all": ["main"]}})
-    assert [x.code for x in issues(differs, PROJECT)] == ["installed_exports_differ"]
+    judge = wheel_boundary._population_issues
+    unavailable = BoundaryIssue("child", "child_unavailable", 3)
+    assert judge(unavailable, PROJECT) == [unavailable]
+    assert [x.code for x in judge((1, _probe()), PROJECT)] == ["probe_report_invalid"]
+    assert [x.code for x in judge((0, None), PROJECT)] == ["probe_report_invalid"]
+    assert judge((0, _probe()), PROJECT) == []
+    for change, code in (
+        ({"installed": False}, "imported_outside_installation"),
+        ({"version": "2"}, "installed_version_differs"),
+        ({"scripts": []}, "installed_scripts_differ"),
+        ({"modules": []}, "imported_outside_installation"),
+        ({"modules": {module: {"installed": False, "all": []}}}, "imported_outside_installation"),
+        ({"modules": {module: {"installed": True, "all": ["main"]}}}, "installed_exports_differ"),
+    ):
+        assert [x.code for x in judge((0, _probe(**change)), PROJECT)] == [code]
     assert wheel_boundary._declared({"public_entry_points": "main"}) == []
 
 
@@ -379,50 +379,89 @@ def test_boundary_refusals_before_building(
     )
 
 
-def test_boundary_stops_at_build_and_install(
-    tmp_path: Path, outside_base: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+#: A package that lets the probe print its report and then fails the process.
+FAILING = """import atexit
+import os
+import sys
+
+
+def _fail() -> None:
+    sys.stdout.flush()
+    os._exit(1)
+
+
+atexit.register(_fail)
+"""
+#: A package whose import, which only the probe does, removes one of its installed programs.
+REMOVING = """import sys
+from pathlib import Path
+
+Path(sys.executable).with_name("{program}").unlink()
+"""
+
+
+def make_project(
+    root: Path,
+    *,
+    module: str = "",
+    requires: str = ">=3.13",
+    scripts: str = "",
+    backend: str = "poetry.core.masonry.api",
+    cases: Sequence[object] = (),
+    locked: str = "",
+) -> Path:
+    """Write a small real project for the locked backend, with its boundary cases and its lock.
+
+    Its default tool environment is a link to the one this checkout uses.
+    """
+    files = {
+        "pyproject.toml": (
+            f'[build-system]\nrequires = ["poetry-core"]\nbuild-backend = "{backend}"\n'
+            f'[project]\nname = "example-pkg"\nversion = "1.0"\nrequires-python = "{requires}"\n'
+            f'license = "AGPL-3.0-or-later"\n[project.scripts]\n{scripts}'
+            '[tool.poetry]\npackages = [{ include = "example_pkg", from = "src" }]\n'
+        ),
+        "src/example_pkg/__init__.py": module,
+        "src/example_pkg/py.typed": "",
+        wheel_boundary.CASES: json.dumps({"cases": list(cases)}),
+        "requirements-dev.txt": locked,
+    }
+    for name, text in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    (root / DEFAULT).symlink_to((ROOT / environment_executable("uv")).parent.parent)
+    return root
+
+
+@pytest.mark.usefixtures("outside_base")
+def test_boundary_stops_at_build_and_install(tmp_path: Path) -> None:
     """Keep a name collision, and stop at a failed build or a failed installation."""
-    monkeypatch.setattr(wheel_boundary, "_lock_names", lambda root: frozenset({SELECTED["name"]}))
-    failed = BoundaryIssue("build", "wheel_build_failed")
-    monkeypatch.setattr(wheel_boundary, "build_wheel", lambda *_: failed)
-    assert check_boundary(ROOT)[0] == (
+    unbuildable = make_project(
+        tmp_path / "unbuildable", backend="absent_backend", locked="example-pkg==1.0\n"
+    )
+    assert check_boundary(unbuildable)[0] == (
         BoundaryIssue("requirements-dev.txt", "distribution_name_collides"),
-        failed,
+        BoundaryIssue("build", "wheel_build_failed"),
     )
-
-    def build(root: Path, source: Path, output: Path, cache: Path) -> Path:
-        return make_wheel(output / "x.whl")
-
-    monkeypatch.setattr(wheel_boundary, "build_wheel", build)
-    refused = BoundaryIssue("install", "wheel_install_failed")
-    monkeypatch.setattr(wheel_boundary, "_install", lambda *_: refused)
-    issues, facts = check_boundary(ROOT)
-    assert issues[-1] == refused
-    assert facts["wheel"] == "x.whl"
+    issues, facts = check_boundary(make_project(tmp_path / "later-python", requires=">=3.99"))
+    assert issues[-1] == BoundaryIssue("install", "wheel_install_failed")
+    assert facts["wheel"] == "example_pkg-1.0-py3-none-any.whl"
 
 
-def test_boundary_probe_and_case_failures(
-    tmp_path: Path, outside_base: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Report an unavailable or failing probe, an empty case list and a malformed case."""
-    monkeypatch.setattr(
-        wheel_boundary,
-        "build_wheel",
-        lambda root, source, output, cache: make_wheel(output / "x.whl"),
-    )
-    monkeypatch.setattr(wheel_boundary, "_install", lambda *_: tmp_path / "python")
-    monkeypatch.setattr(
-        wheel_boundary, "_child", lambda *_: BoundaryIssue("child", "child_unavailable", 3)
-    )
-    cases = tmp_path / "cases.json"
-    cases.write_text(json.dumps({"cases": []}))
-    monkeypatch.setattr(wheel_boundary, "CASES", str(cases))
-    codes = _codes(check_boundary(ROOT)[0])
-    assert {"child_unavailable", "no_boundary_cases"} <= codes
-    monkeypatch.setattr(wheel_boundary, "_child", lambda *_: (1, {"installed": True}))
-    cases.write_text(json.dumps({"cases": [1]}))
-    issues, facts = check_boundary(ROOT)
+@pytest.mark.usefixtures("outside_base")
+def test_boundary_probe_and_case_failures(tmp_path: Path) -> None:
+    """Report a package that removes its own programs, no case, a failed probe and a malformed case."""
+    case = {"name": "gone", "argv": ["example"], "files": {}, "report": {}, "exit": 0}
+    for name, module, cases, code in (
+        ("without-command", REMOVING.format(program="example"), [case], "child_unavailable"),
+        ("without-case", "", [], "no_boundary_cases"),
+    ):
+        project = make_project(
+            tmp_path / name, module=module, scripts='example = "example_pkg:run"\n', cases=cases
+        )
+        assert code in _codes(check_boundary(project)[0])
+    issues, facts = check_boundary(make_project(tmp_path / "failing", module=FAILING, cases=[1]))
     assert {"probe_report_invalid", "case_invalid"} <= _codes(issues)
     assert facts["cases"] == 1
 
@@ -443,20 +482,23 @@ def test_invalid_invocations(arguments: list[str], code: str) -> None:
     )
 
 
-def test_unwritable_output_and_process_arguments(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Return unavailable when the report cannot be written, and read process arguments."""
+def test_unwritable_output_and_an_absent_project(tmp_path: Path) -> None:
+    """Return unavailable when the report cannot be written or the root holds no project."""
 
     class Broken(io.StringIO):
         def write(self, text: str) -> int:
             raise OSError("closed")
 
     assert main(["--unknown"], output=Broken()) == 4
-    monkeypatch.setattr(wheel_boundary, "check_boundary", lambda root, dist=None: ((), {}))
-    monkeypatch.setattr("sys.argv", ["wheel_boundary.py", "--json"])
-    assert main() == 0
-    assert json.loads(capsys.readouterr().out)["status"] == "pass"
+    assert _report(["--root", str(tmp_path), "--json"]) == (
+        3,
+        {
+            "gate": "wheel_boundary",
+            "scope": "installed_wheel_boundary",
+            "status": "unavailable",
+            "reasons": [{"path": "pyproject.toml", "code": "project_metadata_unavailable"}],
+        },
+    )
 
 
 def test_command_runs_as_a_real_process() -> None:

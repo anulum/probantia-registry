@@ -18,6 +18,7 @@ import random
 from typing import cast
 
 import pytest
+from typeguard import suppress_type_checks
 
 from probantia_registry._strict_json import (
     I_JSON_MAX,
@@ -195,7 +196,7 @@ def test_depth_limit_is_inclusive() -> None:
 )
 def test_serialise_refusals(value: object, code: str) -> None:
     """Refuse values outside the strict space instead of guessing a form."""
-    with pytest.raises(StrictJsonError) as error:
+    with pytest.raises(StrictJsonError) as error, suppress_type_checks():
         canonical_bytes(cast("JsonValue", value))
     assert error.value.code == code
 

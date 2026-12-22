@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import TextIO
 
 from workflow_rules import (
+    CHANGE_TRIGGERS,
     CI_JOBS,
     LINK_CHECK_TRIGGERS,
     MAX_BYTES,
@@ -70,7 +71,7 @@ def _read_only_workflow_issues(name: str, value: dict[object, object]) -> list[W
     }
     triggers = special.get(
         ROLES.get(Path(name).name, ""),
-        {"push": {}, "pull_request": {}, "workflow_dispatch": {}},
+        CHANGE_TRIGGERS,
     )
     if value.get("on") != triggers:
         reasons.append(WorkflowIssue(name, "required_trigger_surface_filtered"))

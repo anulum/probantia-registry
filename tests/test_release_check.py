@@ -19,7 +19,6 @@ from pathlib import Path
 
 import pytest
 
-import release_check
 from preflight_checks import run_check
 from project_environment import SETTING, environment_executable
 from release_check import (
@@ -305,32 +304,21 @@ def test_a_tag_over_changed_tracked_files_is_refused(release: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("failing", "path", "code"),
-    [
-        (("rev-parse", "--verify", "HEAD"), "git", "head_unavailable"),
-        (("status", "--porcelain", "--untracked-files=no"), "git", "status_unavailable"),
-    ],
+    ("damaged", "code"), [("HEAD", "head_unavailable"), ("index", "status_unavailable")]
 )
-def test_git_failures_after_the_tag_are_unavailable(
-    release: Path, monkeypatch: pytest.MonkeyPatch, failing: tuple[str, ...], path: str, code: str
-) -> None:
-    """Report a failing HEAD or status read as unavailable instead of comparing empty output."""
+def test_git_failures_after_the_tag_are_unavailable(release: Path, damaged: str, code: str) -> None:
+    """Report an unborn HEAD or a damaged index as unavailable instead of comparing empty output."""
     head = _committed(release)
     tag = "v" + check_version(release)
     _git(release, "tag", "-a", tag, "-m", "release")
     _git(release, "update-ref", "refs/remotes/origin/main", head)
-    real = release_check._git
-
-    def fake(root: Path, *arguments: str) -> tuple[int, str]:
-        if arguments == failing:
-            return 128, ""
-        return real(root, *arguments)
-
-    monkeypatch.setattr("release_check._git", fake)
+    assert check_tag(release, tag, f"refs/tags/{tag}")
+    content = b"ref: refs/heads/unborn\n" if damaged == "HEAD" else b"not an index"
+    (release / ".git" / damaged).write_bytes(content)
     with pytest.raises(ReleaseRefusal) as unavailable:
         check_tag(release, tag, f"refs/tags/{tag}")
     assert (unavailable.value.path, unavailable.value.code, unavailable.value.exit_code) == (
-        path,
+        "git",
         code,
         3,
     )

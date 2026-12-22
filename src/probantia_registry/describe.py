@@ -20,6 +20,8 @@ import json
 import sys
 from collections.abc import Sequence
 from importlib import resources
+from importlib.resources.abc import Traversable
+from pathlib import Path
 from typing import TextIO
 
 from probantia_registry import __version__
@@ -72,10 +74,26 @@ def describe(data: bytes) -> dict[str, object]:
 
     Returns
     -------
-    dict
+    dict[str, object]
         The repository, distribution, version, lifecycle, evidence maturity, capabilities,
         claims, planned record schemas, public remote, concept DOI and the statement that the
         package is architecture only.
+
+    Raises
+    ------
+    DescriptorError
+        When the document is not strict JSON or is not this package's descriptor.
+
+    Examples
+    --------
+    >>> from importlib import resources
+    >>> packaged = resources.files("probantia_registry").joinpath("descriptor.json").read_bytes()
+    >>> describe(packaged)["evidence_maturity"]
+    'architecture_only'
+    >>> describe(b"[]")
+    Traceback (most recent call last):
+    ...
+    probantia_registry.describe.DescriptorError: descriptor_not_selected
     """
     try:
         value = parse_strict(data, max_bytes=MAX_DESCRIPTOR_BYTES)
@@ -116,9 +134,9 @@ def describe(data: bytes) -> dict[str, object]:
     }
 
 
-def _packaged() -> bytes:
+def _packaged(package: Traversable | Path) -> bytes:
     try:
-        return resources.files("probantia_registry").joinpath("descriptor.json").read_bytes()
+        return package.joinpath("descriptor.json").read_bytes()
     except OSError as error:
         raise DescriptorError("descriptor_unavailable", 3) from error
 
@@ -132,15 +150,22 @@ def _emit(output: TextIO, text: str, code: int) -> int:
     return code
 
 
-def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> int:
+def main(
+    argv: Sequence[str] | None = None,
+    *,
+    output: TextIO | None = None,
+    package: Traversable | Path | None = None,
+) -> int:
     """Print the declared design and return the exit code.
 
     Parameters
     ----------
-    argv : sequence of str or None, optional
+    argv : Sequence[str] | None
         The group's arguments; ``describe`` takes none. ``--help`` prints the usage.
-    output : text stream or None, optional
+    output : TextIO | None
         Report destination, defaulting to standard output.
+    package : Traversable | Path | None
+        Directory that holds the descriptor, defaulting to the installed package.
 
     Returns
     -------
@@ -156,7 +181,8 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
         report: dict[str, object] = {"code": "invalid_arguments", "status": "invalid_invocation"}
         return _emit(stream, json.dumps(report, sort_keys=True, ensure_ascii=False) + "\n", 4)
     try:
-        report = {"status": "described", **describe(_packaged())}
+        source = resources.files("probantia_registry") if package is None else package
+        report = {"status": "described", **describe(_packaged(source))}
         code = 0
     except DescriptorError as error:
         report = {"code": error.code, "status": {2: "refused", 3: "unavailable"}[error.exit_code]}

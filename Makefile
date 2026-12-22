@@ -86,6 +86,34 @@ link-check: .tool-cache/native-downloads/lychee-x86_64-unknown-linux-gnu.tar.gz
 accessibility: docs
 	$(PROJECT_ENVIRONMENT)/bin/python tools/check_accessibility.py --root . --json
 
+.PHONY: discipline
+
+# The package's complexity, second type check, import layers, declared dependencies, docstrings and examples, then the
+# dead-code report, which never fails because of a finding. The tests that import the package run here under typeguard.
+# The suite runs without it: typeguard rewrites the code, and the rewritten lines hide branches from the coverage.
+discipline: $(PROJECT_ENVIRONMENT)/bin/python
+	$(PROJECT_ENVIRONMENT)/bin/ruff check --no-cache --select C901 --config lint.mccabe.max-complexity=10 src
+	$(PROJECT_ENVIRONMENT)/bin/basedpyright --warnings --pythonpath $(PROJECT_ENVIRONMENT)/bin/python
+	PYTHONPATH=src $(PROJECT_ENVIRONMENT)/bin/lint-imports --no-cache
+	$(PROJECT_ENVIRONMENT)/bin/deptry src
+	$(PROJECT_ENVIRONMENT)/bin/pydoclint --quiet src
+	mkdir -p .tool-cache/reports
+	$(PROJECT_ENVIRONMENT)/bin/python -m pytest -q -p no:cacheprovider --basetemp=.tool-cache/discipline-tests --typeguard-packages=probantia_registry $$(/usr/bin/grep -lE '^(from|import) probantia_registry' tests/test_*.py) --doctest-modules src
+	$(PROJECT_ENVIRONMENT)/bin/python tools/dead_code_report.py --root . --json | tee .tool-cache/reports/dead-code.json
+
+.PHONY: packaging
+
+# The project table against its schemas and the known classifiers, then the package built from the index: its description
+# as PyPI renders it and the contents of its wheel.
+packaging: $(PROJECT_ENVIRONMENT)/bin/python
+	$(PROJECT_ENVIRONMENT)/bin/validate-pyproject pyproject.toml
+	rm -rf .tool-cache/packaging
+	mkdir -p .tool-cache/packaging
+	/usr/bin/git checkout-index --all --prefix=.tool-cache/packaging/source/
+	$(PROJECT_ENVIRONMENT)/bin/uv build --sdist --wheel --offline --no-config --no-build-isolation --no-create-gitignore --python $(PROJECT_ENVIRONMENT)/bin/python --out-dir $(CURDIR)/.tool-cache/packaging/dist .tool-cache/packaging/source
+	$(PROJECT_ENVIRONMENT)/bin/twine check --strict .tool-cache/packaging/dist/*
+	$(PROJECT_ENVIRONMENT)/bin/check-wheel-contents .tool-cache/packaging/dist/*.whl
+
 .PHONY: style semgrep changelog
 
 # Spelling, YAML, Markdown, prose and TOML form of every tracked file, and the changelog fragments' names and types.
@@ -113,13 +141,16 @@ changelog: $(PROJECT_ENVIRONMENT)/bin/towncrier
 dependencies: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/check_dependency_alignment.py --root . --json
 
-.PHONY: workflows inventory preflight ci hook-check source-audit dependency-audits sbom test-ci
+.PHONY: workflows inventory api-diff preflight ci hook-check source-audit dependency-audits sbom test-ci
 
 workflows: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/check_workflow_policy.py --root . --json
 
 inventory: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/check_repository_inventory.py --root . --mode verify --json
+
+api-diff: $(PROJECT_ENVIRONMENT)/bin/python
+	$(PROJECT_ENVIRONMENT)/bin/python tools/api_diff.py --root . --json
 
 preflight: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/preflight.py --root . --json
@@ -203,6 +234,8 @@ dist: $(PROJECT_ENVIRONMENT)/bin/python
 	SOURCE_DATE_EPOCH=$$($(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py source-date-epoch) $(PROJECT_ENVIRONMENT)/bin/uv build --sdist --wheel --offline --no-config --no-build-isolation --no-create-gitignore --python $(PROJECT_ENVIRONMENT)/bin/python --out-dir $(CURDIR)/.tool-cache/release/dist .tool-cache/release/source
 	SOURCE_DATE_EPOCH=$$($(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py source-date-epoch) $(PROJECT_ENVIRONMENT)/bin/uv build --sdist --wheel --offline --no-config --no-build-isolation --no-create-gitignore --python $(PROJECT_ENVIRONMENT)/bin/python --out-dir $(CURDIR)/.tool-cache/release/second-dist .tool-cache/release/second-source-export
 	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py compare --first .tool-cache/release/dist --second .tool-cache/release/second-dist
+	$(PROJECT_ENVIRONMENT)/bin/twine check --strict .tool-cache/release/dist/*
+	$(PROJECT_ENVIRONMENT)/bin/check-wheel-contents .tool-cache/release/dist/*.whl
 	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py manifest --root . --dist .tool-cache/release/dist --output .tool-cache/release/manifest/SHA256SUMS
 	$(PROJECT_ENVIRONMENT)/bin/python tools/release_assets.py sbom --root . --dist .tool-cache/release/dist --manifest .tool-cache/release/manifest/SHA256SUMS --output-dir .tool-cache/release/assets
 	TMPDIR="$$($(PROJECT_ENVIRONMENT)/bin/python -c 'import pathlib, sys; sys.path.insert(0, "tools"); from preflight_checks import outside_temporary_directory; print(outside_temporary_directory(pathlib.Path(".")))')" $(PROJECT_ENVIRONMENT)/bin/python tools/wheel_boundary.py --root . --dist .tool-cache/release/dist --json > .tool-cache/release/boundary.json

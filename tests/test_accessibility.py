@@ -5,7 +5,12 @@
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # PROBANTIA-REGISTRY — accessibility check contract tests
-"""Drive the accessibility check with a scripted browser through every result, refusal and failure."""
+"""Drive the accessibility check with a scripted browser through every result, refusal and failure.
+
+The script stands for Chrome only where a sound Chrome cannot give the answer: a crash, silence, a truncated or
+contradictory result, a page that asked for a remote resource. The nearest real test is ``make accessibility``, which
+the documentation workflow runs with the installed Chrome over every built page.
+"""
 
 from __future__ import annotations
 

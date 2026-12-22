@@ -16,7 +16,6 @@ from __future__ import annotations
 import io
 import json
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -25,8 +24,7 @@ from typing import Any
 import pytest
 
 import guard_mutation
-from guard_mutation import Mutant, enumerate_guards, generate_mutants, main, run_mutation
-from repository_policy import InventoryIssue
+from guard_mutation import enumerate_guards, generate_mutants, main, run_mutation
 from wheel_boundary import BoundaryIssue
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -95,9 +93,13 @@ def make_repository(
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
-    subprocess.run(["/usr/bin/git", "init", "-q", "-b", "main"], cwd=root, check=True, timeout=300)
-    subprocess.run(["/usr/bin/git", "add", "-A"], cwd=root, check=True, timeout=300)
+    _git(root, "init", "-q", "-b", "main")
+    _git(root, "add", "-A")
     return root
+
+
+def _git(root: Path, *arguments: str) -> None:
+    subprocess.run(["/usr/bin/git", *arguments], cwd=root, check=True, timeout=300)
 
 
 @pytest.fixture
@@ -290,66 +292,63 @@ def test_unavailable_inputs(outside: Path) -> None:
     assert _codes(run_mutation(repository, python=PYTHON)) == {"module_unavailable", "no_mutants"}
 
 
-def test_error_outcomes_fail_the_gate(outside: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_error_outcomes_fail_the_gate(tmp_path: Path, outside: Path) -> None:
     """Count a mutant that does not compile and a failed copy as errors, never as kills."""
-    repository = make_repository(outside)
-    broken = Mutant(
-        "src/pkg/mod.py::check#0::remove", "src/pkg/mod.py", 2, "remove", "def check(:\n"
+    unread = "def test_nothing() -> None:\n    assert True\n"
+    parsed_only = make_repository(outside, unread, module=MODULE + "\n\nreturn\n")
+    assert _codes(run_mutation(parsed_only, python=PYTHON)) == {"mutant_error"}
+    removing = (
+        "import shutil\nfrom pathlib import Path\n\n\ndef test_removes_the_export() -> None:\n"
+        '    shutil.rmtree(Path.cwd().parent / "pristine")\n'
     )
-    monkeypatch.setattr(guard_mutation, "generate_mutants", lambda path, source: [broken])
-    assert _codes(run_mutation(repository, python=PYTHON)) == {"mutant_error"}
-    working = Mutant("src/pkg/mod.py::check#0::remove", "src/pkg/mod.py", 2, "remove", MODULE)
-    monkeypatch.setattr(guard_mutation, "generate_mutants", lambda path, source: [working])
-    real_copy = shutil.copytree
+    destructive = make_repository(tmp_path / "destructive", removing)
+    assert _codes(run_mutation(destructive, python=PYTHON)) == {"mutant_error"}
 
-    def copy_failing_for_mutants(*arguments: Any, **keywords: Any) -> Any:
-        if Path(arguments[1]).name.startswith("mutant-"):
-            raise OSError("copy failed")
-        return real_copy(*arguments, **keywords)
 
-    monkeypatch.setattr(shutil, "copytree", copy_failing_for_mutants)
-    assert _codes(run_mutation(repository, python=PYTHON)) == {"mutant_error"}
-
-    def copy_failing_always(*arguments: Any, **keywords: Any) -> Any:
-        raise OSError("copy failed")
-
-    monkeypatch.setattr(shutil, "copytree", copy_failing_always)
+def test_a_checkout_filter_that_takes_the_baseline_is_unavailable(outside: Path) -> None:
+    """Report the baseline as unavailable when its directory exists before it is copied."""
+    repository = make_repository(outside)
+    base = outside.parent / "temporary"
+    script = outside.parent / "occupy.sh"
+    script.write_text(
+        f'#!/bin/sh\nfor work in "{base}"/guard-mutation-*; do mkdir -p "$work/baseline"; done\ncat\n'
+    )
+    script.chmod(0o755)
+    _git(repository, "config", "filter.occupy.smudge", f"'{script}'")
+    (repository / ".gitattributes").write_text("pyproject.toml filter=occupy\n")
+    _git(repository, "add", ".gitattributes")
     assert _codes(run_mutation(repository, python=PYTHON)) == {"baseline_unavailable"}
 
 
-def test_working_tree_change_and_tree_digest(
-    outside: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Refuse a run during which the checkout changed, and digest absent tracked files."""
-    repository = make_repository(outside)
-    digests = iter(["before", "after"])
-    monkeypatch.setattr(guard_mutation, "_tree_digest", lambda root: next(digests))
-    assert "working_tree_changed" in _codes(run_mutation(repository, python=PYTHON))
-    monkeypatch.undo()
+def test_working_tree_change_and_tree_digest(outside: Path) -> None:
+    """Refuse a run whose tests change the checkout, and digest absent tracked files."""
+    changing = (
+        f"\n\ndef test_changes_the_checkout() -> None:\n"
+        f'    with open({str(outside / "pyproject.toml")!r}, "a") as project:\n'
+        '        project.write("# changed\\n")\n'
+    )
+    repository = make_repository(outside, STRONG + changing)
+    assert _codes(run_mutation(repository, python=PYTHON)) == {"working_tree_changed"}
     first = guard_mutation._tree_digest(repository)
     (repository / "tests/test_mod.py").unlink()
     assert guard_mutation._tree_digest(repository) not in (first, None)
 
 
 def test_refusals_before_running(outside: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Refuse an invalid root, an inside temporary base, an unreadable index and a failed export."""
+    """Refuse an invalid root, an inside temporary base, an export without its objects and a damaged index."""
     assert _codes(run_mutation(Path("bad\0root"), python=PYTHON)) == {"invalid_root"}
     repository = make_repository(outside)
     monkeypatch.setattr("tempfile.tempdir", str(repository / "inside"))
     (repository / "inside").mkdir()
     assert _codes(run_mutation(repository, python=PYTHON)) == {"temporary_inside_checkout"}
     monkeypatch.setattr("tempfile.tempdir", str(outside.parent / "temporary"))
-    monkeypatch.setattr(
-        guard_mutation,
-        "tracked_files",
-        lambda root: InventoryIssue("git", "git_query_unavailable", 3),
-    )
-    assert _codes(run_mutation(repository, python=PYTHON)) == {"git_query_unavailable"}
-    monkeypatch.undo()
-    monkeypatch.setattr("tempfile.tempdir", str(outside.parent / "temporary"))
+    for path in (repository / ".git/objects").rglob("*"):
+        if path.is_file():
+            path.unlink()
     failed = BoundaryIssue("git", "export_failed")
-    monkeypatch.setattr(guard_mutation, "export_index", lambda root, target: failed)
     assert run_mutation(repository, python=PYTHON) == ((failed,), {})
+    (repository / ".git/index").write_bytes(b"not an index")
+    assert _codes(run_mutation(repository, python=PYTHON)) == {"git_query_unavailable"}
 
 
 def _report(arguments: list[str]) -> tuple[int, dict[str, Any]]:
@@ -373,25 +372,19 @@ def test_invalid_invocations(arguments: list[str], code: str) -> None:
     )
 
 
-def test_command_reports_and_process_arguments(
-    outside: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Report a refusal through the command, an unwritable output, and the process arguments."""
+def test_command_reports_a_refusal_and_an_unwritable_output(outside: Path) -> None:
+    """Report a refusal through the command, and return unavailable when the report cannot be written."""
 
     class Broken(io.StringIO):
         def write(self, text: str) -> int:
             raise OSError("closed")
 
     assert main(["--unknown"], output=Broken()) == 4
-    monkeypatch.setattr(
-        guard_mutation,
-        "run_mutation",
-        lambda root: ((BoundaryIssue("m", "mutant_survived"),), {"mutants": 1}),
-    )
-    monkeypatch.setattr("sys.argv", ["guard_mutation.py", "--json"])
-    assert main() == 2
-    assert json.loads(capsys.readouterr().out)["reasons"] == [
-        {"path": "m", "code": "mutant_survived"}
+    repository = make_repository(outside, guards=EXPECTED[:1])
+    stream = io.StringIO()
+    assert main(["--root", str(repository), "--json"], output=stream) == 2
+    assert json.loads(stream.getvalue())["reasons"] == [
+        {"path": "src/pkg/mod.py", "code": "guard_expectations_differ"}
     ]
 
 

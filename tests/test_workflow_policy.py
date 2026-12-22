@@ -148,6 +148,12 @@ def test_malformed_or_nonobject_workflow_source_refuses(candidate: Path, data: b
     ("field", "value", "code"),
     [
         ("on", {"push": {"paths": ["src/**"]}}, "required_trigger_surface_filtered"),
+        ("on", {"push": {"branches": ["main"]}}, "required_trigger_surface_filtered"),
+        (
+            "on",
+            {"push": {}, "pull_request": {}, "workflow_dispatch": {}},
+            "required_trigger_surface_filtered",
+        ),
         ("on", {"pull_request_target": {}}, "required_trigger_surface_filtered"),
         ("permissions", {"contents": "write"}, "permissions_not_read_only"),
         ("concurrency", None, "concurrency_not_selected"),

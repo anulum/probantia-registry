@@ -108,18 +108,16 @@ def test_the_first_line_is_the_interpreter_profile(
     assert all(isinstance(item, str) and "==" in item for item in plugins)
 
 
-def test_the_suite_turns_the_optimised_interpreter_warning_into_an_error(
+def test_the_suite_turns_every_warning_into_an_error(
     pytestconfig: pytest.Config,
 ) -> None:
-    """Keep the configured filter that makes an optimised run refuse."""
-    assert "error::pytest.PytestConfigWarning" in pytestconfig.getini("filterwarnings")
+    """Keep the one configured filter; it also makes an optimised run refuse."""
+    assert pytestconfig.getini("filterwarnings") == ["error"]
 
 
 def test_an_optimised_interpreter_is_refused_and_a_normal_one_passes(tmp_path: Path) -> None:
     """Run a passing test under python -O and normally, with the same warning filter."""
-    (tmp_path / "pytest.ini").write_text(
-        "[pytest]\nfilterwarnings =\n    error::pytest.PytestConfigWarning\n"
-    )
+    (tmp_path / "pytest.ini").write_text("[pytest]\nfilterwarnings =\n    error\n")
     (tmp_path / "test_probe.py").write_text("def test_pass():\n    pass\n")
     command = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "test_probe.py"]
     optimised = subprocess.run(

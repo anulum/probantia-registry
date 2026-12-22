@@ -301,7 +301,7 @@ def test_publication_job_cannot_gain_or_lose_a_step() -> None:
     steps.append(
         {
             "name": "Upload",
-            "uses": "github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3",
+            "uses": "github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c",
             "with": {"sarif_file": "scorecard-results.json"},
         }
     )

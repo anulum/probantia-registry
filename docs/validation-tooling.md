@@ -38,6 +38,9 @@ Run from the repository root using its selected development environment:
     make accessibility
     make link-check
     make style
+    make api-diff
+    make discipline
+    make packaging
     make semgrep
 
 The metadata command is also directly available:
@@ -94,6 +97,20 @@ The local pre-commit configuration runs native Ruff and NumPy docstrings, format
 
 `make style` runs typos over every tracked file, yamllint over the YAML files, pymarkdown over the Markdown documents, Vale with the house prose style over the same documents and toml-sort over the TOML files, and builds a draft changelog from the fragments. The preflight runs it, and the same checks run as commit hooks on the changed files. Their configuration is in pyproject.toml, .yamllint.yml and .vale.ini. The house prose style refuses self-praise and American spellings and ignores code.
 
+## Discipline checks
+
+`make discipline` holds the package to eight disciplines, and the preflight runs it. No function of the package has a McCabe complexity above 10; the recorded ceiling of the tools and tests is 36 and may only fall. basedpyright checks the package's types in strict mode beside mypy. import-linter holds the modules to one direction of imports, and a module that no layer names is refused. deptry compares the imports with the declared dependencies. pydoclint compares every docstring with its signature; the CI runs it as its own step too. The documented examples run as tests. The tests that import the package run under typeguard, which checks every annotated call, result and assignment of the package. The settings are in pyproject.toml, and a test holds every lane to a planted violation.
+
+The test suite runs in random order. pytest prints the seed, and `--randomly-seed=<seed>` repeats an order. It runs without typeguard, because typeguard rewrites the code and the rewritten lines hide branches from the coverage. A warning in a test is an error. `tests/test_properties.py` holds the strict JSON reader and its canonical form to generated values, with the standard library's encoder as the oracle.
+
+The last lane writes vulture's dead-code report. A finding never fails it and never removes anything, because unused code can be unfinished wiring; a person decides about each one. Reviewed on 22 December 2026, none of the findings is dead code: the HTML parser calls three methods of the documentation check, pytest calls five functions of the shard recorder and reads `pytest_plugins` in two test modules, the tar writer reads `linkname`, and three fields of the dependency report are written out with the whole record.
+
+::: dead_code_report
+
+## Packaging checks
+
+`make packaging`, also the preflight check `packaging`, reads the package the way an index and an installer do. validate-pyproject holds the project table to its schemas and every classifier to the published list. The package is then built offline from the Git index into `.tool-cache/packaging`: twine renders the long description the way PyPI does, and check-wheel-contents looks for misplaced, duplicate or foreign files in the wheel. `make dist` runs the last two on the release files as well. A test holds each of the three tools to a planted error.
+
 ## Changelog fragments
 
 Each user-visible change adds a fragment to `changelog.d`. Fragments come and go with every change, so the tree and index checks admit them by the form of their name instead of by a list. A fragment has the source header of every Markdown file and then its entry's text; the source check refuses one without the header or without text. The documentation check inspects fragments like the root documents, and the secret scan and the source inventory include them. `make changelog VERSION=X.Y.Z` compiles them with towncrier and leaves their headers out, and a release tag is refused while one is left.
@@ -142,11 +159,15 @@ Every make target, hook and maintained command runs its tools from one virtual e
 
 ::: project_environment
 
+## Exports of the development lock
+
+requirements-dev.in and its hash lock requirements-dev.txt are what every environment is built from. Two exports serve other installers: the dependency group `dev` in pyproject.toml, which names the same direct inputs, and pylock.dev.toml, the same selection as a PEP 751 lock. `tests/test_development_lock_export.py` refuses an export with another project, version or file than the hash lock admits.
+
 ## Development dependency alignment
 
 Development installation uses requirements-dev.txt both as the runtime lock and as isolated build constraints. This selects the hash-locked poetry-core backend for REUSE source builds. An isolated build with an incorrect backend artifact hash must refuse, even if the backend version matches. Cached installation and a fresh source build remain distinct evidence; neither proves bit-for-bit reproducibility of every installed payload.
 
-Run make dependencies or .venv/bin/python tools/check_dependency_alignment.py --root . --json. The check first selects dependency-provenance.json by a digest in maintained source. That receipt records all 29 direct development inputs, the complete 118-package reachable graph, original artifact identifiers and hashes, original installed METADATA digests, raw requirements, active extras and licence declarations. Each selected original artifact hash occurs in its package's actual lock block. The selected graph's active version requirements and extras closure were evaluated independently of the runtime checker. REUSE's selected source archive and locally built wheel metadata are recorded separately. There are no domain runtime dependencies.
+Run make dependencies or .venv/bin/python tools/check_dependency_alignment.py --root . --json. The check first selects dependency-provenance.json by a digest in maintained source. That receipt records all 41 direct development inputs, the complete 156-package reachable graph, original artifact identifiers and hashes, original installed METADATA digests, raw requirements, active extras and licence declarations. Each selected original artifact hash occurs in its package's actual lock block. The selected graph's active version requirements and extras closure were evaluated independently of the runtime checker. REUSE's selected source archive and locally built wheel metadata are recorded separately. There are no domain runtime dependencies.
 
 The command compares selected direct/hash locks, rejection-test lock, hooks, Make configuration, Python settings, native provenance and workflow inputs with maintained digests. It checks the actual executing interpreter, requires a virtual environment, compares every installed METADATA file, refuses unselected distribution metadata and requires the selected console files to exist and be executable. It also runs the read-only native-file verifier. Each input read is bounded to two MiB; the actual site-directory scan is bounded to 4096 entries. Source and metadata links, missing inputs and unsupported changes refuse with located fixed diagnostics. Received metadata cannot choose another path, policy, executable or error message.
 
@@ -248,7 +269,7 @@ Every direct child, whether a preflight check or a Git query, is launched by one
 
 ::: command_runner
 
-The maintained chain includes the seven repository controls, native file identity, lint/format/strict types, REUSE, strict native documentation, the style checks, Bandit, Gitleaks, Actionlint, offline Zizmor, both hash-locked vulnerability audits (pip-audit and osv-scanner on each lock), the installed-environment CycloneDX inventory and infrastructure tests. The secret scanner receives a temporary projection of the source-selected public files, excluding private docs and caches; its actual findings remain blocking. The two Python locks are audited in full without resolution or production-only filtering. The software inventories describe the actual installed tooling environment through CycloneDX and the native REUSE source cohort through SPDX, including actual source checksums and declared licences. Both source scanners consume a temporary projection containing only source-selected public inputs, so private documentation is excluded independently of native Git ignore handling. The source-spdx auxiliary command writes only its fixed cache artifact, refuses linked outputs and reports only this native source-inventory operation. The source SPDX excludes attribution sidecars, licence texts and the REUSE annotation recipe; it does not claim to inventory those ancillary bytes. Package source-artifact hashes and licence provenance are separately retained in dependency-provenance.json. No runtime distribution or empty package build is fabricated.
+The maintained chain includes the seven repository controls, native file identity, lint/format/strict types, REUSE, strict native documentation, the style, discipline and packaging checks, Bandit, Gitleaks, Actionlint, offline Zizmor, both hash-locked vulnerability audits (pip-audit and osv-scanner on each lock), the installed-environment CycloneDX inventory and infrastructure tests. The secret scanner receives a temporary projection of the source-selected public files, excluding private docs and caches; its actual findings remain blocking. The two Python locks are audited in full without resolution or production-only filtering. The software inventories describe the actual installed tooling environment through CycloneDX and the native REUSE source cohort through SPDX, including actual source checksums and declared licences. Both source scanners consume a temporary projection containing only source-selected public inputs, so private documentation is excluded independently of native Git ignore handling. The source-spdx auxiliary command writes only its fixed cache artifact, refuses linked outputs and reports only this native source-inventory operation. The source SPDX excludes attribution sidecars, licence texts and the REUSE annotation recipe; it does not claim to inventory those ancillary bytes. Package source-artifact hashes and licence provenance are separately retained in dependency-provenance.json. No runtime distribution or empty package build is fabricated.
 
 Make ci invokes the full preflight; make hook-check invokes the real configured hooks; make source-audit runs named source/workflow/native/static/lock checks; make sbom generates the actual environment CycloneDX inventory and source SPDX inventory. These commands do not establish hosted execution, all-file SBOM coverage, independent review or domain qualification. Hosted use follows the same inventory policy: branch main or a detached checkout, and either no remote or exactly one remote named origin at the canonical public remote.
 
@@ -311,12 +332,19 @@ A release is admitted only when `repository-domain.json` declares the `release_o
 
 ::: codemeta
 
+## Public API
+
+`make api-diff`, also the preflight check `api-diff` and a step of its own in the CI validation job, compares the package's public API with the newest `vX.Y.Z` release tag. It reads the tag's `src` tree with git, unpacks it into a temporary directory (only directories and regular files below `src`), and analyses both trees statically with griffe, so no released code is imported or run. Every breaking change griffe finds is listed by kind and object. A breaking change is refused unless the declared version, read through the release check, raises the minor version (before 1.0) or the major version (from 1.0) against that release. A checkout without release tags, or without git, is unavailable, never a pass. A release without a package has no public API; the report then says `compared: false`. The newest release, 0.0.1, is such a release.
+
+::: api_diff
+
 ## Workflow policy API
 
 Every job starts with Harden-Runner, pinned to one release commit with its action file and licence recorded in the workflow receipt. Each job whose outbound connections were recorded in audit mode now runs in block mode: it may reach only the endpoints its class of job contacted in every recorded run, and every other destination is blocked. The policy holds each hardening step to its exact name, mode and endpoint list, so one workflow cannot pass with another's list, and the job that only compares results may reach no endpoint. The two package publication jobs have no recorded run yet; they stay in audit mode, by exact contract, until a release run records their connections. The Semgrep and dependency-review jobs stay in audit mode for the same reason until their first runs are recorded. A new destination therefore fails the run until a reviewed change admits it.
 
 Every workflow except the two publications is read-only. The policy holds each of them to read-only token authority,
-the selected tooling environment and an approved operation sequence.
+the selected tooling environment and an approved operation sequence. The workflows that check a change run on every
+pull request and on pushes to main; a push to another branch starts nothing, because its pull request does.
 
 The Scorecard workflow is one exception; the package publication, described under the release steps, is the other. Publishing a result to the OpenSSF Scorecard service, which the
 Scorecard badge reads, needs a GitHub identity token. The service accepts a publishing workflow only without

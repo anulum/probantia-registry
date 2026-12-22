@@ -35,6 +35,7 @@ class _Group(Protocol):
 
     def __call__(self, argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> int:
         """Run the group with its own arguments and return its exit code."""
+        ...
 
 
 _GROUPS: dict[str, _Group] = {"describe": describe.main}
@@ -64,10 +65,10 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
 
     Parameters
     ----------
-    argv : sequence of str or None, optional
+    argv : Sequence[str] | None
         The group name followed by that group's arguments, for example ``describe``.
         Defaults to the process arguments. ``--help`` prints the groups.
-    output : text stream or None, optional
+    output : TextIO | None
         Report destination, defaulting to standard output. It is passed on to the group.
 
     Returns
@@ -75,6 +76,12 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
     int
         The group's exit code. 4, with a JSON ``invalid_invocation`` report, when no
         known group is named. Help exits zero.
+
+    Examples
+    --------
+    >>> main(["unknown"])
+    {"code": "invalid_arguments", "status": "invalid_invocation"}
+    4
     """
     stream = sys.stdout if output is None else output
     arguments = list(sys.argv[1:] if argv is None else argv)

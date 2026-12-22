@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import Literal, NoReturn
+from typing import Literal, NoReturn, cast
 
 type JsonValue = None | bool | int | str | list[JsonValue] | dict[str, JsonValue]
 
@@ -43,7 +43,7 @@ class StrictJsonError(ValueError):
 
     Parameters
     ----------
-    code : str
+    code : StrictJsonCode
         Stable refusal code.
     detail : str
         Bounded human-readable context that never echoes document content.
@@ -173,39 +173,46 @@ def _string(text: str) -> str:
 _CONTROL = {"\b": "\\b", "\f": "\\f", "\n": "\\n", "\r": "\\r", "\t": "\\t"}
 
 
+def _scalar(value: object) -> str | None:
+    """Return the text of a null, boolean, integer or string, and None for any other value."""
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if type(value) is int:
+        if not -I_JSON_MAX <= value <= I_JSON_MAX:
+            raise StrictJsonError("integer_out_of_range", "an integer exceeds the I-JSON range")
+        return str(value)
+    return _string(value) if type(value) is str else None
+
+
+def _members(value: dict[object, object]) -> list[tuple[str, object]]:
+    """Return an object's members sorted by the UTF-16 code units of their keys."""
+    members: list[tuple[str, object]] = []
+    for key, item in value.items():
+        if type(key) is not str:
+            raise StrictJsonError("unsupported_value", "object keys must be strings")
+        members.append((key, item))
+    return sorted(members, key=lambda member: _utf16_order(member[0]))
+
+
 def _serialise(value: object, depth: int, out: list[str]) -> None:
     if depth > MAX_DEPTH:
         raise StrictJsonError("nesting_too_deep", f"nesting exceeds {MAX_DEPTH} levels")
-    if value is None:
-        out.append("null")
-    elif value is True:
-        out.append("true")
-    elif value is False:
-        out.append("false")
-    elif type(value) is int:
-        if not -I_JSON_MAX <= value <= I_JSON_MAX:
-            raise StrictJsonError("integer_out_of_range", "an integer exceeds the I-JSON range")
-        out.append(str(value))
-    elif type(value) is str:
-        out.append(_string(value))
+    scalar = _scalar(value)
+    if scalar is not None:
+        out.append(scalar)
     elif type(value) is list:
         out.append("[")
-        for index, item in enumerate(value):
-            if index:
-                out.append(",")
+        for index, item in enumerate(cast("list[object]", value)):
+            out.append("," if index else "")
             _serialise(item, depth + 1, out)
         out.append("]")
     elif type(value) is dict:
-        keys = list(value)
-        if not all(type(key) is str for key in keys):
-            raise StrictJsonError("unsupported_value", "object keys must be strings")
         out.append("{")
-        for index, key in enumerate(sorted(keys, key=_utf16_order)):
-            if index:
-                out.append(",")
-            out.append(_string(key))
-            out.append(":")
-            _serialise(value[key], depth + 1, out)
+        for index, (key, item) in enumerate(_members(cast("dict[object, object]", value))):
+            out.append(("," if index else "") + _string(key) + ":")
+            _serialise(item, depth + 1, out)
         out.append("}")
     elif type(value) is float:
         raise StrictJsonError("float_not_allowed", "exact non-integers travel as decimal strings")
@@ -231,11 +238,10 @@ def canonical_bytes(value: JsonValue) -> bytes:
     bytes
         UTF-8 bytes with members sorted by UTF-16 code units and no whitespace.
 
-    Raises
-    ------
-    StrictJsonError
-        For floats, out-of-range integers, lone surrogates, non-string keys,
-        unsupported types or nesting deeper than ``MAX_DEPTH``.
+    Notes
+    -----
+    Floats, out-of-range integers, lone surrogates, non-string keys, unsupported
+    types and nesting deeper than ``MAX_DEPTH`` are refused with ``StrictJsonError``.
     """
     out: list[str] = []
     _serialise(value, 1, out)

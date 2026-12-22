@@ -42,7 +42,11 @@ def test_actual_workflow_source_decodes_without_losing_native_scalar_types(filen
     value = load_workflow_yaml((ROOT / name).read_bytes(), name)
     assert isinstance(value, dict)
     assert value["permissions"] == {"contents": "read"}
-    assert value["on"] == {"push": {}, "pull_request": {}, "workflow_dispatch": {}}
+    assert value["on"] == {
+        "push": {"branches": ["main"]},
+        "pull_request": {},
+        "workflow_dispatch": {},
+    }
     assert type(value["jobs"]["validation"]["timeout-minutes"]) is int
 
 

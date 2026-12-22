@@ -24,7 +24,22 @@
           "kind": "raise"
         },
         {
-          "count": 4,
+          "count": 1,
+          "function": "_scalar",
+          "kind": "raise"
+        },
+        {
+          "count": 3,
+          "function": "_scalar",
+          "kind": "return"
+        },
+        {
+          "count": 1,
+          "function": "_members",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
           "function": "_serialise",
           "kind": "raise"
         }

@@ -352,17 +352,26 @@ def _declared(entry: Mapping[str, object]) -> list[str]:
     return sorted(str(item) for item in declared) if isinstance(declared, list) else []
 
 
-def _population_issues(probe: object, project: Project) -> list[BoundaryIssue]:
-    if not isinstance(probe, dict):
+def _population_issues(
+    probe: tuple[int, object] | BoundaryIssue, project: Project
+) -> list[BoundaryIssue]:
+    """Compare the probe's report with the project; a probe that did not start or failed has none."""
+    if isinstance(probe, BoundaryIssue):
+        return [probe]
+    returncode, report = probe
+    if returncode != 0 or not isinstance(report, dict):
         return [BoundaryIssue("probe", "probe_report_invalid")]
     issues: list[BoundaryIssue] = []
-    if probe.get("installed") is not True:
+    if report.get("installed") is not True:
         issues.append(BoundaryIssue(project.import_name, "imported_outside_installation"))
-    if probe.get("version") != project.version or probe.get("metadata_version") != project.version:
+    if (
+        report.get("version") != project.version
+        or report.get("metadata_version") != project.version
+    ):
         issues.append(BoundaryIssue(project.import_name, "installed_version_differs"))
-    if probe.get("scripts") != list(project.scripts):
+    if report.get("scripts") != list(project.scripts):
         issues.append(BoundaryIssue("console_scripts", "installed_scripts_differ"))
-    modules = probe.get("modules")
+    modules = report.get("modules")
     modules = modules if isinstance(modules, dict) else {}
     for entry in CAPABILITIES:
         name = str(entry["module"])
@@ -497,10 +506,7 @@ def _exercise(
         "modules": [str(entry["module"]) for entry in CAPABILITIES],
     }
     probe = _child([str(python), "-I", "-c", _PROBE, json.dumps(spec)], work / "cases", cache)
-    if isinstance(probe, BoundaryIssue):
-        issues.append(probe)
-    else:
-        issues.extend(_population_issues(probe[1] if probe[0] == 0 else None, project))
+    issues.extend(_population_issues(probe, project))
     if not isinstance(cases, list) or not cases:
         issues.append(BoundaryIssue(CASES, "no_boundary_cases"))
         return issues
