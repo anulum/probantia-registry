@@ -14,7 +14,7 @@ from pathlib import Path
 
 from check_repository_metadata import LIFECYCLE, SCOPE
 
-PROVENANCE_SHA256 = "e260bc350643fe671e4500dfe0e967835a71eb421dc43e146e24cffd600823ac"
+PROVENANCE_SHA256 = "8fafa51b8d63d93a219d35e3a2ef5355c43bbc2e5359d82eda23f5c158192de1"
 ROLES = {
     "ci.yml": "correctness",
     "pre-commit.yml": "hook-parity",
@@ -29,7 +29,7 @@ ROLES = {
 }
 CHECKOUT = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 SETUP_UV = "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951"
-CODEQL_INIT = "github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934"
+CODEQL_INIT = "github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3"
 #: The runner's network egress is blocked in every job outside the endpoints its audit runs recorded.
 HARDEN_RUNNER = "step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab"
 _TOOLING_ENDPOINTS = (
@@ -90,7 +90,7 @@ HARDEN_AUDIT_STEP: dict[str, object] = {
     "uses": HARDEN_RUNNER,
     "with": {"egress-policy": "audit"},
 }
-CODEQL_ANALYZE = "github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934"
+CODEQL_ANALYZE = "github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3"
 PUBLICATION_ACTION = "ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5"
 PUBLICATION_SCOPE = "$" + "{{ github.event.repository.private == false }}"
 PUBLICATION_TRIGGERS: dict[str, object] = {
@@ -120,7 +120,7 @@ PUBLICATION_STEPS: list[dict[str, object]] = [
         },
     },
 ]
-UV_CHECKSUM = "0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab"
+UV_CHECKSUM = "5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9"
 MAX_BYTES = 262_144
 
 
@@ -145,8 +145,8 @@ APPROVED_OPERATIONS: dict[str, list[tuple[str, str]]] = {
             "run",
             "mkdir -p .tool-cache/codeql\ncurl --fail --location --proto '=https' --tlsv1.2 --max-time 300 --output .tool-cache/codeql/bundle.tar.gz https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.6/codeql-bundle-linux64.tar.gz\nsha256sum --check --strict <<'CHECKSUM'\n89824352b54c92eaff54dfcd27cfada6cb579a4c09d6668eba01a32d5a63745d  .tool-cache/codeql/bundle.tar.gz\nCHECKSUM\ntest \"$(wc -c < .tool-cache/codeql/bundle.tar.gz)\" -eq 696152722",
         ),
-        ("uses", "github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934"),
-        ("uses", "github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934"),
+        ("uses", "github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3"),
+        ("uses", "github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3"),
     ],
     "docs.yml": [*BASE_OPERATIONS, ("run", "make docs"), ("run", "make accessibility")],
     "link-check.yml": [*BASE_OPERATIONS, ("run", "make link-check")],
@@ -166,7 +166,7 @@ UPLOAD_ARTIFACT = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646
 DOWNLOAD_ARTIFACT = "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333"
 SHARD_COUNT = 4
 SETUP_UV_INPUTS: dict[str, object] = {
-    "version": "0.13.15",
+    "version": "0.14.0",
     "checksum": UV_CHECKSUM,
     "python-version": "3.13.16",
     "python-arch": "x86_64",

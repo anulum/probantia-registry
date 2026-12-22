@@ -35,9 +35,9 @@
     },
     {
       "repo": "github/codeql-action",
-      "selected_tag": "v4.39.5",
-      "annotated_tag": "e274593ecfcbcdc39c8f034978d84614cebcb71d",
-      "commit": "915412ff23e8b7659517e607487dbeae018f2934",
+      "selected_tag": "v4.39.6",
+      "annotated_tag": "ffc7fcb0bf2af26a8781c331b5da2f3c9cbe7a2e",
+      "commit": "819595899d1cfe1cc8699600736abce75d59edb3",
       "action_path": "init/action.yml",
       "action_sha256": "1736c835aa095a368d943eeb451dfa01e841ef411490171668b13de57bfb6820",
       "licence": {
@@ -46,7 +46,7 @@
         "sha256": "3243761cbac07e6d169a5a2f4e7c25cc544da85248e735df74c3672e055cc87b",
         "bytes": 1063
       },
-      "source_url": "https://github.com/github/codeql-action/tree/915412ff23e8b7659517e607487dbeae018f2934",
+      "source_url": "https://github.com/github/codeql-action/tree/819595899d1cfe1cc8699600736abce75d59edb3",
       "action_bytes": 8911
     },
     {
@@ -205,14 +205,14 @@
     "custody": "vendored byte for byte under vendor/axe-core-4.14.1/ (axe.min.js, LICENSE); never downloaded by a job"
   },
   "uv_archive": {
-    "version": "0.13.15",
-    "bytes": 17665243,
-    "github_release_digest": "sha256:0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab"
+    "version": "0.14.0",
+    "bytes": 17300110,
+    "github_release_digest": "sha256:5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9"
   },
   "python_manifest": {
-    "source": "https://github.com/astral-sh/uv/blob/4beab086383cda16c11141168a697f9ef11197db/crates/uv-python-managed/download-metadata.json",
-    "bytes": 3932580,
-    "sha256": "310c8e3bd3b6c84195f4503623016f6da62b4fdb1802f2440156a7917d039d7f",
+    "source": "https://github.com/astral-sh/uv/blob/5fa93ac02c84eea0a6dd6eb672562b94d79a75a6/crates/uv-python-managed/download-metadata.json",
+    "bytes": 3978648,
+    "sha256": "1938af2abff3209664973c568757ac5c8be0d20edac54acbd8438cb19a52fd85",
     "selected_python": "3.13.16",
     "selected_linux_x86_64_sha256": "d0080766b6b74aeb81e1949ef0d9a20e6c17f7b160fb295a69b936ccb17660be"
   },

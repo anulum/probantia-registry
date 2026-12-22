@@ -15,21 +15,21 @@ cyclonedx-bom==9.0.2
 jsonschema==4.26.0
 markdown==3.11.4
 mkdocs==1.6.1
-mkdocs-material==9.8.2
+mkdocs-material==9.8.3
 mkdocstrings-python==2.0.11
-mypy==2.4.1
+mypy==2.5.0
 packaging==26.4
 pip-audit==2.10.1
 pre-commit==4.7.0
 pytest==9.2.0
 pytest-cov==7.1.0
-PyYAML==6.0.4
+PyYAML==6.0.5
 reuse==6.3.0
-ruff==0.17.7
+ruff==0.17.8
 types-jsonschema==4.26.0.20261006
 types-Markdown==3.11.4.20261206
 types-PyYAML==6.0.12.20261206
-uv==0.13.15
+uv==0.14.0
 zizmor==1.33.1
 
 # Required verified-source wheel builder for REUSE on Python 3.13.
