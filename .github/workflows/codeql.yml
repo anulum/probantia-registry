@@ -35,7 +35,7 @@ jobs:
       CI_SOURCE_SCOPE: maintained-python-and-repository
     steps:
     - name: Block the runner's network egress outside the recorded endpoints
-      uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab
+      uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
       with:
         egress-policy: block
         allowed-endpoints: >-
@@ -81,7 +81,7 @@ jobs:
         CHECKSUM
         test "$(wc -c < .tool-cache/codeql/bundle.tar.gz)" -eq 696152722
     - name: Initialise the actual Python analysis
-      uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3
+      uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
       with:
         languages: python
         build-mode: none
@@ -94,7 +94,7 @@ jobs:
         ram: 4096
         threads: 2
     - name: Analyse without publishing results
-      uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3
+      uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
       with:
         upload: never
         upload-database: false
