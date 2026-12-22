@@ -298,7 +298,7 @@ def test_the_command_line_entry_point_reports_through_the_process_status(tmp_pat
         cwd=SOURCE,
         capture_output=True,
         text=True,
-        timeout=60,
+        timeout=300,
         check=False,
     )
     assert result.returncode == 3, result.stderr

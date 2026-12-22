@@ -477,7 +477,7 @@ def test_command_runs_as_a_real_process() -> None:
         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
         capture_output=True,
         text=True,
-        timeout=60,
+        timeout=300,
         check=False,
     )
     assert result.returncode == 4, result.stderr

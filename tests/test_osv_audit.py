@@ -341,7 +341,7 @@ def test_the_real_scanner_parses_every_pinned_package_offline(tmp_path: Path, lo
             "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY": str(cache),
         },
         capture_output=True,
-        timeout=60,
+        timeout=300,
         check=False,
     )
     assert result.returncode == 127, result.stderr[-400:]
@@ -357,7 +357,7 @@ def test_dependency_audits_verify_the_scanner_before_running_it() -> None:
         cwd=SOURCE,
         text=True,
         capture_output=True,
-        timeout=30,
+        timeout=300,
         check=True,
     )
     lines = result.stdout.splitlines()
@@ -385,7 +385,7 @@ def test_the_command_line_entry_point_reports_through_the_process_status(checkou
         cwd=SOURCE,
         capture_output=True,
         text=True,
-        timeout=60,
+        timeout=300,
         check=False,
     )
     assert result.returncode == 0, result.stderr

@@ -61,7 +61,7 @@ def test_shift_mtimes(tmp_path: Path) -> None:
 def test_export_failures(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Refuse an export when Git fails and report it unavailable when Git cannot start."""
     subprocess.run(
-        ["/usr/bin/git", "init", "-q", "-b", "main"], cwd=tmp_path, check=True, timeout=30
+        ["/usr/bin/git", "init", "-q", "-b", "main"], cwd=tmp_path, check=True, timeout=300
     )
     (tmp_path / "existing").mkdir()
     (tmp_path / "existing" / "file").write_text("x")
@@ -191,7 +191,7 @@ def test_command_runs_as_a_real_process() -> None:
         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
         capture_output=True,
         text=True,
-        timeout=60,
+        timeout=300,
         check=False,
     )
     assert result.returncode == 4, result.stderr

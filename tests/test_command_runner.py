@@ -24,10 +24,10 @@ ECHO = "import sys; sys.stdout.buffer.write(sys.stdin.buffer.read()); sys.stderr
 def test_captured_output_and_status_are_returned(tmp_path: Path) -> None:
     """Standard input reaches the child; captured output and status come back; stderr is dropped."""
     code, out = run_child(
-        [sys.executable, "-c", ECHO], cwd=tmp_path, timeout=30, input_bytes=b"a\0b"
+        [sys.executable, "-c", ECHO], cwd=tmp_path, timeout=300, input_bytes=b"a\0b"
     )
     assert (code, out) == (0, b"a\0b")
-    code, out = run_child([sys.executable, "-c", "raise SystemExit(5)"], cwd=tmp_path, timeout=30)
+    code, out = run_child([sys.executable, "-c", "raise SystemExit(5)"], cwd=tmp_path, timeout=300)
     assert (code, out) == (5, b"")
 
 
@@ -37,7 +37,7 @@ def test_file_streams_receive_output_and_nothing_is_returned(tmp_path: Path) -> 
         code, data = run_child(
             [sys.executable, "-c", ECHO],
             cwd=tmp_path,
-            timeout=30,
+            timeout=300,
             input_bytes=b"x",
             stdout=out,
             stderr=err,
@@ -53,7 +53,7 @@ def test_environment_is_complete_and_working_directory_is_used(tmp_path: Path) -
         "import os; print(os.environ.get('ONLY', '-'), os.environ.get('HOME', '-'), os.getcwd())"
     )
     code, out = run_child(
-        [sys.executable, "-c", script], cwd=tmp_path, timeout=30, environment={"ONLY": "1"}
+        [sys.executable, "-c", script], cwd=tmp_path, timeout=300, environment={"ONLY": "1"}
     )
     assert code == 0 and out.decode().split() == ["1", "-", str(tmp_path)]
 

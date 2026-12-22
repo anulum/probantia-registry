@@ -73,7 +73,7 @@ def test_actual_cli_scoped_json_text_help_and_invocation_errors(
         cwd=ROOT,
         capture_output=True,
         text=True,
-        timeout=30,
+        timeout=300,
         check=False,
         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
     )

@@ -54,7 +54,7 @@ ENTRY: dict[str, Any] = {
 
 def _git(root: Path, *arguments: str) -> None:
     subprocess.run(
-        ["/usr/bin/git", *arguments], cwd=root, check=True, capture_output=True, timeout=30
+        ["/usr/bin/git", *arguments], cwd=root, check=True, capture_output=True, timeout=300
     )
 
 

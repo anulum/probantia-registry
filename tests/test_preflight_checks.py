@@ -161,7 +161,7 @@ def test_single_named_check_cli_and_destination_failures(tmp_path: Path) -> None
         cwd=ROOT,
         capture_output=True,
         text=True,
-        timeout=30,
+        timeout=300,
         check=False,
         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
     )
@@ -212,7 +212,7 @@ def test_real_software_inventories_match_source_bytes_and_installed_versions(
     )
     monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     subprocess.run(
-        ["git", "init", "-q", "--initial-branch=main"], cwd=tmp_path, check=True, timeout=15
+        ["git", "init", "-q", "--initial-branch=main"], cwd=tmp_path, check=True, timeout=300
     )
     private = tmp_path / "docs/internal/nonsecret-inventory-fixture.md"
     private.parent.mkdir(parents=True)

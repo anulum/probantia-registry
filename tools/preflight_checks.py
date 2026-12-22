@@ -127,7 +127,8 @@ CHECKS = (
     ),
     Check("dependency-audits", ("/usr/bin/make", "dependency-audits"), 300),
     Check("sbom", ("/usr/bin/make", "sbom"), 120),
-    Check("tests", ("/usr/bin/make", "test-ci"), 900),
+    # The complete suite in one process with coverage; a loaded machine needs more than 900 s for it.
+    Check("tests", ("/usr/bin/make", "test-ci"), 1800),
     Check("wheel-boundary", (PYTHON, "tools/wheel_boundary.py", "--json"), 600, "wheel_boundary"),
     Check("repro-build", (PYTHON, "tools/repro_build.py", "--json"), 600, "repro_build"),
     Check("guard-mutation", (PYTHON, "tools/guard_mutation.py", "--json"), 1800, "guard_mutation"),

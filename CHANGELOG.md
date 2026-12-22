@@ -14,6 +14,12 @@ PROBANTIA-REGISTRY — repository foundation
 
 ### Changed
 
+- The local preflight allows the complete serial test suite 1800 seconds instead of 900, the limit the guard-mutation
+  check already has: on a loaded machine the suite exceeded 900 seconds and the preflight reported the check as
+  unavailable. The tests, the 100 % coverage gate and the sharded CI are unchanged.
+- A child process started by a test may take 300 seconds instead of 10 to 60: on a loaded machine a real documentation
+  build exceeded 30 seconds and its test failed although nothing hung. The limit only ends a hung child; the test that
+  asserts an expired limit keeps its half second.
 - The development inputs pytest-xdist 3.8.0 → 3.9.0, ruff 0.17.6 → 0.17.7 and uv 0.13.14 → 0.13.15 move, Dependabot's
   monthly proposal taken by this repository's own commit: the lock is recompiled from its inputs with the other pins as
   preferences, the CI and the development container install uv 0.13.15 by the size and digest of its release archive,

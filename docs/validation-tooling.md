@@ -233,8 +233,9 @@ Run a single named check as its own scoped operation with .venv/bin/python tools
 
 ## Sharded CI correctness
 
-Locally, make ci runs the full serial preflight. In CI the same work is split so that the slowest part sets the
-wall time instead of the sum:
+Locally, make ci runs the full serial preflight; its tests check runs the complete suite in one process and may
+take up to 1800 seconds. In CI the same work is split so that the slowest part sets the wall time instead of the
+sum:
 
 - the shard plan job lists every test module under tests and assigns each to exactly one of four shards, longest
   first, using the module durations recorded from the last successful run on main (a module without a record

@@ -95,8 +95,8 @@ def make_repository(
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
-    subprocess.run(["/usr/bin/git", "init", "-q", "-b", "main"], cwd=root, check=True, timeout=30)
-    subprocess.run(["/usr/bin/git", "add", "-A"], cwd=root, check=True, timeout=30)
+    subprocess.run(["/usr/bin/git", "init", "-q", "-b", "main"], cwd=root, check=True, timeout=300)
+    subprocess.run(["/usr/bin/git", "add", "-A"], cwd=root, check=True, timeout=300)
     return root
 
 
@@ -413,7 +413,7 @@ def test_command_runs_as_a_real_process() -> None:
         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
         capture_output=True,
         text=True,
-        timeout=60,
+        timeout=300,
         check=False,
     )
     assert result.returncode == 4, result.stderr
