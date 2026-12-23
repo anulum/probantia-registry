@@ -17,6 +17,9 @@ from mkdocs.structure.files import File, Files
 
 from documentation_policy import RENDERED_ROOT_DOCUMENTS, DocumentationIssue, _read
 
+#: The reservation of text and data mining that NOTICE.md makes, as the TDM Reservation Protocol reads it from a
+#: page. The files the protocol reads from the root of a host belong to the site of the domain, not to this one.
+MINING_RESERVATION = '<meta name="tdm-reservation" content="1">'
 #: Accessibility corrections of the theme, found by the accessibility check (WCAG 2.2 A and AA): the footer notice at
 #: the theme's readable footer contrast, links inside text underlined so colour is not their only mark, and code
 #: blocks wrapped so no region needs keyboard scrolling; the highlighter's muted colours (comments, generic output,
@@ -66,7 +69,7 @@ def on_files(files: Files, *, config: MkDocsConfig) -> Files:
 
 
 def on_post_page(output: str, *, page: object, config: MkDocsConfig) -> str:
-    """Add the theme's accessibility corrections to every rendered page.
+    """Add the mining reservation and the theme's accessibility corrections to every rendered page.
 
     Parameters
     ----------
@@ -80,7 +83,7 @@ def on_post_page(output: str, *, page: object, config: MkDocsConfig) -> str:
     Returns
     -------
     str
-        The page with the correction style as the last element of its head.
+        The page with both as the last elements of its head.
 
     Raises
     ------
@@ -91,7 +94,7 @@ def on_post_page(output: str, *, page: object, config: MkDocsConfig) -> str:
 
 
 def on_post_template(output_content: str, *, template_name: str, config: MkDocsConfig) -> str:
-    """Add the same corrections to the not-found page, which the theme renders as a template.
+    """Add the same elements to the not-found page, which the theme renders as a template.
 
     Parameters
     ----------
@@ -105,7 +108,7 @@ def on_post_template(output_content: str, *, template_name: str, config: MkDocsC
     Returns
     -------
     str
-        The not-found page with the correction style; any other template unchanged.
+        The not-found page with both elements; any other template unchanged.
 
     Raises
     ------
@@ -118,7 +121,7 @@ def on_post_template(output_content: str, *, template_name: str, config: MkDocsC
 def _styled(output: str) -> str:
     if output.count("</head>") != 1:
         raise PluginError("Rendered page without a single head end")
-    return output.replace("</head>", ACCESSIBILITY_STYLE + "</head>")
+    return output.replace("</head>", MINING_RESERVATION + ACCESSIBILITY_STYLE + "</head>")
 
 
 def _pages(entries: object) -> list[tuple[int, str, str]]:

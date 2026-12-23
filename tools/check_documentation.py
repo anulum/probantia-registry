@@ -34,6 +34,7 @@ from documentation_policy import (
     RELEASE_TAG_URL_PREFIX,
     RENDERED_ROOT_DOCUMENTS,
     ROOT_DOCUMENTS,
+    SITE_PATH,
     UNSUPPORTED_CLAIM,
     DocumentationIssue,
     DocumentationReport,
@@ -317,6 +318,7 @@ def _link_issues(
     anchors: dict[Path, frozenset[str]],
     version: str,
     declared: bool,
+    base: str = "/",
 ) -> list[DocumentationIssue]:
     reasons: list[DocumentationIssue] = []
     for index, value in enumerate(document.links):
@@ -345,8 +347,11 @@ def _link_issues(
         target = Path(os.path.abspath(root / name)).parent / decoded
         if not link.path:
             target = root / name
-        elif link.path.startswith("/"):
-            target = root / unquote(link.path).lstrip("/")
+        elif decoded.startswith("/"):
+            if not decoded.startswith(base):
+                reasons.append(DocumentationIssue(location, "local_link_outside_scope"))
+                continue
+            target = root / decoded.removeprefix(base).lstrip("/")
         target = Path(os.path.abspath(target))
         try:
             relative = target.relative_to(root)
@@ -516,6 +521,7 @@ def validate_documentation(root: Path) -> DocumentationReport:
                 site_anchors,
                 version,
                 declared,
+                SITE_PATH,
             )
         )
     required_text = {

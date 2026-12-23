@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 from typing import TextIO
 
+from site_workflow_rules import SITE_JOBS, check_site_jobs, check_site_workflow
 from workflow_rules import (
     CHANGE_TRIGGERS,
     CI_JOBS,
@@ -88,8 +89,8 @@ def _read_only_workflow_issues(name: str, value: dict[object, object]) -> list[W
 def validate_workflow_policy(root: Path) -> WorkflowReport:
     """Inspect every required source-selected workflow definition.
 
-    All are read-only but two: the Scorecard publication and, after the release
-    transition, the package publication. Each of them is held to its own exact contract.
+    All are read-only but three: the Scorecard publication, the documentation site and, after the
+    release transition, the package publication. Each of them is held to its own exact contract.
 
     Parameters
     ----------
@@ -142,6 +143,7 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
         top_level = {
             "publication": check_publication_workflow,
             "package-publication": check_package_workflow,
+            "site-publication": check_site_workflow,
         }.get(ROLES[filename], _read_only_workflow_issues)
         reasons.extend(top_level(name, value))
         pending: list[object] = [value]
@@ -162,6 +164,7 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
             "correctness": set(CI_JOBS),
             "publication": {"publication"},
             "package-publication": set(PACKAGE_JOBS),
+            "site-publication": set(SITE_JOBS),
         }.get(ROLES[filename], {"validation"})
         if set(jobs) != expected_jobs:
             reasons.append(WorkflowIssue(name, "job_set_not_classified"))
@@ -169,6 +172,8 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
             reasons.extend(check_ci_jobs(name, jobs))
         elif ROLES[filename] == "package-publication":
             reasons.extend(check_package_jobs(name, jobs))
+        elif ROLES[filename] == "site-publication":
+            reasons.extend(check_site_jobs(name, jobs))
         else:
             for job in jobs.values():
                 reasons.extend(check_job_policy(name, job))

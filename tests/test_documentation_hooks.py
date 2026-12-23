@@ -21,6 +21,7 @@ from mkdocs.structure.files import get_files
 
 from documentation_hooks import (
     ACCESSIBILITY_STYLE,
+    MINING_RESERVATION,
     _pages,
     on_files,
     on_post_build,
@@ -128,13 +129,14 @@ def test_real_registered_hook_builds_all_policy_routes(policy_checkout: Path) ->
         ).visible_text
 
 
-def test_every_rendered_page_and_the_not_found_page_carry_the_accessibility_style(
+def test_every_rendered_page_carries_the_mining_reservation_and_the_accessibility_style(
     policy_checkout: Path,
 ) -> None:
-    """Add the correction style once to each page and to the not-found template, and to nothing else."""
+    """Add both elements once to each page and to the not-found template, and to nothing else."""
     config = load_config(str(policy_checkout / "mkdocs.yml"))
     page = "<html><head><title>t</title></head><body></body></html>"
-    styled = page.replace("</head>", ACCESSIBILITY_STYLE + "</head>")
+    added = MINING_RESERVATION + ACCESSIBILITY_STYLE
+    styled = page.replace("</head>", added + "</head>")
     assert on_post_page(page, page=None, config=config) == styled
     assert on_post_template(page, template_name="404.html", config=config) == styled
     assert on_post_template(page, template_name="sitemap.xml", config=config) == page
@@ -143,7 +145,7 @@ def test_every_rendered_page_and_the_not_found_page_carry_the_accessibility_styl
             on_post_page(broken, page=None, config=config)
     site = SOURCE / ".tool-cache/site"
     for built in (site / "index.html", site / "404.html"):
-        assert built.read_text(encoding="utf-8").count(ACCESSIBILITY_STYLE) == 1
+        assert built.read_text(encoding="utf-8").count(added) == 1
 
 
 def test_llms_index_lists_every_navigation_page(policy_checkout: Path, tmp_path: Path) -> None:

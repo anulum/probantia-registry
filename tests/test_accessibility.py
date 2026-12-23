@@ -68,7 +68,8 @@ def checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (site / "guide/index.html").write_text(PAGE.format('<a href="/assets/x.css">x</a>'))
     (site / "404.html").write_text(
         PAGE.format(
-            '<link rel="stylesheet" href="/assets/x.css"><img src="//cdn.invalid/x.png" alt="x">'
+            '<link rel="stylesheet" href="/probantia-registry/assets/x.css"><img src="//cdn.invalid/x.png" alt="x">'
+            '<a href="/elsewhere/">x</a>'
         )
     )
     (root / AXE).parent.mkdir(parents=True)
@@ -125,6 +126,7 @@ def test_every_page_passing_is_a_pass_with_the_selected_command(checkout: Path) 
     texts = {Path(cast(list[str], call["argv"])[-1]).name: str(call["text"]) for call in calls}
     assert texts["404.html"].count('href="./assets/x.css"') == 1
     assert 'src="//cdn.invalid/x.png"' in texts["404.html"]
+    assert 'href="/elsewhere/"' in texts["404.html"]
     assert 'href="/assets/x.css"' in texts["index.html"]
     assert all("axe.run(document" in text for text in texts.values())
     assert all(

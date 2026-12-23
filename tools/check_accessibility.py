@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import BinaryIO, TextIO
 
 from command_runner import ChildUnavailableError, run_child
+from documentation_policy import SITE_PATH
 
 SITE = ".tool-cache/site"
 AXE = "vendor/axe-core-4.14.1/axe.min.js"
@@ -81,7 +82,7 @@ RUNNER = (
     "window.addEventListener('load',function(){setTimeout(go,1000);});"
 )
 _RESULT = re.compile(r"<!--AXE-RESULT (.*?)-->", re.S)
-_ROOT_ABSOLUTE = re.compile(r'((?:href|src)=")/(?!/)')
+_ROOT_ABSOLUTE = re.compile(r'((?:href|src)=")' + re.escape(SITE_PATH))
 
 
 @dataclass(frozen=True)
@@ -215,8 +216,8 @@ def instrument(site: Path, page: str, axe: Path) -> AccessibilityIssue | None:
     Returns
     -------
     AccessibilityIssue or None
-        None when the page received the runner. The site's not-found page names its assets from the site root, as a
-        server serves it; in the copy those names are mapped onto the site root.
+        None when the page received the runner. The site's not-found page names its assets with the path the site
+        has on its server; in the copy those names are mapped onto the site root.
     """
     path = site / page
     if path.is_symlink():

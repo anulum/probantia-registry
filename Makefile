@@ -22,6 +22,19 @@ docs: $(PROJECT_ENVIRONMENT)/bin/mkdocs
 	$(PROJECT_ENVIRONMENT)/bin/mkdocs build --strict --clean --config-file mkdocs.yml
 	$(PROJECT_ENVIRONMENT)/bin/python tools/check_documentation.py --root . --json
 
+.PHONY: site
+
+# The site branch: the remote's gh-pages, if there is one, with this version built again on top of it. Nothing is pushed.
+site: $(PROJECT_ENVIRONMENT)/bin/mike
+	mkdir -p .tool-cache/tmp .tool-cache/site-bundle
+	/usr/bin/git ls-remote --heads origin refs/heads/gh-pages > .tool-cache/tmp/site-branch
+	if test -s .tool-cache/tmp/site-branch; then /usr/bin/git fetch --quiet --no-tags origin +refs/heads/gh-pages:refs/heads/gh-pages; fi
+	export PATH="$$(cd $(PROJECT_ENVIRONMENT)/bin && pwd):$$PATH" GIT_COMMITTER_NAME="github-actions[bot]" GIT_COMMITTER_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"; \
+	version="$$($(PROJECT_ENVIRONMENT)/bin/python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"].rpartition(".")[0])')"; \
+	mike --quiet deploy --update-aliases --alias-type copy --message "docs: publish $$(/usr/bin/git rev-parse HEAD)" "$$version" latest; \
+	mike --quiet set-default --message "docs: open the newest version" latest
+	/usr/bin/git bundle create --quiet .tool-cache/site-bundle/site.bundle gh-pages
+
 licence: $(PROJECT_ENVIRONMENT)/bin/reuse
 	$(PROJECT_ENVIRONMENT)/bin/reuse --no-multiprocessing lint
 

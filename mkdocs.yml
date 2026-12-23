@@ -8,6 +8,7 @@
 
 site_name: Probantia Registry
 site_description: Architecture and repository foundation for an append-only scientific record graph and its generated public projection
+site_url: https://anulum.github.io/probantia-registry/
 strict: true
 copyright: Concepts © 1996–2026 and code © 2020–2026 Miroslav Šotek · AGPL-3.0-or-later, commercial licence available
 site_dir: .tool-cache/site
@@ -38,8 +39,12 @@ nav:
       - Support: SUPPORT.md
       - Reporting a concern: SECURITY.md
       - Validation scope: VALIDATION.md
+extra:
+  version:
+    provider: mike
 plugins:
   - search
+  - mike
   - mkdocstrings:
       handlers:
         python:

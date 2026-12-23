@@ -13,6 +13,7 @@ import fcntl
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -31,7 +32,7 @@ from check_documentation import (
     unsupported_link,
     validate_documentation,
 )
-from documentation_policy import CONCEPT_DOI, DOI_LINKS, RELEASE_TAG_URL_PREFIX
+from documentation_policy import CONCEPT_DOI, DOI_LINKS, RELEASE_TAG_URL_PREFIX, SITE_PATH
 from project_environment import SETTING, environment_executable
 from repository_policy import PUBLIC_PATHS
 
@@ -295,6 +296,35 @@ def test_actual_source_links_refuse_invalid_targets(
     path = candidate / "README.md"
     path.write_text(path.read_text() + '\n<a href="' + reference + '">example</a>\n')
     assert code in _codes(candidate)[1]
+
+
+@pytest.mark.parametrize(
+    ("reference", "code"),
+    [
+        ("/probantia-registry/package/", None),
+        ("/probantia-registry/absent/", "local_link_unavailable"),
+        ("/probantia-registry/%2e%2e/absent/", "local_link_outside_scope"),
+        ("/package/", "local_link_outside_scope"),
+        ("/probantia-registry", "local_link_outside_scope"),
+    ],
+)
+def test_a_rendered_link_from_the_root_of_the_host_stays_in_the_site(
+    candidate: Path, reference: str, code: str | None
+) -> None:
+    """Resolve a root-relative link of a rendered page from the site's path, never from the host's root."""
+    page = candidate / ".tool-cache/site/404.html"
+    text = page.read_text(encoding="utf-8")
+    _write(page, text.replace("</body>", '<a href="' + reference + '">example</a></body>'))
+    assert _codes(candidate)[1] == ({code} if code else set())
+
+
+def test_the_site_path_is_the_one_the_renderer_uses() -> None:
+    """The path the link check starts from is that of the configured address."""
+    configured = re.findall(
+        r"(?m)^site_url: https://anulum\.github\.io(/\S+)$",
+        (SOURCE / "mkdocs.yml").read_text(encoding="utf-8"),
+    )
+    assert configured == [SITE_PATH]
 
 
 @pytest.mark.parametrize(

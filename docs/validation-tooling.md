@@ -167,7 +167,7 @@ requirements-dev.in and its hash lock requirements-dev.txt are what every enviro
 
 Development installation uses requirements-dev.txt both as the runtime lock and as isolated build constraints. This selects the hash-locked poetry-core backend for REUSE source builds. An isolated build with an incorrect backend artifact hash must refuse, even if the backend version matches. Cached installation and a fresh source build remain distinct evidence; neither proves bit-for-bit reproducibility of every installed payload.
 
-Run make dependencies or .venv/bin/python tools/check_dependency_alignment.py --root . --json. The check first selects dependency-provenance.json by a digest in maintained source. That receipt records all 41 direct development inputs, the complete 156-package reachable graph, original artifact identifiers and hashes, original installed METADATA digests, raw requirements, active extras and licence declarations. Each selected original artifact hash occurs in its package's actual lock block. The selected graph's active version requirements and extras closure were evaluated independently of the runtime checker. REUSE's selected source archive and locally built wheel metadata are recorded separately. There are no domain runtime dependencies.
+Run make dependencies or .venv/bin/python tools/check_dependency_alignment.py --root . --json. The check first selects dependency-provenance.json by a digest in maintained source. That receipt records all 42 direct development inputs, the complete 159-package reachable graph, original artifact identifiers and hashes, original installed METADATA digests, raw requirements, active extras and licence declarations. Each selected original artifact hash occurs in its package's actual lock block. The selected graph's active version requirements and extras closure were evaluated independently of the runtime checker. REUSE's selected source archive and locally built wheel metadata are recorded separately. There are no domain runtime dependencies.
 
 The command compares selected direct/hash locks, rejection-test lock, hooks, Make configuration, Python settings, native provenance and workflow inputs with maintained digests. It checks the actual executing interpreter, requires a virtual environment, compares every installed METADATA file, refuses unselected distribution metadata and requires the selected console files to exist and be executable. It also runs the read-only native-file verifier. Each input read is bounded to two MiB; the actual site-directory scan is bounded to 4096 entries. Source and metadata links, missing inputs and unsupported changes refuse with located fixed diagnostics. Received metadata cannot choose another path, policy, executable or error message.
 
@@ -338,15 +338,29 @@ A release is admitted only when `repository-domain.json` declares the `release_o
 
 ::: api_diff
 
+## Documentation site
+
+The workflow `pages.yml` publishes this documentation at <https://anulum.github.io/probantia-registry/> for every push to main. `make site` builds it with mike as the site of the declared minor version on top of the branch `gh-pages`, so the pages of earlier versions stay, and `latest` is always a copy of the newest one. The target pushes nothing; it leaves the branch as a git bundle.
+
+The build job reads the repository and installs the locked tools. The publish job may write to the repository, so it has no checkout and no tools: it receives the bundle, runs git and pushes `gh-pages` as a fast-forward, which cannot remove a published version. A test runs that same command against a local remote and sees a branch that would lose a version refused.
+
+Every page repeats the reservation of text and data mining from `NOTICE.md` as a `meta` element.
+
+::: site_workflow_rules
+
+## Supported Python versions
+
+The package supports exactly the CPython versions its workflows run, and its `requires-python` states them. Today that is CPython 3.13 from 3.13.16. A version is added to the range together with the workflow that runs the whole suite on it, never before, and `tests/test_python_support.py` refuses a range and workflows that disagree. The runtime of the rejection tests is outside the range on purpose.
+
 ## Workflow policy API
 
-Every job starts with Harden-Runner, pinned to one release commit with its action file and licence recorded in the workflow receipt. Each job whose outbound connections were recorded in audit mode now runs in block mode: it may reach only the endpoints its class of job contacted in every recorded run, and every other destination is blocked. The policy holds each hardening step to its exact name, mode and endpoint list, so one workflow cannot pass with another's list, and the job that only compares results may reach no endpoint. The two package publication jobs have no recorded run yet; they stay in audit mode, by exact contract, until a release run records their connections. The Semgrep and dependency-review jobs stay in audit mode for the same reason until their first runs are recorded. A new destination therefore fails the run until a reviewed change admits it.
+Every job starts with Harden-Runner, pinned to one release commit with its action file and licence recorded in the workflow receipt. Each job whose outbound connections were recorded in audit mode now runs in block mode: it may reach only the endpoints its class of job contacted in every recorded run, and every other destination is blocked. The policy holds each hardening step to its exact name, mode and endpoint list, so one workflow cannot pass with another's list, and the job that only compares results may reach no endpoint. The two package publication jobs have no recorded run yet; they stay in audit mode, by exact contract, until a release run records their connections. The Semgrep, dependency-review and site publication jobs stay in audit mode for the same reason until their first runs are recorded. A new destination therefore fails the run until a reviewed change admits it.
 
-Every workflow except the two publications is read-only. The policy holds each of them to read-only token authority,
+Every workflow except the three publications is read-only. The policy holds each of them to read-only token authority,
 the selected tooling environment and an approved operation sequence. The workflows that check a change run on every
 pull request and on pushes to main; a push to another branch starts nothing, because its pull request does.
 
-The Scorecard workflow is one exception; the package publication, described under the release steps, is the other. Publishing a result to the OpenSSF Scorecard service, which the
+The Scorecard workflow is one exception; the documentation site, described above, and the package publication, described under the release steps, are the others. Publishing a result to the OpenSSF Scorecard service, which the
 Scorecard badge reads, needs a GitHub identity token. The service accepts a publishing workflow only without
 top-level or job-level environment variables or defaults, and only with steps from its allow list, so the read-only
 contract cannot apply to it. The policy holds that one job to an exact shape instead:
