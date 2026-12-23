@@ -9,7 +9,8 @@
 
 The script stands for Chrome only where a sound Chrome cannot give the answer: a crash, silence, a truncated or
 contradictory result, a page that asked for a remote resource. The nearest real test is ``make accessibility``, which
-the documentation workflow runs with the installed Chrome over every built page.
+the documentation workflow runs with the installed Chrome over every built page, after the installed Chrome has reported
+both faults of the planted page.
 """
 
 from __future__ import annotations
@@ -39,7 +40,7 @@ page = Path(unquote(urlparse(sys.argv[-1]).path))
 with (here / "calls.jsonl").open("a") as calls:
     calls.write(json.dumps({{"argv": sys.argv[1:], "text": page.read_text(), "tmpdir": __import__("os").environ.get("TMPDIR")}}) + "\\n")
 plan = json.loads((here / "plan.json").read_text())
-step = plan.get(page.parent.name + "/" + page.name, plan["default"])
+step = plan.get(page.parent.name + "/" + page.name, plan["planted" if page.name == "planted.html" else "default"])
 attempt = len([1 for line in (here / "calls.jsonl").read_text().splitlines() if json.loads(line)["argv"][-1] == sys.argv[-1]])
 reply = step["replies"][min(attempt, len(step["replies"])) - 1]
 sys.stdout.write("<html><body></body>" + (reply["comment"] or "") + "</html>")
@@ -82,7 +83,12 @@ def checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def _plan(directory: Path, plan: dict[str, object]) -> None:
-    (directory / "plan.json").write_text(json.dumps(plan))
+    sound = _comment(
+        unloaded=["absent.css"],
+        violations=[{"id": "image-alt", "impact": "critical", "targets": ["img"]}],
+    )
+    planted = {"planted": {"replies": [{"comment": sound}]}}
+    (directory / "plan.json").write_text(json.dumps(planted | plan))
 
 
 def _browser() -> Path:
@@ -111,8 +117,9 @@ def test_every_page_passing_is_a_pass_with_the_selected_command(checkout: Path) 
         "reasons": [],
     }
     calls = _calls()
-    assert len(calls) == 2
+    assert len(calls) == 3
     argv = cast(list[str], calls[0]["argv"])
+    assert argv[-1].endswith("/planted.html")
     assert "--host-resolver-rules=MAP * ~NOTFOUND" in argv
     assert "--dump-dom" in argv
     texts = {Path(cast(list[str], call["argv"])[-1]).name: str(call["text"]) for call in calls}
@@ -120,6 +127,9 @@ def test_every_page_passing_is_a_pass_with_the_selected_command(checkout: Path) 
     assert 'src="//cdn.invalid/x.png"' in texts["404.html"]
     assert 'href="/assets/x.css"' in texts["index.html"]
     assert all("axe.run(document" in text for text in texts.values())
+    assert all(
+        text.count("<head><script>" + check_accessibility.LISTENER) == 1 for text in texts.values()
+    )
     assert (checkout / SITE / "404.html").read_text().count("axe.run") == 0
 
 
@@ -166,15 +176,41 @@ def test_a_page_whose_stylesheet_did_not_load_is_refused(checkout: Path) -> None
     assert _codes(checkout) == (2, {"stylesheet_not_loaded"})
 
 
+@pytest.mark.parametrize(
+    ("unloaded", "rule"),
+    [([], "image-alt"), (["absent.css"], "region")],
+    ids=["stylesheet", "violation"],
+)
+def test_a_browser_that_misses_a_planted_fault_judges_no_page(
+    checkout: Path, unloaded: list[str], rule: str
+) -> None:
+    """Report the check as unavailable, before any page, when a planted fault stays unseen."""
+    missed = _comment(
+        unloaded=unloaded, violations=[{"id": rule, "impact": "critical", "targets": ["img"]}]
+    )
+    _plan(
+        _browser(),
+        {
+            "default": {"replies": [{"comment": _comment()}]},
+            "planted": {"replies": [{"comment": missed}]},
+        },
+    )
+    report = check(checkout)
+    assert [(x.path, x.code, x.exit_code) for x in report.reasons] == [
+        ("planted.html", "planted_fault_not_reported", 3)
+    ]
+    assert (report.pages, len(_calls())) == (0, 1)
+
+
 def test_a_run_without_result_is_retried_then_unavailable(checkout: Path) -> None:
     """Retry a run that left no result, and never pass a page whose runs all left none."""
     _plan(_browser(), {"default": {"replies": [{"comment": None}, {"comment": _comment()}]}})
     assert _codes(checkout) == (0, set())
-    assert len(_calls()) == 4
+    assert len(_calls()) == 5
     (_browser() / "calls.jsonl").unlink()
     _plan(_browser(), {"default": {"replies": [{"comment": "<!--AXE-ERROR-->"}]}})
     assert _codes(checkout) == (3, {"axe_without_result"})
-    assert len(_calls()) == 2 * check_accessibility.ATTEMPTS
+    assert len(_calls()) == 1 + 2 * check_accessibility.ATTEMPTS
 
 
 @pytest.mark.parametrize(
@@ -270,16 +306,18 @@ def test_an_unusable_site_is_refused_or_unavailable(
 def test_unusable_pages_are_refused_and_the_others_still_checked(
     checkout: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Refuse a linked page, a page without a single body end and an oversized page."""
+    """Refuse a linked page, a page without a single head or body end and an oversized page."""
     site = checkout / SITE
     (site / "linked.html").symlink_to(site / "404.html")
     (site / "bodiless.html").write_text("<html><head></head></html>")
+    (site / "headless.html").write_text("<html><body></body></html>")
     report = check(checkout)
     assert {(x.path, x.code) for x in report.reasons} == {
         ("linked.html", "page_link_refused"),
         ("bodiless.html", "page_without_single_body_end"),
+        ("headless.html", "page_without_single_head_start"),
     }
-    assert len(_calls()) == 2
+    assert len(_calls()) == 3
     monkeypatch.setattr(check_accessibility, "MAX_PAGE_BYTES", 10)
     assert "page_too_large" in _codes(checkout)[1]
 

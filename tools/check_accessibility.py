@@ -11,8 +11,9 @@ A temporary copy of the built site receives the selected axe-core and a small ru
 each page once, through the repository's process launcher, with every host name unresolvable, and dumps the page's
 DOM; the runner leaves its results there as a comment. Any violation, whatever its impact, is refused, and so is a page
 whose load still asked for a remote resource or whose stylesheet did not load, because axe-core would then judge the
-browser's defaults instead of the theme. Chrome itself is the host's; its absence or failure is unavailable, never a
-pass.
+browser's defaults instead of the theme. A planted page with an absent stylesheet and an image without text comes first:
+a browser that does not report both could let every page pass. Chrome itself is the host's; its absence or failure is
+unavailable, never a pass.
 """
 
 from __future__ import annotations
@@ -51,6 +52,19 @@ DIAGNOSTIC_BYTES = 4096
 MAX_PAGE_BYTES = 8_388_608
 ATTEMPTS = 3
 TIMEOUT_SECONDS = 120.0
+#: The first element of the page's head. An absent stylesheet still has an empty sheet object in Chrome, so only the error
+#: event, which does not bubble and is therefore captured, tells that it did not load.
+LISTENER = (
+    "window.unloadedStylesheets=[];window.addEventListener('error',function(e){var t=e.target;"
+    "if(t instanceof HTMLLinkElement&&t.relList.contains('stylesheet'))"
+    "{window.unloadedStylesheets.push(t.getAttribute('href'));}},true);"
+)
+#: Judged before the site, by the same browser and axe-core.
+PLANTED = (
+    '<!doctype html><html lang="en"><head><title>planted</title><link rel="stylesheet" href="absent.css"></head>'
+    '<body><main><h1>planted</h1><img src="absent.png"></main></body></html>'
+)
+PLANTED_PAGE = "planted.html"
 #: The runner starts one second after the load event: started earlier, axe occasionally failed while the theme's own
 #: scripts were still changing the page.
 RUNNER = (
@@ -60,9 +74,8 @@ RUNNER = (
     + "}}).then(function(r){"
     "var remote=performance.getEntriesByType('resource').map(function(e){return e.name;})"
     ".filter(function(n){return n.indexOf('file:')!==0;});"
-    "var unloaded=Array.prototype.filter.call(document.querySelectorAll('link[rel=stylesheet]'),"
-    "function(l){return l.sheet===null;}).map(function(l){return l.getAttribute('href');});"
-    "report('AXE-RESULT '+JSON.stringify({remote:remote,unloaded:unloaded,violations:r.violations.map(function(v){"
+    "report('AXE-RESULT '+JSON.stringify({remote:remote,unloaded:window.unloadedStylesheets,"
+    "violations:r.violations.map(function(v){"
     "return {id:v.id,impact:v.impact,targets:v.nodes.map(function(n){return n.target.join(' ');})};})})"
     ".replace(/-/g,'\\\\u002d'));}).catch(function(){report('AXE-ERROR');});}"
     "window.addEventListener('load',function(){setTimeout(go,1000);});"
@@ -188,7 +201,7 @@ def site_pages(site: Path) -> list[str] | AccessibilityIssue:
 
 
 def instrument(site: Path, page: str, axe: Path) -> AccessibilityIssue | None:
-    """Add axe-core and the runner to one page of the site copy.
+    """Add the stylesheet listener, axe-core and the runner to one page of the site copy.
 
     Parameters
     ----------
@@ -214,9 +227,12 @@ def instrument(site: Path, page: str, axe: Path) -> AccessibilityIssue | None:
     text = data.decode("utf-8", "replace")
     if text.count("</body>") != 1:
         return AccessibilityIssue(page, "page_without_single_body_end")
+    if text.count("<head>") != 1:
+        return AccessibilityIssue(page, "page_without_single_head_start")
     if page == "404.html":
         text = _ROOT_ABSOLUTE.sub(r"\1./", text)
     scripts = f'<script src="{axe.as_uri()}"></script><script>{RUNNER}</script>'
+    text = text.replace("<head>", f"<head><script>{LISTENER}</script>")
     path.write_text(text.replace("</body>", scripts + "</body>"), encoding="utf-8")
     return None
 
@@ -363,6 +379,36 @@ def check_page(
     return [AccessibilityIssue(page, "axe_without_result", 3)], []
 
 
+def check_planted(folder: Path, axe: Path, profile: Path) -> list[AccessibilityIssue]:
+    """Judge the planted page, whose two faults a sound browser and axe-core report.
+
+    Parameters
+    ----------
+    folder : pathlib.Path
+        A new directory for the page.
+    axe : pathlib.Path
+        The selected axe-core file in the temporary directory.
+    profile : pathlib.Path
+        A private browser profile directory.
+
+    Returns
+    -------
+    list of AccessibilityIssue
+        Empty when both faults were reported; otherwise the browser's own failure or the missed fault.
+    """
+    folder.mkdir()
+    (folder / PLANTED_PAGE).write_text(PLANTED, encoding="utf-8")
+    instrument(folder, PLANTED_PAGE, axe)
+    issues, findings = check_page(folder, PLANTED_PAGE, profile)
+    if any(issue.exit_code == 3 for issue in issues):
+        return issues
+    if "stylesheet_not_loaded" in {issue.code for issue in issues} and "image-alt" in {
+        finding.rule for finding in findings
+    }:
+        return []
+    return [AccessibilityIssue(PLANTED_PAGE, "planted_fault_not_reported", 3)]
+
+
 def check_accessibility(root: Path) -> AccessibilityReport:
     """Check every page of the checkout's built documentation site.
 
@@ -403,6 +449,9 @@ def check_accessibility(root: Path) -> AccessibilityReport:
         shutil.copytree(root / SITE, copy, symlinks=True)
         axe_copy = Path(folder) / "axe.min.js"
         axe_copy.write_bytes(axe)
+        planted = check_planted(Path(folder) / "planted", axe_copy, Path(profiles) / "profile")
+        if planted:
+            return AccessibilityReport(tuple(planted))
         for page in pages:
             issue = instrument(copy, page, axe_copy)
             if issue is not None:
