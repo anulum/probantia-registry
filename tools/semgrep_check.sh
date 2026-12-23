@@ -10,7 +10,8 @@
 # First each local rule must find its planted violation and admit the planted safe form. Then every tracked Python file
 # must be free of findings. The container is selected by digest and has no network, a read-only file system and
 # read-only inputs. Given directories in a Git checkout, Semgrep leaves out the tests by default; so the files are named
-# one by one, and the number it reports as scanned must equal their number.
+# one by one, and the number it reports as scanned must equal their number. The version it reports must be the one that
+# workflow-provenance.json records for the image.
 set -euo pipefail
 
 IMAGE=semgrep/semgrep@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8
@@ -57,11 +58,14 @@ mapfile -d '' -t FILES < <(git ls-files -z -- '*.py')
 test "${#FILES[@]}" -gt 0
 contained semgrep scan --oss-only --config .semgrep.yml --error --metrics off --disable-version-check \
   --json -- "${FILES[@]}" > "$WORK/findings.json"
-python3 -I - "$WORK/findings.json" "${#FILES[@]}" <<'COUNT'
+python3 -I - "$WORK/findings.json" "${#FILES[@]}" workflow-provenance.json <<'COUNT'
 import json
 import sys
 
 report = json.load(open(sys.argv[1], encoding="utf-8"))
+recorded = json.load(open(sys.argv[3], encoding="utf-8"))["semgrep_image"]["version"]
+if report["version"] != recorded:
+    raise SystemExit(f"semgrep {report['version']} ran, but workflow-provenance.json records {recorded}")
 scanned, expected = len(report["paths"]["scanned"]), int(sys.argv[2])
 if scanned != expected or report["errors"]:
     raise SystemExit(f"semgrep scanned {scanned} of {expected} files with {len(report['errors'])} errors")

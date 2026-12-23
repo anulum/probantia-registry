@@ -13,13 +13,20 @@ applies the rules, so this module needs no container.
 
 from __future__ import annotations
 
+import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (ROOT / "tools/semgrep_check.sh").read_text(encoding="utf-8")
+RECORD = json.loads((ROOT / "workflow-provenance.json").read_text(encoding="utf-8"))[
+    "semgrep_image"
+]
 RULE_IDS = {
     "no-shell-true",
     "no-eval-or-exec",
@@ -37,6 +44,42 @@ def test_the_container_is_pinned_offline_and_read_only() -> None:
     recipe = SCRIPT.split("docker run ", 1)[1].split("\n}", 1)[0]
     assert "--network none --read-only" in recipe
     assert re.findall(r'-v "([^"]+)"', recipe) == ["$ROOT:/src:ro"]
+
+
+def test_the_recorded_image_is_the_one_that_runs() -> None:
+    """The workflow record names the image and the digest that the script selects."""
+    assert f"\nIMAGE={RECORD['image']}@{RECORD['digest']}\n" in SCRIPT
+
+
+@pytest.mark.parametrize(
+    ("version", "scanned", "errors", "refusal"),
+    [
+        (RECORD["version"], ["a.py", "b.py"], [], ""),
+        ("0.0.1", ["a.py", "b.py"], [], f"records {RECORD['version']}"),
+        (RECORD["version"], ["a.py"], [], "scanned 1 of 2 files with 0 errors"),
+        (RECORD["version"], ["a.py", "b.py"], ["x"], "scanned 2 of 2 files with 1 errors"),
+    ],
+    ids=["sound", "other-version", "file-left-out", "scan-error"],
+)
+def test_the_report_must_match_the_record_and_the_files(
+    tmp_path: Path, version: str, scanned: list[str], errors: list[str], refusal: str
+) -> None:
+    """The script's own judgement refuses another version, a file left out and a scan error."""
+    judgement = SCRIPT.split("<<'COUNT'\n", 1)[1].split("\nCOUNT\n", 1)[0]
+    report = tmp_path / "findings.json"
+    report.write_text(
+        json.dumps({"version": version, "paths": {"scanned": scanned}, "errors": errors})
+    )
+    result = subprocess.run(
+        [sys.executable, "-I", "-", str(report), "2", str(ROOT / "workflow-provenance.json")],
+        input=judgement,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert (result.returncode == 0) is (refusal == "")
+    assert refusal in result.stderr
 
 
 def test_the_rules_are_local_and_blocking() -> None:
