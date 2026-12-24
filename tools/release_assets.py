@@ -102,7 +102,19 @@ def strict_json(data: bytes, name: str, code: str) -> object:
     return value
 
 
-def _project(root: Path) -> tuple[str, str, str]:
+def project_metadata(root: Path) -> tuple[str, str, str]:
+    """Read the name, licence and description that the inventory gives the distribution.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        Repository root.
+
+    Returns
+    -------
+    tuple of str
+        The three fields of a project table without runtime dependencies; any other table is refused.
+    """
     try:
         project = tomllib.loads(
             read_input(root / "pyproject.toml", "pyproject.toml").decode("utf-8")
@@ -143,7 +155,7 @@ def package_sbom(root: Path, dist: Path, manifest: Path) -> dict[str, object]:
     if files != expected_files(version):
         raise ReleaseRefusal("dist", "distribution_files_not_selected")
     digests = read_manifest(manifest)
-    name, licence, description = _project(Path(os.path.abspath(root)))
+    name, licence, description = project_metadata(Path(os.path.abspath(root)))
     purl = f"pkg:pypi/{name}@{version}"
     serial = uuid.uuid5(uuid.NAMESPACE_URL, purl + "#" + ",".join(digests[f] for f in files))
     references: list[dict[str, object]] = [

@@ -256,7 +256,14 @@ def scanned_packages(
     return scanned, vulnerable
 
 
-def _environment() -> dict[str, str]:
+def scanner_environment() -> dict[str, str]:
+    """Return the process environment without the scanner's own variables, which could name another database or service.
+
+    Returns
+    -------
+    dict of str to str
+        The environment of every scan.
+    """
     return {key: value for key, value in os.environ.items() if not key.startswith("OSV_")}
 
 
@@ -283,12 +290,39 @@ def audit_lock(root: Path, lock: str) -> tuple[list[OsvIssue], int, list[OsvFind
             scanner_command(root, lock),
             cwd=root,
             timeout=TIMEOUT_SECONDS,
-            environment=_environment(),
+            environment=scanner_environment(),
         )
     except ChildUnavailableError:
         return [OsvIssue(lock, "scanner_unavailable", 3)], len(pinned), []
+    issues, findings = judge_scan(root, lock, pinned, status, output)
+    return issues, len(pinned), findings
+
+
+def judge_scan(
+    root: Path, lock: str, pinned: set[tuple[str, str]], status: int, output: bytes
+) -> tuple[list[OsvIssue], list[OsvFinding]]:
+    """Compare what the scanner ended with and wrote with the packages the lock pins.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        Repository root.
+    lock : str
+        Repository-relative lock name.
+    pinned : set of tuple of str and str
+        The packages ``pinned_packages`` read from the lock.
+    status : int
+        The scanner's exit status.
+    output : bytes
+        The scanner's standard output.
+
+    Returns
+    -------
+    tuple
+        The failures and the vulnerable packages.
+    """
     if status not in {NO_VULNERABILITY, VULNERABILITY}:
-        return [OsvIssue(lock, "scanner_failed", 3)], len(pinned), []
+        return [OsvIssue(lock, "scanner_failed", 3)], []
     try:
         if len(output) > MAX_REPORT_BYTES:
             raise ValueError("oversized report")
@@ -296,7 +330,7 @@ def audit_lock(root: Path, lock: str) -> tuple[list[OsvIssue], int, list[OsvFind
     except (ValueError, RecursionError):
         parsed = None
     if parsed is None:
-        return [OsvIssue(lock, "scanner_report_not_selected")], len(pinned), []
+        return [OsvIssue(lock, "scanner_report_not_selected")], []
     scanned, vulnerable = parsed
     issues: list[OsvIssue] = []
     if scanned != pinned:
@@ -309,7 +343,7 @@ def audit_lock(root: Path, lock: str) -> tuple[list[OsvIssue], int, list[OsvFind
     ]
     if findings:
         issues.append(OsvIssue(lock, "known_vulnerability"))
-    return issues, len(pinned), findings
+    return issues, findings
 
 
 def audit(root: Path) -> OsvReport:

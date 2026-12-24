@@ -213,14 +213,13 @@ def test_invalid_invocations(arguments: list[str], code: str) -> None:
 
 
 def test_unwritable_output_and_a_reported_refusal(tmp_path: Path) -> None:
-    """Return unavailable when the report cannot be written, and report the refusal of an empty index."""
-
-    class Broken(io.StringIO):
-        def write(self, text: str) -> int:
-            raise OSError("closed")
-
-    assert main(["--unknown"], output=Broken()) == 4
-    assert _report(["--root", str(make_repository(tmp_path / "empty", {})), "--json"]) == (
+    """Report the refusal of an empty index, and return unavailable when that report cannot be written."""
+    arguments = ["--root", str(make_repository(tmp_path / "empty", {})), "--json"]
+    with Path("/dev/full").open("wb", buffering=0) as device:
+        full = io.TextIOWrapper(device, encoding="utf-8", write_through=True)
+        assert main(["--unknown"], output=full) == 4
+        assert main(arguments, output=full) == 3
+    assert _report(arguments) == (
         2,
         {
             "gate": "repro_build",

@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shlex
 import subprocess
@@ -117,20 +118,28 @@ def test_every_environment_hook_reads_the_setting() -> None:
 def test_a_hook_entry_runs_the_selected_tool_with_its_files(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, selected: bool
 ) -> None:
-    """Run the lint entry as the hook runner does: its tool comes from the selected environment."""
+    """Run the lint entry as the hook runner does: its tool comes from the selected environment, the only one."""
     entry = next(hook["entry"] for hook in HOOKS if hook["id"] == "ruff")
+    installed = (ROOT / environment_executable("ruff")).parent.parent
     environment = tmp_path / "shared" if selected else tmp_path / DEFAULT
-    tool = environment / "bin" / "ruff"
-    tool.parent.mkdir(parents=True)
-    tool.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > received\n', encoding="utf-8")
-    tool.chmod(0o755)
+    environment.symlink_to(installed)
     if selected:
         monkeypatch.setenv(SETTING, str(environment))
     else:
         monkeypatch.delenv(SETTING, raising=False)
-    subprocess.run([*shlex.split(entry), "one.py", "two words.py"], cwd=tmp_path, check=True)
-    assert (tmp_path / "received").read_text(encoding="utf-8").splitlines() == [
-        "check",
-        "one.py",
-        "two words.py",
+    (tmp_path / "ruff.toml").write_text('lint.select = ["F401"]\n', encoding="utf-8")
+    for name in ("one.py", "two words.py", "not received.py"):
+        (tmp_path / name).write_text("import os\n", encoding="utf-8")
+    result = subprocess.run(
+        [*shlex.split(entry), "one.py", "two words.py"],
+        cwd=tmp_path,
+        env={**os.environ, "RUFF_OUTPUT_FORMAT": "json", "RUFF_NO_CACHE": "true"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 1, result.stderr
+    assert [(Path(x["filename"]).name, x["code"]) for x in json.loads(result.stdout)] == [
+        ("one.py", "F401"),
+        ("two words.py", "F401"),
     ]

@@ -40,4 +40,4 @@ uv pip sync --require-hashes --build-constraints requirements-dev.txt --python .
 uv venv --python 3.12.14 .tool-cache/python-rejection
 uv pip sync --require-hashes --python .tool-cache/python-rejection/bin/python requirements-rejection.txt
 make native-tools
-printf '%s\n' "The environment matches CI. Run the full checks with: make ci"
+printf '%s\n' "The environment matches CI. Run the repository checks with: make ci-checks"

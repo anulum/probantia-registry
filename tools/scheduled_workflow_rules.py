@@ -4,7 +4,7 @@
 # © Code 2020–2026 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
-# PROBANTIA-REGISTRY — exact contracts of the compatibility and benchmark workflows
+# PROBANTIA-REGISTRY — exact contracts of the compatibility, benchmark and fuzzing workflows
 """Exact contracts of the workflows that test the installed package elsewhere, time it and fuzz it.
 
 The compatibility workflow installs the built wheel into an environment of its own and runs the package's tests there:

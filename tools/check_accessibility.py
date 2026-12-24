@@ -9,7 +9,8 @@
 
 A temporary copy of the built site receives the selected axe-core and a small runner in every page. Chrome renders
 each page once, through the repository's process launcher, with every host name unresolvable, and dumps the page's
-DOM; the runner leaves its results there as a comment. Any violation, whatever its impact, is refused, and so is a page
+DOM; the runner leaves its results there as a comment under a mark drawn anew for every check, so no page can carry a
+result of its own in its text. Any violation, whatever its impact, is refused, and so is a page
 whose load still asked for a remote resource or whose stylesheet did not load, because axe-core would then judge the
 browser's defaults instead of the theme. A planted page with an absent stylesheet and an image without text comes first:
 a browser that does not report both could let every page pass. Chrome itself is the host's; its absence or failure is
@@ -23,9 +24,11 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import shutil
 import sys
 import tempfile
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import BinaryIO, TextIO
@@ -67,6 +70,8 @@ PLANTED = (
     '<body><main><h1>planted</h1><img src="absent.png"></main></body></html>'
 )
 PLANTED_PAGE = "planted.html"
+#: The word of the runner that ``instrument`` replaces by the mark of the check.
+MARK = "@MARK@"
 #: The runner starts one second after the load event: started earlier, axe occasionally failed while the theme's own
 #: scripts were still changing the page.
 RUNNER = (
@@ -76,13 +81,13 @@ RUNNER = (
     + "}}).then(function(r){"
     "var remote=performance.getEntriesByType('resource').map(function(e){return e.name;})"
     ".filter(function(n){return n.indexOf('file:')!==0;});"
-    "report('AXE-RESULT '+JSON.stringify({remote:remote,unloaded:window.unloadedStylesheets,"
+    f"report('AXE-RESULT {MARK} '+JSON.stringify("
+    "{remote:remote,unloaded:window.unloadedStylesheets,"
     "violations:r.violations.map(function(v){"
     "return {id:v.id,impact:v.impact,targets:v.nodes.map(function(n){return n.target.join(' ');})};})})"
     ".replace(/-/g,'\\\\u002d'));}).catch(function(){report('AXE-ERROR');});}"
     "window.addEventListener('load',function(){setTimeout(go,1000);});"
 )
-_RESULT = re.compile(r"<!--AXE-RESULT (.*?)-->", re.S)
 _ROOT_ABSOLUTE = re.compile(r'((?:href|src)=")' + re.escape(SITE_PATH))
 
 
@@ -202,7 +207,7 @@ def site_pages(site: Path) -> list[str] | AccessibilityIssue:
     return pages
 
 
-def instrument(site: Path, page: str, axe: Path) -> AccessibilityIssue | None:
+def instrument(site: Path, page: str, axe: Path, mark: str) -> AccessibilityIssue | None:
     """Add the stylesheet listener, axe-core and the runner to one page of the site copy.
 
     Parameters
@@ -213,6 +218,8 @@ def instrument(site: Path, page: str, axe: Path) -> AccessibilityIssue | None:
         Site-relative page.
     axe : pathlib.Path
         The selected axe-core file in the temporary directory.
+    mark : str
+        The mark of this check, which the runner writes before its result.
 
     Returns
     -------
@@ -233,7 +240,8 @@ def instrument(site: Path, page: str, axe: Path) -> AccessibilityIssue | None:
         return AccessibilityIssue(page, "page_without_single_head_start")
     if page == "404.html":
         text = _ROOT_ABSOLUTE.sub(r"\1./", text)
-    scripts = f'<script src="{axe.as_uri()}"></script><script>{RUNNER}</script>'
+    runner = RUNNER.replace(MARK, mark)
+    scripts = f'<script src="{axe.as_uri()}"></script><script>{runner}</script>'
     text = text.replace("<head>", f"<head><script>{LISTENER}</script>")
     path.write_text(text.replace("</body>", scripts + "</body>"), encoding="utf-8")
     return None
@@ -251,18 +259,25 @@ def system_temporary_directory() -> Path:
         tempfile.tempdir = chosen
 
 
+def _profile_candidates() -> Iterator[Path]:
+    """Name the possible bases in their order, up to the point where no temporary directory takes a file."""
+    try:
+        yield Path(tempfile.gettempdir())
+        runtime = os.environ.get("XDG_RUNTIME_DIR")
+        if runtime:
+            yield Path(runtime)
+        yield system_temporary_directory()
+    except FileNotFoundError:
+        return
+
+
 def profile_base() -> Path | None:
     """Return the first writable base whose browser socket path fits the Unix limit, or None.
 
     The candidates are the temporary directory, the user's runtime directory and the platform's own temporary
-    directory, in this order.
+    directory, in this order. There is no base either when no temporary directory takes a file.
     """
-    candidates = [Path(tempfile.gettempdir())]
-    runtime = os.environ.get("XDG_RUNTIME_DIR")
-    if runtime:
-        candidates.append(Path(runtime))
-    candidates.append(system_temporary_directory())
-    for base in candidates:
+    for base in _profile_candidates():
         if (
             len(str(base).encode("utf-8")) + PROFILE_SUFFIX <= SOCKET_PATH_LIMIT
             and base.is_dir()
@@ -286,8 +301,10 @@ def _command(page: Path, profile: Path) -> list[str]:
     ]
 
 
-def _result(text: str, page: str) -> tuple[list[str], list[str], list[AccessibilityFinding]] | None:
-    match = _RESULT.search(text)
+def _result(
+    text: str, page: str, mark: str
+) -> tuple[list[str], list[str], list[AccessibilityFinding]] | None:
+    match = re.search(rf"<!--AXE-RESULT {re.escape(mark)} (.*?)-->", text, re.S)
     if match is None:
         return None
     try:
@@ -335,7 +352,7 @@ def _report_browser_failure(page: str, status: int, diagnostics: BinaryIO) -> No
 
 
 def check_page(
-    site: Path, page: str, profile: Path
+    site: Path, page: str, profile: Path, mark: str
 ) -> tuple[list[AccessibilityIssue], list[AccessibilityFinding]]:
     """Render one instrumented page and read its result, retrying a run that left none.
 
@@ -347,6 +364,8 @@ def check_page(
         Site-relative page.
     profile : pathlib.Path
         A private browser profile directory.
+    mark : str
+        The mark the page was instrumented with; a result under any other is none.
 
     Returns
     -------
@@ -370,7 +389,7 @@ def check_page(
                 _report_browser_failure(page, status, diagnostics)
                 return [AccessibilityIssue(page, "browser_failed", 3)], []
         try:
-            parsed = _result(output.decode("utf-8", "replace"), page)
+            parsed = _result(output.decode("utf-8", "replace"), page, mark)
         except ValueError:
             return [AccessibilityIssue(page, "axe_result_not_selected")], []
         if parsed is not None:
@@ -381,7 +400,7 @@ def check_page(
     return [AccessibilityIssue(page, "axe_without_result", 3)], []
 
 
-def check_planted(folder: Path, axe: Path, profile: Path) -> list[AccessibilityIssue]:
+def check_planted(folder: Path, axe: Path, profile: Path, mark: str) -> list[AccessibilityIssue]:
     """Judge the planted page, whose two faults a sound browser and axe-core report.
 
     Parameters
@@ -392,6 +411,8 @@ def check_planted(folder: Path, axe: Path, profile: Path) -> list[AccessibilityI
         The selected axe-core file in the temporary directory.
     profile : pathlib.Path
         A private browser profile directory.
+    mark : str
+        The mark of this check.
 
     Returns
     -------
@@ -400,8 +421,8 @@ def check_planted(folder: Path, axe: Path, profile: Path) -> list[AccessibilityI
     """
     folder.mkdir()
     (folder / PLANTED_PAGE).write_text(PLANTED, encoding="utf-8")
-    instrument(folder, PLANTED_PAGE, axe)
-    issues, findings = check_page(folder, PLANTED_PAGE, profile)
+    instrument(folder, PLANTED_PAGE, axe, mark)
+    issues, findings = check_page(folder, PLANTED_PAGE, profile, mark)
     if any(issue.exit_code == 3 for issue in issues):
         return issues
     if "stylesheet_not_loaded" in {issue.code for issue in issues} and "image-alt" in {
@@ -441,7 +462,7 @@ def check_accessibility(root: Path) -> AccessibilityReport:
     base = profile_base()
     if base is None:
         return AccessibilityReport(
-            (AccessibilityIssue("browser_profile", "profile_path_too_long", 3),)
+            (AccessibilityIssue("browser_profile", "profile_base_unavailable", 3),)
         )
     with (
         tempfile.TemporaryDirectory(prefix="accessibility-") as folder,
@@ -451,15 +472,16 @@ def check_accessibility(root: Path) -> AccessibilityReport:
         shutil.copytree(root / SITE, copy, symlinks=True)
         axe_copy = Path(folder) / "axe.min.js"
         axe_copy.write_bytes(axe)
-        planted = check_planted(Path(folder) / "planted", axe_copy, Path(profiles) / "profile")
+        mark, profile = secrets.token_hex(16), Path(profiles) / "profile"
+        planted = check_planted(Path(folder) / "planted", axe_copy, profile, mark)
         if planted:
             return AccessibilityReport(tuple(planted))
         for page in pages:
-            issue = instrument(copy, page, axe_copy)
+            issue = instrument(copy, page, axe_copy, mark)
             if issue is not None:
                 reasons.append(issue)
                 continue
-            issues, found = check_page(copy, page, Path(profiles) / "profile")
+            issues, found = check_page(copy, page, profile, mark)
             reasons.extend(issues)
             findings.extend(found)
     if findings:

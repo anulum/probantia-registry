@@ -12,6 +12,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import resource
 import shutil
 import subprocess
 import sys
@@ -62,9 +63,11 @@ def release(tmp_path: Path) -> Path:
 
 
 def _git(root: Path, *arguments: str) -> str:
+    """Run Git without the developer's own settings, which may sign every commit and tag."""
     result = subprocess.run(
         ["git", *GIT_USER, *arguments],
         cwd=root,
+        env={**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"},
         capture_output=True,
         text=True,
         check=True,
@@ -146,7 +149,7 @@ def test_the_first_released_section_needs_a_real_date(release: Path, heading: st
     ("name", "old", "new"),
     [
         ("src/probantia_registry/__init__.py", '__version__ = "', '__version__ = "9'),
-        ("CHANGELOG.md", "## [0.", "## [9.0."),
+        ("CHANGELOG.md", "## [0.1.0]", "## [90.1.0]"),
         ("CITATION.cff", "\nversion: ", "\nversion: 9"),
         (".zenodo.json", '"version": "', '"version": "9'),
         ("codemeta.json", '"version": "', '"version": "9'),
@@ -156,7 +159,9 @@ def test_each_surface_mismatch_is_refused_by_name(
     release: Path, name: str, old: str, new: str
 ) -> None:
     """Name the surface whose version differs from the package version."""
+    version = check_version(release)
     path = release / name
+    old, new = (text.replace("0.1.0", version) for text in (old, new))
     path.write_text(path.read_text().replace(old, new, 1))
     with pytest.raises(ReleaseRefusal) as refused:
         check_version(release)
@@ -324,12 +329,16 @@ def test_git_failures_after_the_tag_are_unavailable(release: Path, damaged: str,
     )
 
 
-def test_tag_refuses_when_git_cannot_start(release: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Report an unavailable Git executable as unavailable input, not as a passed check."""
-    monkeypatch.setattr("release_check.GIT", str(release / "absent-git"))
+def test_tag_refuses_when_git_cannot_start(release: Path) -> None:
+    """Report Git as unavailable, not as a passed check, when this user may start no further process."""
     version = check_version(release)
-    with pytest.raises(ReleaseRefusal) as unavailable:
-        check_tag(release, "v" + version, "refs/tags/v" + version)
+    limits = resource.getrlimit(resource.RLIMIT_NPROC)
+    resource.setrlimit(resource.RLIMIT_NPROC, (0, limits[1]))
+    try:
+        with pytest.raises(ReleaseRefusal) as unavailable:
+            check_tag(release, "v" + version, "refs/tags/v" + version)
+    finally:
+        resource.setrlimit(resource.RLIMIT_NPROC, limits)
     assert (unavailable.value.code, unavailable.value.exit_code) == ("git_unavailable", 3)
 
 

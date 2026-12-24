@@ -160,6 +160,7 @@ def test_a_checkout_without_history_has_no_lifecycle(release: Path) -> None:
 
 def test_a_release_without_a_known_vulnerability_says_so(release: Path, assets: Path) -> None:
     """Write a valid document with an empty list, equal at every run."""
+    _analyses(release)
     code, report = _run("vulnerabilities", "--root", str(release), "--assets", str(assets))
     assert (code, report["status"]) == (0, "pass")
     text = (assets / report["file"]).read_text(encoding="utf-8")
@@ -316,10 +317,13 @@ def test_invalid_arguments_help_and_a_closed_output(
     assert "statement_output_unavailable" in capsys.readouterr().out
 
 
-def test_the_repository_s_own_list_is_admitted() -> None:
-    """Hold the committed list of analyses to the form the release reads."""
-    document = json.loads((ROOT / ANALYSES).read_text(encoding="utf-8"))
-    assert list(document) == ["analyses"]
+def test_the_repository_s_own_list_is_admitted(release: Path, assets: Path) -> None:
+    """Read the committed list of analyses as the release does, and find every entry in the document."""
+    committed = json.loads((ROOT / ANALYSES).read_text(encoding="utf-8"))["analyses"]
+    document: Any = vulnerabilities(release, _sbom(assets))
+    assert [entry["id"] for entry in document["vulnerabilities"]] == [
+        entry["id"] for entry in committed
+    ]
 
 
 def test_the_command_line_entry_point_reports_through_the_process_status(

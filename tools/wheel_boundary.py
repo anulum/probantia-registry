@@ -376,7 +376,9 @@ def _declared(entry: Mapping[str, object]) -> list[str]:
 
 
 def _population_issues(
-    probe: tuple[int, object] | BoundaryIssue, project: Project
+    probe: tuple[int, object] | BoundaryIssue,
+    project: Project,
+    capabilities: Sequence[Mapping[str, object]],
 ) -> list[BoundaryIssue]:
     """Compare the probe's report with the project; a probe that did not start or failed has none."""
     if isinstance(probe, BoundaryIssue):
@@ -396,7 +398,7 @@ def _population_issues(
         issues.append(BoundaryIssue("console_scripts", "installed_scripts_differ"))
     modules = report.get("modules")
     modules = modules if isinstance(modules, dict) else {}
-    for entry in CAPABILITIES:
+    for entry in capabilities:
         name = str(entry["module"])
         found = modules.get(name)
         if not isinstance(found, dict) or found.get("installed") is not True:
@@ -518,6 +520,7 @@ def _exercise(
     cache: Path,
     project: Project,
     cases: object,
+    capabilities: Sequence[Mapping[str, object]],
 ) -> list[BoundaryIssue]:
     """Inspect one wheel, install it outside the checkout and run every boundary case."""
     work.mkdir()
@@ -529,10 +532,10 @@ def _exercise(
     spec = {
         "import_name": project.import_name,
         "distribution": project.distribution,
-        "modules": [str(entry["module"]) for entry in CAPABILITIES],
+        "modules": [str(entry["module"]) for entry in capabilities],
     }
     probe = _child([str(python), "-I", "-c", _PROBE, json.dumps(spec)], work / "cases", cache)
-    issues.extend(_population_issues(probe, project))
+    issues.extend(_population_issues(probe, project, capabilities))
     if not isinstance(cases, list) or not cases:
         issues.append(BoundaryIssue(CASES, "no_boundary_cases"))
         return issues
@@ -545,7 +548,9 @@ def _exercise(
 
 
 def check_boundary(
-    root: Path, dist: Path | None = None
+    root: Path,
+    dist: Path | None = None,
+    capabilities: Sequence[Mapping[str, object]] = CAPABILITIES,
 ) -> tuple[tuple[BoundaryIssue, ...], dict[str, object]]:
     """Run the whole installed-artefact boundary.
 
@@ -556,6 +561,8 @@ def check_boundary(
     dist : pathlib.Path or None
         A release directory with exactly one wheel and one source archive. Without it the
         boundary builds its own wheel from the checkout.
+    capabilities : sequence of mapping
+        The modules the installed package must hold and the names each exports, this project's own by default.
 
     Returns
     -------
@@ -609,7 +616,7 @@ def check_boundary(
         for label, wheel in wheels:
             facts[label] = wheel.name
             facts[label + "_sha256"] = hashlib.sha256(wheel.read_bytes()).hexdigest()
-            issues.extend(_exercise(root, wheel, work / label, cache, project, cases))
+            issues.extend(_exercise(root, wheel, work / label, cache, project, cases, capabilities))
         if isinstance(cases, list) and cases:
             facts["cases"] = len(cases)
     return tuple(issues), facts

@@ -14,11 +14,11 @@ import re
 from pathlib import Path
 
 from workflow_rules import (
-    _TOOLING_ENVIRONMENT,
     BASE_OPERATIONS,
     REJECTION_FIXTURE,
     SETUP_UV_INPUTS,
     UV_CHECKSUM,
+    tooling_environment,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,7 +44,7 @@ def test_the_container_is_the_runner_os_pinned_by_digest_without_privilege() -> 
     workspace = "$" + "{{ github.workspace }}"
     tooling = {
         k: str(v).replace(workspace, "${containerWorkspaceFolder}")
-        for k, v in _TOOLING_ENVIRONMENT.items()
+        for k, v in tooling_environment().items()
     }
     assert document["remoteEnv"] == {
         **tooling,

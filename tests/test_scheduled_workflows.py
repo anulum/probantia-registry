@@ -5,7 +5,7 @@
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # PROBANTIA-REGISTRY — exact contracts of the compatibility and benchmark workflows
-"""Hold the compatibility and benchmark workflows to their contracts and to the Makefile."""
+"""Hold the compatibility, benchmark and fuzzing workflows to their contracts and to the Makefile."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def _document(name: str) -> dict[object, Any]:
 
 @pytest.mark.parametrize("name", [COMPATIBILITY, BENCHMARKS, FUZZING])
 def test_the_actual_workflows_meet_their_exact_contracts(name: str) -> None:
-    """Admit both real workflows with exactly the selected jobs."""
+    """Admit every real workflow with exactly the selected jobs."""
     document = _document(name)
     assert check_scheduled_workflow(name, document) == []
     assert check_scheduled_jobs(name, document["jobs"]) == []

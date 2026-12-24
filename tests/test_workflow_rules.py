@@ -16,6 +16,8 @@ import pytest
 import yaml
 
 from workflow_rules import (
+    APPROVED_OPERATIONS,
+    AUDIT_EGRESS_WORKFLOWS,
     CI_JOBS,
     EGRESS_CLASS,
     EGRESS_ENDPOINTS,
@@ -24,7 +26,6 @@ from workflow_rules import (
     PYPI_PUBLISH,
     ROLES,
     WorkflowReport,
-    _hardening_selected,
     check_ci_jobs,
     check_job_policy,
     check_package_jobs,
@@ -605,13 +606,15 @@ def test_the_link_check_keeps_audit_mode_and_refuses_an_allow_list() -> None:
 
 
 def test_a_workflow_without_an_egress_class_is_refused_not_looked_up() -> None:
-    """Refuse a hardening step in a workflow that has no selected egress class instead of failing on the lookup."""
-    assert "link-check.yml" not in EGRESS_CLASS
-    tooling: dict[object, object] = {key: value for key, value in HARDEN_STEPS["tooling"].items()}
-    audit: dict[object, object] = {key: value for key, value in HARDEN_AUDIT_STEP.items()}
-    assert not _hardening_selected(".github/workflows/unselected.yml", tooling)
-    assert not _hardening_selected(".github/workflows/unselected.yml", audit)
-    assert _hardening_selected(".github/workflows/link-check.yml", audit)
+    """Judge a job only under a name whose operations and egress are selected, and refuse every other name."""
+    judged = {name for name, role in ROLES.items() if role == "publication"} | set(
+        APPROVED_OPERATIONS
+    )
+    assert set(APPROVED_OPERATIONS) == set(EGRESS_CLASS) | AUDIT_EGRESS_WORKFLOWS
+    job = {"steps": [HARDEN_AUDIT_STEP]}
+    for name in (*ROLES, "unselected.yml"):
+        codes = [x.code for x in check_job_policy(".github/workflows/" + name, job)]
+        assert (codes == ["workflow_name_not_selected"]) == (name not in judged)
 
 
 def test_the_package_publication_jobs_keep_audit_mode_until_a_release_records_them() -> None:

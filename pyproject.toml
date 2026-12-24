@@ -196,6 +196,8 @@ pythonpath = ["src", "tools", "benchmarks"]
 addopts = "--strict-config --strict-markers"
 # Every warning is an error, so an interpreter that drops assertions is refused as well.
 filterwarnings = ["error"]
+# Only a failed test keeps its files; a full run leaves about 1.6 GB otherwise, and the last three runs stay.
+tmp_path_retention_policy = "failed"
 
 [tool.coverage.run]
 branch = true

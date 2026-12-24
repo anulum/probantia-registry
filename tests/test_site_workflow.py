@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -190,13 +191,15 @@ def test_make_site_adds_this_version_to_the_remote_branch(tmp_path: Path) -> Non
         versions = json.loads(_git(remote, "show", "gh-pages:versions.json"))
         return {entry["version"]: entry["aliases"] for entry in versions}
 
-    assert site() == {"0.0": ["latest"]}
-    assert "latest/" in _git(remote, "show", "gh-pages:index.html")
-    tracked = set(_git(remote, "ls-tree", "-r", "--name-only", "gh-pages").splitlines())
-    assert {"0.0/index.html", "latest/index.html", ".nojekyll"} <= tracked
     project = checkout / "pyproject.toml"
     text = project.read_text(encoding="utf-8")
-    declared = 'version = "0.0.2"\n'
+    version = tomllib.loads(text)["project"]["version"]
+    minor = version.rpartition(".")[0]
+    assert site() == {minor: ["latest"]}
+    assert "latest/" in _git(remote, "show", "gh-pages:index.html")
+    tracked = set(_git(remote, "ls-tree", "-r", "--name-only", "gh-pages").splitlines())
+    assert {f"{minor}/index.html", "latest/index.html", ".nojekyll"} <= tracked
+    declared = f'version = "{version}"\n'
     assert text.count(declared) == 1
     project.write_bytes(text.replace(declared, 'version = "9.8.7"\n').encode())
-    assert site() == {"9.8": ["latest"], "0.0": []}
+    assert site() == {"9.8": ["latest"], minor: []}

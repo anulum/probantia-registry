@@ -7,7 +7,7 @@
 # PROBANTIA-REGISTRY — guard mutation behaviour
 """Mutate a small real package and prove that weak tests, errors and drift fail the gate.
 
-The fixture package has two guards and thirteen mutants. Its strong tests kill every one;
+The fixture package has two guards and twelve mutants. Its strong tests kill every one;
 its weak tests are the negative control that the gate must refuse.
 """
 
@@ -322,18 +322,25 @@ def test_a_checkout_filter_that_takes_the_baseline_is_unavailable(outside: Path)
     assert _codes(run_mutation(repository, python=PYTHON)) == {"baseline_unavailable"}
 
 
-def test_working_tree_change_and_tree_digest(outside: Path) -> None:
-    """Refuse a run whose tests change the checkout, and digest absent tracked files."""
-    changing = (
-        f"\n\ndef test_changes_the_checkout() -> None:\n"
-        f'    with open({str(outside / "pyproject.toml")!r}, "a") as project:\n'
-        '        project.write("# changed\\n")\n'
+@pytest.mark.parametrize(
+    "change",
+    [
+        """    with open({path!r}, "a") as project:
+        project.write("# changed\\n")
+""",
+        """    from pathlib import Path
+    Path({path!r}).unlink(missing_ok=True)
+""",
+    ],
+    ids=["written", "removed"],
+)
+def test_a_run_whose_tests_change_the_checkout_is_refused(outside: Path, change: str) -> None:
+    """Notice a tracked file that a test of the exported copy wrote to, or removed, in the checkout itself."""
+    changing = "\n\ndef test_changes_the_checkout() -> None:\n" + change.format(
+        path=str(outside / "pyproject.toml")
     )
     repository = make_repository(outside, STRONG + changing)
     assert _codes(run_mutation(repository, python=PYTHON)) == {"working_tree_changed"}
-    first = guard_mutation._tree_digest(repository)
-    (repository / "tests/test_mod.py").unlink()
-    assert guard_mutation._tree_digest(repository) not in (first, None)
 
 
 def test_refusals_before_running(outside: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -375,14 +382,12 @@ def test_invalid_invocations(arguments: list[str], code: str) -> None:
 
 
 def test_command_reports_a_refusal_and_an_unwritable_output(outside: Path) -> None:
-    """Report a refusal through the command, and return unavailable when the report cannot be written."""
-
-    class Broken(io.StringIO):
-        def write(self, text: str) -> int:
-            raise OSError("closed")
-
-    assert main(["--unknown"], output=Broken()) == 4
+    """Report a refusal, and return unavailable when that report cannot be written."""
     repository = make_repository(outside, guards=EXPECTED[:1])
+    with Path("/dev/full").open("wb", buffering=0) as device:
+        full = io.TextIOWrapper(device, encoding="utf-8", write_through=True)
+        assert main(["--unknown"], output=full) == 4
+        assert main(["--root", str(repository), "--json"], output=full) == 3
     stream = io.StringIO()
     assert main(["--root", str(repository), "--json"], output=stream) == 2
     assert json.loads(stream.getvalue())["reasons"] == [

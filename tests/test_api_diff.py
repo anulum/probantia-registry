@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -45,9 +46,11 @@ PUBLIC = "def describe("
 
 
 def _git(root: Path, *arguments: str) -> None:
+    """Run Git without the developer's own settings, which may sign every commit and tag."""
     subprocess.run(
         ["git", "-c", "user.name=t", "-c", "user.email=t@invalid", *arguments],
         cwd=root,
+        env={**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"},
         check=True,
         capture_output=True,
         timeout=300,
@@ -93,6 +96,12 @@ def _remove_public_function(root: Path) -> None:
 def _codes(root: Path) -> tuple[int, set[str]]:
     report = diff(root)
     return report.exit_code, {issue.code for issue in report.reasons}
+
+
+def _announcing(released: str) -> str:
+    """Name the next version that announces a breaking change: a minor one before 1.0, a major one after."""
+    major, minor, _ = (int(part) for part in released.split("."))
+    return f"{major + 1}.0.0" if major else f"0.{minor + 1}.0"
 
 
 def test_the_repository_hides_no_breaking_change_against_its_newest_release() -> None:
@@ -155,10 +164,9 @@ def test_a_hidden_breaking_change_is_refused(release: Path) -> None:
 
 
 def test_an_announced_breaking_change_passes_with_its_breakages(release: Path) -> None:
-    """Admit the same change when the declared version raises the minor version."""
+    """Admit the same change when the declared version announces it."""
     _remove_public_function(release)
-    major, minor, _ = check_version(release).split(".")
-    _declare_version(release, f"{major}.{int(minor) + 1}.0")
+    _declare_version(release, _announcing(check_version(release)))
     report = diff(release)
     assert report.exit_code == 0
     assert report.breakages
@@ -171,7 +179,7 @@ def test_an_announced_breaking_change_passes_with_its_breakages(release: Path) -
         ("patch", False, 0),
         ("same", True, 2),
         ("patch", True, 2),
-        ("minor", True, 0),
+        ("announced", True, 0),
     ],
 )
 def test_a_maintenance_head_passes_only_without_a_breaking_change(
@@ -183,7 +191,7 @@ def test_a_maintenance_head_passes_only_without_a_breaking_change(
     declared = {
         "same": released,
         "patch": f"{major}.{minor}.{patch + 1}",
-        "minor": f"{major}.{minor + 1}.0",
+        "announced": _announcing(released),
     }[bump]
     _declare_version(release, declared)
     if breaking:

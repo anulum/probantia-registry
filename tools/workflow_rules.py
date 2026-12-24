@@ -850,15 +850,17 @@ def check_job_policy(name: str, job: object) -> list[WorkflowIssue]:
     name : str
         Trusted repository-relative required workflow name.
     job : object
-        Received YAML job object of one of the workflows other than the
-        correctness workflow, whose jobs have their exact contract.
+        Received YAML job object of one of the workflows whose operations are
+        selected step by step, or of the Scorecard publication; every other
+        workflow has its own exact contract.
 
     Returns
     -------
     list of WorkflowIssue
         Every observed job/step/source-policy violation.
     """
-    if name not in {".github/workflows/" + filename for filename in ROLES if filename != "ci.yml"}:
+    publications = {filename for filename, role in ROLES.items() if role == "publication"}
+    if name not in {".github/workflows/" + x for x in (*APPROVED_OPERATIONS, *publications)}:
         return [WorkflowIssue("workflow_policy", "workflow_name_not_selected")]
     reasons: list[WorkflowIssue] = []
     if not isinstance(job, dict):

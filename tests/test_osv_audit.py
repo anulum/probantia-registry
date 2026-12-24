@@ -5,210 +5,223 @@
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # PROBANTIA-REGISTRY — OSV lock audit contract tests
-"""Exercise the OSV audit with a scripted scanner, the real scanner offline, and its CLI."""
+"""Exercise the OSV audit with the installed scanner, on reports the scanner wrote, and through its command.
+
+The scanner runs without network on a small local database that holds one published advisory, so its answer does not
+change with the OSV service. An audit that passes needs that service: ``make dependency-audits`` runs it in every
+workflow that qualifies the locks, and here the same judgement is made on the scanner's own reports.
+"""
 
 from __future__ import annotations
 
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
 
-import osv_audit
-from osv_audit import LOCKS, audit, main, pinned_packages, scanned_packages, scanner_command
+from osv_audit import (
+    CONFIGURATION,
+    LOCKS,
+    MAX_LOCK_BYTES,
+    MAX_REPORT_BYTES,
+    SCANNER,
+    OsvFinding,
+    OsvIssue,
+    OsvReport,
+    audit,
+    audit_lock,
+    judge_scan,
+    main,
+    pinned_packages,
+    scanned_packages,
+    scanner_command,
+    scanner_environment,
+)
 from project_environment import environment_executable
 
 SOURCE = Path(__file__).resolve().parents[1]
-FAKE = """#!{python}
-import json, os, sys, time
-from pathlib import Path
-here = Path(__file__).resolve().parent
-lock = Path(sys.argv[-1].split(":", 1)[1]).name
-with (here / "calls.jsonl").open("a") as calls:
-    calls.write(json.dumps({{"argv": sys.argv[1:], "osv": sorted(k for k in os.environ if k.startswith("OSV_"))}}) + "\\n")
-step = json.loads((here / "plan.json").read_text())[lock]
-time.sleep(step.get("sleep", 0))
-sys.stdout.write(step["stdout"])
-sys.exit(step["status"])
-"""
-
-
-def _report(root: Path, lock: str, packages: list[tuple[str, str, list[object]]]) -> str:
-    return json.dumps(
+HASHED = " \\\n    --hash=sha256:" + "0" * 64 + "\n"
+OLD = "old.txt"
+#: The published advisory PYSEC-2019-217, reduced to the fields the scanner needs to match it.
+ADVISORY = {
+    "id": "PYSEC-2019-217",
+    "modified": "2024-04-22T23:08:57Z",
+    "published": "2019-04-07T00:29:00Z",
+    "aliases": ["CVE-2019-10906"],
+    "details": "In Pallets Jinja before 2.10.1, str.format_map allows a sandbox escape.",
+    "affected": [
         {
-            "results": [
-                {
-                    "source": {"path": str(root / lock), "type": "lockfile"},
-                    "packages": [
-                        {
-                            "package": {"name": name, "version": version, "ecosystem": "PyPI"},
-                            "vulnerabilities": vulnerabilities,
-                        }
-                        for name, version, vulnerabilities in packages
-                    ],
-                }
-            ],
-            "experimental_config": {"licenses": {"summary": False, "allowlist": None}},
+            "package": {"name": "jinja2", "ecosystem": "PyPI", "purl": "pkg:pypi/jinja2"},
+            "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "2.10.1"}]}],
+            "versions": ["2.10"],
         }
-    )
+    ],
+}
+Scans = tuple[Path, dict[str, tuple[int, bytes]]]
 
 
-def _clean(root: Path, lock: str) -> list[tuple[str, str, list[object]]]:
-    pinned = pinned_packages(root, lock)
-    assert isinstance(pinned, set)
-    return [(name, version, []) for name, version in sorted(pinned)]
-
-
-@pytest.fixture
-def checkout(tmp_path: Path) -> Path:
-    """Supply the real locks and a scripted scanner that reports every pinned package clean."""
-    root = tmp_path / "checkout"
-    scanner = root / osv_audit.SCANNER
-    scanner.parent.mkdir(parents=True)
+def _checkout(root: Path) -> Path:
+    """Write a checkout with the real locks, the installed scanner and a lock that pins a vulnerable version."""
+    (root / SCANNER).parent.mkdir(parents=True)
+    (root / SCANNER).symlink_to(SOURCE / SCANNER)
     for lock in LOCKS:
         shutil.copyfile(SOURCE / lock, root / lock)
-    scanner.write_text(FAKE.format(python=sys.executable))
-    scanner.chmod(0o755)
-    _plan(
-        root,
-        {lock: {"status": 0, "stdout": _report(root, lock, _clean(root, lock))} for lock in LOCKS},
+    (root / OLD).write_text(
+        f"# old versions\nJinja2==2.10{HASHED}Requests==2.19.0{HASHED}zope.interface==8.1{HASHED}"
     )
     return root
 
 
-def _plan(root: Path, plan: dict[str, dict[str, object]]) -> None:
-    (root / osv_audit.SCANNER).parent.joinpath("plan.json").write_text(json.dumps(plan))
+@pytest.fixture
+def checkout(tmp_path: Path) -> Path:
+    """Supply a checkout of its own to a test that changes one."""
+    return _checkout(tmp_path / "checkout")
 
 
-def _step(root: Path, lock: str, **step: object) -> None:
-    path = (root / osv_audit.SCANNER).parent / "plan.json"
-    plan = json.loads(path.read_text())
-    plan[lock] = step
-    path.write_text(json.dumps(plan))
+@pytest.fixture(scope="module")
+def scans(tmp_path_factory: pytest.TempPathFactory) -> Scans:
+    """Run the installed scanner once on every lock, without network, with the one advisory as its database."""
+    folder = tmp_path_factory.mktemp("osv")
+    root = _checkout(folder / "checkout")
+    database = folder / "cache/osv-scalibr/PyPI/all.zip"
+    database.parent.mkdir(parents=True)
+    with zipfile.ZipFile(database, "w") as archive:
+        archive.writestr("PYSEC-2019-217.json", json.dumps(ADVISORY))
+    written: dict[str, tuple[int, bytes]] = {}
+    for lock in (*LOCKS, OLD):
+        command = scanner_command(root, lock)
+        command.insert(3, "--offline")
+        result = subprocess.run(
+            command,
+            cwd=folder,
+            env={
+                "PATH": "/usr/bin:/bin",
+                "HOME": str(folder),
+                "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY": str(folder / "cache"),
+            },
+            capture_output=True,
+            timeout=300,
+            check=False,
+        )
+        assert result.returncode in {0, 1}, result.stderr[-400:]
+        written[lock] = result.returncode, result.stdout
+    return root, written
 
 
-def _calls(root: Path) -> list[dict[str, object]]:
-    path = (root / osv_audit.SCANNER).parent / "calls.jsonl"
-    if not path.exists():
-        return []
-    return [json.loads(line) for line in path.read_text().splitlines()]
+def _pinned(root: Path, lock: str) -> set[tuple[str, str]]:
+    pinned = pinned_packages(root, lock)
+    assert isinstance(pinned, set)
+    return pinned
 
 
-def _codes(root: Path) -> tuple[int, set[str]]:
-    report = audit(root)
-    return report.exit_code, {issue.code for issue in report.reasons}
+def _judge(scans: Scans, lock: str, **changed: object) -> tuple[list[OsvIssue], list[OsvFinding]]:
+    """Judge the scanner's own report of a lock, with its status or its text changed when the case says so."""
+    root, written = scans
+    status, output = written[lock]
+    document = changed.get("document", output)
+    return judge_scan(
+        root,
+        lock,
+        _pinned(root, lock),
+        int(str(changed.get("status", status))),
+        document if isinstance(document, bytes) else json.dumps(document).encode(),
+    )
 
 
-def test_every_pinned_package_scanned_clean_passes_with_the_exact_command(
-    checkout: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Pass a complete clean scan, launched exactly once per lock without OSV variables."""
-    monkeypatch.setenv("OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY", "/elsewhere")
-    report = audit(checkout)
-    assert report.exit_code == 0, report.as_dict()
-    counts = {lock: len(_clean(checkout, lock)) for lock in LOCKS}
-    assert report.as_dict() == {
-        "gate": "osv_audit",
-        "scope": "hash_pinned_locks",
-        "status": "pass",
-        "packages": counts,
-        "findings": [],
-        "reasons": [],
-    }
-    assert counts["requirements-dev.txt"] > 50
-    calls = _calls(checkout)
-    assert [call["argv"] for call in calls] == [scanner_command(checkout, x)[1:] for x in LOCKS]
-    assert all(call["osv"] == [] for call in calls)
-    assert scanner_command(checkout, LOCKS[0])[3:8] == [
-        "--config=/dev/null",
-        "--no-resolve",
-        "--all-packages",
-        "--all-vulns",
-        "--format",
-    ]
+@pytest.mark.parametrize("lock", LOCKS)
+def test_the_scanner_reads_every_pinned_package_of_a_real_lock(scans: Scans, lock: str) -> None:
+    """Accept the scanner's own clean report, which names exactly the packages the lock pins."""
+    root, written = scans
+    status, output = written[lock]
+    assert status == 0
+    assert scanned_packages(json.loads(output), root / lock) == (_pinned(root, lock), {})
+    assert _judge(scans, lock) == ([], [])
 
 
-def test_a_known_vulnerability_is_refused_with_its_well_formed_identifiers(
-    checkout: Path,
-) -> None:
-    """Refuse a reported vulnerability and keep only identifiers of the OSV form."""
-    lock = LOCKS[0]
-    packages = _clean(checkout, lock)
-    name, version, _ = packages[0]
-    vulnerabilities: list[object] = [
-        {"id": "PYSEC-2026-1"},
+def test_a_vulnerable_version_is_refused_with_its_identifier(scans: Scans) -> None:
+    """Refuse the lock whose Jinja2 the advisory names, and name the package as the lock pins it."""
+    assert scans[1][OLD][0] == 1
+    assert _judge(scans, OLD) == (
+        [OsvIssue(OLD, "known_vulnerability")],
+        [OsvFinding(OLD, "jinja2", "2.10", ("PYSEC-2019-217",))],
+    )
+
+
+def test_only_well_formed_identifiers_reach_the_report(scans: Scans) -> None:
+    """Keep the identifiers of the OSV form, sorted, and nothing else the report calls a vulnerability."""
+    document = json.loads(scans[1][OLD][1])
+    package = next(x for x in document["results"][0]["packages"] if x["vulnerabilities"])
+    package["vulnerabilities"] += [
         {"id": "GHSA-abcd-efgh-ijkl"},
         {"id": "not an identifier"},
         {"id": 5},
         "GHSA-text-only-item",
     ]
-    packages[0] = (name, version, vulnerabilities)
-    _step(checkout, lock, status=1, stdout=_report(checkout, lock, packages))
-    report = audit(checkout)
-    assert (report.exit_code, {x.code for x in report.reasons}) == (2, {"known_vulnerability"})
-    assert report.as_dict()["findings"] == [
-        {
-            "lock": lock,
-            "package": name,
-            "version": version,
-            "identifiers": ["GHSA-abcd-efgh-ijkl", "PYSEC-2026-1"],
-        }
+    _, findings = _judge(scans, OLD, document=document)
+    assert findings == [
+        OsvFinding(OLD, "jinja2", "2.10", ("GHSA-abcd-efgh-ijkl", "PYSEC-2019-217"))
     ]
-    assert report.as_dict()["status"] == "refused"
 
 
-@pytest.mark.parametrize("change", ["missing", "extra", "version"])
-def test_a_scan_that_differs_from_the_lock_is_refused(checkout: Path, change: str) -> None:
-    """Refuse a scan that dropped, added or re-versioned a pinned package."""
-    lock = LOCKS[0]
-    packages = _clean(checkout, lock)
-    if change == "missing":
-        packages.pop()
-    elif change == "extra":
-        packages.append(("unpinned-package", "1.0", []))
-    else:
-        packages[0] = (packages[0][0], packages[0][1] + ".post9", [])
-    _step(checkout, lock, status=0, stdout=_report(checkout, lock, packages))
-    assert _codes(checkout) == (2, {"scanned_packages_not_lock"})
+@pytest.mark.parametrize(
+    "changed",
+    [
+        f"Jinja2==2.10{HASHED}Requests==2.19.0{HASHED}",
+        f"Jinja2==2.10{HASHED}Requests==2.19.0{HASHED}zope.interface==8.1{HASHED}other==1.0{HASHED}",
+        f"Jinja2==2.10{HASHED}Requests==2.19.1{HASHED}zope.interface==8.1{HASHED}",
+    ],
+    ids=["extra", "missing", "version"],
+)
+def test_a_scan_that_differs_from_the_lock_is_refused(
+    scans: Scans, tmp_path: Path, changed: str
+) -> None:
+    """Refuse a report that names a package too many, too few or in another version than the lock now pins."""
+    (tmp_path / OLD).write_text(changed)
+    root, written = scans
+    issues, _ = judge_scan(root, OLD, _pinned(tmp_path, OLD), *written[OLD])
+    assert [issue.code for issue in issues] == ["scanned_packages_not_lock", "known_vulnerability"]
 
 
-def test_a_status_that_contradicts_the_report_is_refused(checkout: Path) -> None:
+def test_a_status_that_contradicts_the_report_is_refused(scans: Scans) -> None:
     """Refuse a vulnerability status without findings, and findings with a clean status."""
-    lock = LOCKS[0]
-    _step(checkout, lock, status=1, stdout=_report(checkout, lock, _clean(checkout, lock)))
-    assert _codes(checkout) == (2, {"scanner_result_inconsistent"})
-    packages = _clean(checkout, lock)
-    packages[0] = (packages[0][0], packages[0][1], [{"id": "PYSEC-2026-2"}])
-    _step(checkout, lock, status=0, stdout=_report(checkout, lock, packages))
-    assert _codes(checkout) == (2, {"scanner_result_inconsistent", "known_vulnerability"})
+    assert _judge(scans, LOCKS[0], status=1) == (
+        [OsvIssue(LOCKS[0], "scanner_result_inconsistent")],
+        [],
+    )
+    issues, findings = _judge(scans, OLD, status=0)
+    assert [x.code for x in issues] == ["scanner_result_inconsistent", "known_vulnerability"]
+    assert len(findings) == 1
 
 
-@pytest.mark.parametrize("status", [2, 127, 128])
-def test_a_failed_scanner_is_unavailable_even_with_a_report(checkout: Path, status: int) -> None:
-    """Treat network, configuration and empty-input failures as unavailable, never as a pass."""
-    lock = LOCKS[1]
-    _step(checkout, lock, status=status, stdout=_report(checkout, lock, _clean(checkout, lock)))
-    assert _codes(checkout) == (3, {"scanner_failed"})
+@pytest.mark.parametrize("status", [2, 127, 128, -9])
+def test_a_failed_scanner_is_unavailable_even_with_a_report(scans: Scans, status: int) -> None:
+    """Treat every status but the two of a finished scan as unavailable, never as a pass."""
+    assert _judge(scans, LOCKS[1], status=status) == (
+        [OsvIssue(LOCKS[1], "scanner_failed", 3)],
+        [],
+    )
 
 
-def _shapes(root: Path) -> list[object]:
-    lock = LOCKS[1]
-    good = json.loads(_report(root, lock, _clean(root, lock)))
-    result = good["results"][0]
+def _shapes(scans: Scans) -> list[object]:
+    """Return the scanner's report with one thing changed in each, and two texts that are no JSON."""
+    root, written = scans
+    result = json.loads(written[LOCKS[1]][1])["results"][0]
     package = result["packages"][0]
     return [
-        "{",
-        "[" * 200_000,
+        b"{",
+        b"[" * 200_000,
         [],
         {"results": []},
         {"results": [result, result]},
         {"results": [5]},
         {"results": [{**result, "source": {"path": str(root / LOCKS[0]), "type": "lockfile"}}]},
-        {"results": [{**result, "source": {"path": str(root / lock), "type": "sbom"}}]},
+        {"results": [{**result, "source": {**result["source"], "type": "sbom"}}]},
         {"results": [{**result, "packages": {}}]},
         {"results": [{**result, "packages": [5]}]},
         {"results": [{**result, "packages": [{"vulnerabilities": []}]}]},
@@ -225,43 +238,80 @@ def _shapes(root: Path) -> list[object]:
 
 
 @pytest.mark.parametrize("index", range(15))
-def test_a_report_without_the_selected_shape_is_refused(checkout: Path, index: int) -> None:
+def test_a_report_without_the_selected_shape_is_refused(scans: Scans, index: int) -> None:
     """Refuse malformed, foreign-source or wrongly typed scanner reports."""
-    shape = _shapes(checkout)[index]
-    text = shape if isinstance(shape, str) else json.dumps(shape)
-    _step(checkout, LOCKS[1], status=0, stdout=text)
-    assert _codes(checkout) == (2, {"scanner_report_not_selected"})
+    assert _judge(scans, LOCKS[1], document=_shapes(scans)[index]) == (
+        [OsvIssue(LOCKS[1], "scanner_report_not_selected")],
+        [],
+    )
 
 
-def test_an_oversized_report_is_refused(checkout: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Refuse a report above the size bound before decoding it."""
-    monkeypatch.setattr(osv_audit, "MAX_REPORT_BYTES", 10)
-    assert _codes(checkout) == (2, {"scanner_report_not_selected"})
+def test_a_report_is_read_up_to_the_size_bound(scans: Scans) -> None:
+    """Accept a sound report filled with spaces up to the bound, and refuse one more byte."""
+    output = scans[1][LOCKS[1]][1]
+    assert _judge(scans, LOCKS[1], document=output.ljust(MAX_REPORT_BYTES)) == ([], [])
+    refused = [OsvIssue(LOCKS[1], "scanner_report_not_selected")]
+    assert _judge(scans, LOCKS[1], document=output.ljust(MAX_REPORT_BYTES + 1)) == (refused, [])
 
 
-def test_a_missing_or_stalled_scanner_is_unavailable(
+def test_a_scan_without_the_service_is_unavailable(
     checkout: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Report a scanner that cannot start or does not finish as unavailable."""
-    _step(checkout, LOCKS[1], status=0, stdout="", sleep=5)
-    monkeypatch.setattr(osv_audit, "TIMEOUT_SECONDS", 0.5)
-    assert _codes(checkout) == (3, {"scanner_unavailable"})
-    (checkout / osv_audit.SCANNER).unlink()
-    assert _codes(checkout) == (3, {"scanner_unavailable"})
+    """Launch the installed scanner behind a proxy address of this machine where nothing listens."""
+    monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:9")
+    assert audit_lock(checkout, LOCKS[1]) == (
+        [OsvIssue(LOCKS[1], "scanner_failed", 3)],
+        len(_pinned(SOURCE, LOCKS[1])),
+        [],
+    )
+
+
+def test_an_audit_reads_every_lock_and_needs_the_installed_scanner(checkout: Path) -> None:
+    """Count the packages of every lock, and report a scanner that cannot start as unavailable."""
+    (checkout / SCANNER).unlink()
+    assert audit(checkout).as_dict() == {
+        "gate": "osv_audit",
+        "scope": "hash_pinned_locks",
+        "status": "unavailable",
+        "packages": {lock: len(_pinned(SOURCE, lock)) for lock in LOCKS},
+        "findings": [],
+        "reasons": [{"path": lock, "code": "scanner_unavailable"} for lock in LOCKS],
+    }
+    assert len(_pinned(SOURCE, "requirements-dev.txt")) > 50
+
+
+def test_the_scan_command_and_environment_leave_nothing_to_choose(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Replace the scanner's configuration by an empty one and withhold its own variables, and only those."""
+    monkeypatch.setenv("OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY", "/elsewhere")
+    assert scanner_environment() == {
+        key: value
+        for key, value in os.environ.items()
+        if key != "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY"
+    }
+    command = scanner_command(SOURCE, LOCKS[0])
+    assert command[0] == str(SOURCE / SCANNER)
+    assert command[3:8] == [
+        "--config=/dev/null",
+        "--no-resolve",
+        "--all-packages",
+        "--all-vulns",
+        "--format",
+    ]
 
 
 @pytest.mark.parametrize("kind", ["file", "dangling_link"])
 def test_a_scanner_configuration_in_the_root_is_refused_before_scanning(
     checkout: Path, kind: str
 ) -> None:
-    """Refuse an ignore-list carrier in the root without launching the scanner."""
-    configuration = checkout / osv_audit.CONFIGURATION
+    """Refuse an ignore-list carrier in the root without reading a lock."""
+    configuration = checkout / CONFIGURATION
     if kind == "file":
         configuration.write_text('[[IgnoredVulns]]\nid = "PYSEC-2026-1"\n')
     else:
         configuration.symlink_to(checkout / "absent")
-    assert _codes(checkout) == (2, {"osv_configuration_refused"})
-    assert _calls(checkout) == []
+    assert audit(checkout) == OsvReport((OsvIssue(CONFIGURATION, "osv_configuration_refused"),))
 
 
 @pytest.mark.parametrize(
@@ -270,33 +320,34 @@ def test_a_scanner_configuration_in_the_root_is_refused_before_scanning(
         (None, "lock_unavailable", 3),
         ("link", "lock_link_refused", 2),
         (b"\xff\xfe", "lock_not_utf8", 2),
-        ("# only a comment\n\n    # via nothing\n", "lock_without_packages", 2),
-        ("-e .\n", "lock_line_not_selected", 2),
-        ("package>=1.0 \\\n", "lock_line_not_selected", 2),
-        ('package==1.0 ; python_version < "3.14" \\\n', "lock_line_not_selected", 2),
-        ("package==1.0\n", "lock_line_not_selected", 2),
+        (b"# only a comment\n\n    # via nothing\n", "lock_without_packages", 2),
+        (b"-e .\n", "lock_line_not_selected", 2),
+        (b"package>=1.0 \\\n", "lock_line_not_selected", 2),
+        (b'package==1.0 ; python_version < "3.14" \\\n', "lock_line_not_selected", 2),
+        (b"package==1.0\n", "lock_line_not_selected", 2),
+        (b"#" * (MAX_LOCK_BYTES + 1), "lock_too_large", 2),
     ],
+    ids=["absent", "link", "text", "empty", "editable", "range", "marker", "no-hash", "size"],
 )
 def test_an_unselected_lock_is_refused_before_scanning(
     checkout: Path, content: str | bytes | None, code: str, exit_code: int
 ) -> None:
-    """Refuse missing, linked, undecodable, empty and unselected lock lines."""
+    """Refuse missing, linked, undecodable, empty, oversized and unselected locks without a scan."""
+    (checkout / SCANNER).unlink()
     lock = checkout / LOCKS[1]
     lock.unlink()
     if content == "link":
         lock.symlink_to(checkout / LOCKS[0])
     elif isinstance(content, bytes):
         lock.write_bytes(content)
-    elif content is not None:
-        lock.write_text(content)
-    assert _codes(checkout) == (exit_code, {code})
-    assert len(_calls(checkout)) == len(LOCKS) - 1
+    assert audit_lock(checkout, LOCKS[1]) == ([OsvIssue(LOCKS[1], code, exit_code)], 0, [])
 
 
-def test_an_oversized_lock_is_refused(checkout: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Refuse a lock above the size bound."""
-    monkeypatch.setattr(osv_audit, "MAX_LOCK_BYTES", 10)
-    assert _codes(checkout) == (2, {"lock_too_large"})
+def test_a_lock_is_read_up_to_the_size_bound(tmp_path: Path) -> None:
+    """Read a lock of exactly the largest size."""
+    line = f"package==1.0{HASHED}"
+    (tmp_path / "lock.txt").write_text(line + "#" * (MAX_LOCK_BYTES - len(line)))
+    assert pinned_packages(tmp_path, "lock.txt") == {("package", "1.0")}
 
 
 def test_pinned_names_are_normalised_like_the_scanner(tmp_path: Path) -> None:
@@ -310,45 +361,6 @@ def test_pinned_names_are_normalised_like_the_scanner(tmp_path: Path) -> None:
         ("ast-serialize", "0.13.1"),
         ("zope-interface", "8.1"),
     }
-
-
-@pytest.mark.parametrize("lock", [*LOCKS, "synthetic"])
-def test_the_real_scanner_parses_every_pinned_package_offline(tmp_path: Path, lock: str) -> None:
-    """Prove with the installed scanner, without network, that each lock is parsed completely."""
-    root = SOURCE
-    if lock == "synthetic":
-        root = tmp_path / "synthetic"
-        root.mkdir()
-        hashed = " \\\n    --hash=sha256:" + "0" * 64 + "\n"
-        (root / lock).write_text(
-            "# synthetic\nJinja2==2.10"
-            + hashed
-            + "Requests==2.19.0"
-            + hashed
-            + "zope.interface==8.1"
-            + hashed
-        )
-    command = scanner_command(root, lock)
-    command[0] = str(SOURCE / osv_audit.SCANNER)
-    command.insert(3, "--offline")
-    cache = tmp_path / "cache"
-    result = subprocess.run(
-        command,
-        cwd=tmp_path,
-        env={
-            "PATH": "/usr/bin:/bin",
-            "HOME": str(tmp_path),
-            "XDG_CACHE_HOME": str(cache),
-            "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY": str(cache),
-        },
-        capture_output=True,
-        timeout=300,
-        check=False,
-    )
-    assert result.returncode == 127, result.stderr[-400:]
-    parsed = scanned_packages(json.loads(result.stdout), root / lock)
-    assert parsed is not None
-    assert parsed == (pinned_packages(root, lock), {})
 
 
 def test_dependency_audits_verify_the_scanner_before_running_it() -> None:
@@ -367,7 +379,7 @@ def test_dependency_audits_verify_the_scanner_before_running_it() -> None:
     assert lines.index(f"{python} tools/osv_audit.py --root . --json") > verify
 
 
-def test_the_command_line_entry_point_reports_through_the_process_status(checkout: Path) -> None:
+def test_the_command_line_entry_point_reports_through_the_process_status(tmp_path: Path) -> None:
     """Run the tool as a script, as the Make target does, and read its status and report."""
     result = subprocess.run(
         [
@@ -380,7 +392,7 @@ def test_the_command_line_entry_point_reports_through_the_process_status(checkou
             "--source=tools",
             str(SOURCE / "tools/osv_audit.py"),
             "--root",
-            str(checkout),
+            str(tmp_path),
             "--json",
         ],
         cwd=SOURCE,
@@ -389,28 +401,59 @@ def test_the_command_line_entry_point_reports_through_the_process_status(checkou
         timeout=300,
         check=False,
     )
-    assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout)["status"] == "pass"
+    assert result.returncode == 3, result.stderr
+    assert json.loads(result.stdout)["reasons"] == [
+        {"path": lock, "code": "lock_unavailable"} for lock in LOCKS
+    ]
 
 
-def test_public_cli_results_and_report_failures(checkout: Path, tmp_path: Path) -> None:
+def test_public_cli_results_and_report_failures(tmp_path: Path) -> None:
     """Exercise JSON and plain reports, parsing results and unusable report streams."""
+    root = tmp_path / "checkout"
+    root.mkdir()
+    (root / CONFIGURATION).touch()
     output = io.StringIO()
-    assert main(["--root", str(checkout), "--json"], stdout=output) == 0
-    assert json.loads(output.getvalue())["status"] == "pass"
+    assert main(["--root", str(root), "--json"], stdout=output) == 2
+    assert json.loads(output.getvalue())["status"] == "refused"
     plain = io.StringIO()
-    assert main(["--root", str(checkout)], stdout=plain) == 0
-    assert plain.getvalue() == "OSV audit of the locks: pass\n"
+    assert main(["--root", str(root)], stdout=plain) == 2
+    assert plain.getvalue() == "OSV audit of the locks: refused\n"
     assert main(["--help"], stdout=io.StringIO()) == 0
     assert main(["--unknown"], stdout=io.StringIO()) == 4
     closed = io.StringIO()
     closed.close()
-    assert main(["--root", str(checkout)], stdout=closed) == 3
+    assert main(["--root", str(root)], stdout=closed) == 3
     file = tmp_path / "readonly"
     file.write_text("preserved")
     with file.open() as readonly:
-        assert main(["--root", str(checkout)], stdout=readonly) == 3
+        assert main(["--root", str(root)], stdout=readonly) == 3
     assert file.read_text() == "preserved"
+
+
+def test_a_report_without_a_reason_is_a_pass_and_lists_its_findings_otherwise() -> None:
+    """Give the state of the whole audit from its reasons."""
+    assert OsvReport((), {LOCKS[0]: 3}).as_dict() == {
+        "gate": "osv_audit",
+        "scope": "hash_pinned_locks",
+        "status": "pass",
+        "packages": {LOCKS[0]: 3},
+        "findings": [],
+        "reasons": [],
+    }
+    refused = OsvReport(
+        (OsvIssue(OLD, "known_vulnerability"),),
+        {OLD: 3},
+        (OsvFinding(OLD, "jinja2", "2.10", ("PYSEC-2019-217",)),),
+    )
+    assert refused.exit_code == 2
+    assert refused.as_dict()["findings"] == [
+        {
+            "lock": OLD,
+            "package": "jinja2",
+            "version": "2.10",
+            "identifiers": ["PYSEC-2019-217"],
+        }
+    ]
 
 
 @pytest.mark.parametrize("value", ["bad\0root", "\ud800"])

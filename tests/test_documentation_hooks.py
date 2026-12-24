@@ -9,6 +9,8 @@
 
 from __future__ import annotations
 
+import fcntl
+import re
 import shutil
 import subprocess
 import sys
@@ -22,7 +24,6 @@ from mkdocs.structure.files import get_files
 from documentation_hooks import (
     ACCESSIBILITY_STYLE,
     MINING_RESERVATION,
-    _pages,
     on_files,
     on_post_build,
     on_post_page,
@@ -143,9 +144,12 @@ def test_every_rendered_page_carries_the_mining_reservation_and_the_accessibilit
     for broken in ("<html><body></body></html>", page + page):
         with pytest.raises(PluginError):
             on_post_page(broken, page=None, config=config)
+    # Read under the shared lock that tests/test_documentation.py holds while it rebuilds the site.
     site = SOURCE / ".tool-cache/site"
-    for built in (site / "index.html", site / "404.html"):
-        assert built.read_text(encoding="utf-8").count(added) == 1
+    with (SOURCE / ".tool-cache/site.lock").open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_SH)
+        for built in (site / "index.html", site / "404.html"):
+            assert built.read_text(encoding="utf-8").count(added) == 1
 
 
 def test_llms_index_lists_every_navigation_page(policy_checkout: Path, tmp_path: Path) -> None:
@@ -160,10 +164,27 @@ def test_llms_index_lists_every_navigation_page(policy_checkout: Path, tmp_path:
     assert "- [Validation tooling](validation-tooling/)\n" in text
     assert "- Contribution and support\n  - [Contributing](CONTRIBUTING/)\n" in text
     titles = [line for line in text.splitlines() if line.lstrip().startswith("- ")]
-    assert len(titles) == len(_pages(config.nav))
+    selected = (SOURCE / "mkdocs.yml").read_text(encoding="utf-8").split("\nnav:\n", 1)[1]
+    entries = [line for line in re.split(r"\n(?=\S)", selected)[0].splitlines() if line.strip()]
+    assert len(titles) == len(entries) > 10
 
 
-def test_llms_index_without_description_and_with_irregular_navigation(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("navigation", "index"),
+    [
+        ([{"Home": "index.md"}], "- [Home](./)\n"),
+        (
+            [{"Group": "x.md"}, {"Section": [{"Leaf": "y.md"}, "loose"]}],
+            "- [Group](x/)\n- Section\n  - [Leaf](y/)\n",
+        ),
+        (["loose", {"Empty": None}], "- Empty\n"),
+        ({"Group": []}, ""),
+    ],
+    ids=["page", "section", "loose", "no-list"],
+)
+def test_llms_index_without_description_and_with_irregular_navigation(
+    tmp_path: Path, navigation: object, index: str
+) -> None:
     """Omit the quotation without a description and ignore navigation entries that are not pages."""
     root = tmp_path / "plain"
     (root / "docs").mkdir(parents=True)
@@ -172,17 +193,10 @@ def test_llms_index_without_description_and_with_irregular_navigation(tmp_path: 
         "site_name: Plain\nnav:\n  - Home: index.md\n", encoding="utf-8"
     )
     config = load_config(config_file=str(root / "mkdocs.yml"))
+    config["nav"] = navigation
     config.site_dir = str(tmp_path / "out")
     Path(config.site_dir).mkdir()
     on_post_build(config=config)
     assert (tmp_path / "out/llms.txt").read_text(encoding="utf-8") == (
-        "# Plain\n\n## Documentation\n\n- [Home](./)\n"
+        "# Plain\n\n## Documentation\n\n" + index
     )
-    assert _pages(["loose", {"Group": "not-a-list"}]) == [(0, "Group", "not-a-list")]
-    assert _pages({"Group": []}) == []
-    assert _pages([{"Group": None}]) == [(0, "Group", "")]
-    assert _pages([{"Group": "x.md"}, {"Section": [{"Leaf": "y.md"}, "loose"]}]) == [
-        (0, "Group", "x.md"),
-        (0, "Section", ""),
-        (1, "Leaf", "y.md"),
-    ]

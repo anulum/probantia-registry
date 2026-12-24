@@ -26,10 +26,10 @@ from release_assets import (
     PUBLISH_PREDICATE,
     PUBLISHER,
     STATEMENT_TYPE,
-    _project,
     check_provenance,
     main,
     package_sbom,
+    project_metadata,
     validate_sbom,
     write_sbom,
 )
@@ -181,11 +181,11 @@ def test_the_sbom_refuses_unreadable_project_metadata(
     """Refuse a project table that is missing or not valid TOML, read after the version check."""
     (release / "pyproject.toml").write_text(text)
     with pytest.raises(ReleaseRefusal) as refused:
-        _project(release)
+        project_metadata(release)
     assert refused.value.code == "project_metadata_not_selected"
     (release / "pyproject.toml").write_bytes(b"\xff")
     with pytest.raises(ReleaseRefusal) as encoding:
-        _project(release)
+        project_metadata(release)
     assert encoding.value.code == "project_metadata_not_selected"
 
 
