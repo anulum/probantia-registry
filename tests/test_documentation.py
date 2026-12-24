@@ -17,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -456,6 +457,39 @@ def test_required_initial_nonclaim_cannot_silently_disappear(candidate: Path) ->
         )
     )
     assert "initial_nonclaim_missing" in _codes(candidate)[1]
+
+
+def _recorded_state() -> tuple[str, bool, bool]:
+    """Return the package's name, whether it is published and whether a capability is recorded."""
+    name = tomllib.loads((SOURCE / "pyproject.toml").read_text())["project"]["name"]
+    published = f"https://pypi.org/project/{name}/" in (SOURCE / "README.md").read_text()
+    record = json.loads((SOURCE / "repository-domain.json").read_text())
+    return name, published, bool(record["capabilities"])
+
+
+@pytest.mark.parametrize("document", ["SUPPORT.md", "GOVERNANCE.md"])
+def test_a_release_is_denied_only_while_there_is_none(document: str) -> None:
+    """A published package is named, and an unpublished one is not presented as released."""
+    name, published, _ = _recorded_state()
+    text = (SOURCE / document).read_text()
+    assert ("no released" in text) is not published
+    assert (f"The package `{name}` is published on PyPI" in text) is published
+
+
+def test_the_described_surface_holds_the_package_and_the_recorded_capability() -> None:
+    """The architecture, the start page and the roadmap describe what the records hold."""
+    name, _, implemented = _recorded_state()
+    architecture = (SOURCE / "ARCHITECTURE.md").read_text()
+    assert f"- the package `{name}`" in architecture
+    assert f"the package `{name}`" in (SOURCE / "docs/index.md").read_text()
+    assert ("No domain component" in architecture) is not implemented
+    tooling = (SOURCE / "docs/validation-tooling.md").read_text()
+    assert ("empty capability/claim population" in tooling) is not implemented
+    assert ("empty capabilities/claims" in tooling) is not implemented
+    roadmap = (SOURCE / "ROADMAP.md").read_text()
+    assert ("capabilities and claims:** empty" in roadmap) is not implemented
+    released = re.search(r"(?m)^## \[\d", (SOURCE / "CHANGELOG.md").read_text()) is not None
+    assert ("public activation" in roadmap) is not released
 
 
 def test_additional_root_markdown_is_inspected(candidate: Path) -> None:

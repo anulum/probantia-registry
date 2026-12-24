@@ -14,6 +14,7 @@ PROBANTIA-REGISTRY — repository foundation
 
 The checkout contains:
 
+- the package `probantia-registry`, whose command prints the declared design;
 - repository validation tooling;
 - dedicated tests;
 - workflow definitions;
