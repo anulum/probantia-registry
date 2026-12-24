@@ -43,6 +43,7 @@ from documentation_policy import (
     _read,
     validate_documentation_configuration,
 )
+from process_exit import run_main
 from repository_policy import CHANGELOG_FRAGMENT, changelog_fragments
 
 _HEADING = re.compile(r"(?m)^##\s+\[([^\]]*)\](.*)$")
@@ -604,4 +605,4 @@ def main(argv: list[str] | None = None, *, stdout: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))

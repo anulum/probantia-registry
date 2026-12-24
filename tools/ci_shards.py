@@ -36,7 +36,6 @@ import argparse
 import hashlib
 import heapq
 import json
-import math
 import statistics
 import sys
 from dataclasses import dataclass
@@ -44,6 +43,7 @@ from pathlib import Path
 from typing import TextIO
 
 from preflight_checks import CHECKS
+from process_exit import run_main
 from workflow_rules import WorkflowIssue
 from workflow_yaml import load_workflow_yaml
 
@@ -151,7 +151,7 @@ def _read_bytes(path: Path, name: str) -> bytes:
 def _read_json(path: Path, name: str) -> object:
     try:
         return json.loads(_read_bytes(path, name).decode("utf-8"))
-    except (UnicodeDecodeError, ValueError) as error:
+    except (ValueError, RecursionError) as error:
         raise ShardRefusal(name, "input_not_json") from error
 
 
@@ -159,8 +159,7 @@ def _finite_seconds(value: object) -> bool:
     return (
         isinstance(value, int | float)
         and not isinstance(value, bool)
-        and math.isfinite(value)
-        and value >= 0
+        and 0 <= value <= sys.float_info.max
     )
 
 
@@ -387,11 +386,17 @@ def verify_matrix(root: Path, count: int) -> None:
         raise ShardRefusal(name, "shard_matrix_not_planned")
 
 
-def _profile(line: str, name: str) -> dict[str, object]:
+def _row(line: str, name: str) -> object:
+    """Return the value of one observation line."""
     try:
-        row = json.loads(line)
-    except ValueError as error:
+        value: object = json.loads(line)
+    except (ValueError, RecursionError) as error:
         raise ShardRefusal(name, "observations_malformed") from error
+    return value
+
+
+def _profile(line: str, name: str) -> dict[str, object]:
+    row = _row(line, name)
     if not isinstance(row, dict) or "profile" not in row:
         raise ShardRefusal(name, "shard_profile_missing")
     profile = row["profile"]
@@ -434,10 +439,7 @@ class ShardStream:
 
 
 def _single(line: str, key: str, name: str) -> object:
-    try:
-        row = json.loads(line)
-    except ValueError as error:
-        raise ShardRefusal(name, "observations_malformed") from error
+    row = _row(line, name)
     if not isinstance(row, dict) or set(row) != {key}:
         raise ShardRefusal(name, "observations_malformed")
     return row[key]
@@ -491,15 +493,11 @@ def _observations(path: Path, name: str) -> ShardStream:
     finished = _finished(lines[-1], name)
     rows: list[Observation] = []
     for line in lines[3:-1]:
-        try:
-            row = json.loads(line)
-        except ValueError as error:
-            raise ShardRefusal(name, "observations_malformed") from error
+        row = _row(line, name)
         if (
             not isinstance(row, dict)
             or set(row) != {"nodeid", "file", "when", "outcome", "duration"}
-            or not isinstance(row["nodeid"], str)
-            or not isinstance(row["file"], str)
+            or not all(isinstance(row[key], str) for key in ("nodeid", "file", "when", "outcome"))
             or row["when"] not in PHASES
             or row["outcome"] not in {"passed", "failed", "skipped"}
             or not _finite_seconds(row["duration"])
@@ -531,9 +529,9 @@ def verify_shards(
     Every shard's observations must open with an interpreter profile. A shard without
     one, a shard run optimised or without pytest's assertion rewriting, and shards
     whose profiles differ are refused. A shard must finish with exit status zero and
-    run with no narrowing option; every case it collected belongs to its batch, is
-    and has exactly one passed setup, call and teardown, in
-    that order; and no phase is reported for a case it did not collect.
+    run with no narrowing option; every case it collected belongs to its batch and has
+    exactly one passed setup, call and teardown, in that order; and no phase is
+    reported for a case it did not collect.
 
     Parameters
     ----------
@@ -816,4 +814,4 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))

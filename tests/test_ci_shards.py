@@ -174,6 +174,13 @@ def test_growth_warnings_name_the_fitting_count_and_oversized_modules() -> None:
         '{"schema": "ci_shards.timings.v1", "lane": "coverage", "modules": {"a": "1"}}',
         '{"schema": "ci_shards.timings.v1", "lane": "coverage", "modules": {}, "extra": 1}',
         "not json",
+        pytest.param(
+            '{"schema": "ci_shards.timings.v1", "lane": "coverage", "modules": {"a": 1'
+            + "0" * 400
+            + "}}",
+            id="beyond every float",
+        ),
+        pytest.param("[" * 200_000, id="nested beyond every stack"),
     ],
 )
 def test_malformed_or_non_finite_timings_refuse_before_any_test(
@@ -505,6 +512,14 @@ def test_every_collected_case_must_complete_once_in_order(
         (head, stranger, "observation_not_collected"),
         (twice, rows, "duplicate_collection"),
         ([*head[:2], json.dumps({"collected": []})], [], "planned_module_not_observed"),
+        *(
+            (head, [{**rows[0], key: value}, *rows[1:]], "observations_malformed")
+            for key, value in (("when", []), ("outcome", {}), ("duration", 10**400))
+        ),
+        *(
+            ([*head[:place], "[" * 200_000, *head[place + 1 :]], rows, "observations_malformed")
+            for place in range(3)
+        ),
     ]
     for lines, body, code in variants:
         _write_stream(target, lines, body, last)

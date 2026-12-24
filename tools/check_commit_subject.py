@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
 
+from process_exit import run_main
+
 MAX_MESSAGE_BYTES = 65_536
 
 
@@ -145,4 +147,4 @@ def main(argv: list[str] | None = None, *, stdout: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))

@@ -191,6 +191,47 @@ def test_wheel_member_and_metadata_refusals(tmp_path: Path) -> None:
     assert "metadata_missing" in _codes(inspect_wheel(missing, PROJECT, PACKAGE))
 
 
+def test_no_changed_byte_of_a_wheel_ends_the_check_or_changes_a_member_unseen(
+    tmp_path: Path,
+) -> None:
+    """Change every byte in two ways: each wheel is refused, or still holds the same members."""
+
+    def members(path: Path) -> dict[str, bytes]:
+        with zipfile.ZipFile(path) as archive:
+            return {name: archive.read(name) for name in archive.namelist()}
+
+    wheel = make_wheel(tmp_path / "ok.whl")
+    original, expected = wheel.read_bytes(), members(wheel)
+    refused = 0
+    for place in range(len(original)):
+        for bit in (0x01, 0x80):
+            changed = bytearray(original)
+            changed[place] ^= bit
+            wheel.write_bytes(changed)
+            if inspect_wheel(wheel, PROJECT, PACKAGE):
+                refused += 1
+            else:
+                assert members(wheel) == expected
+    assert refused > len(original)
+
+
+def test_a_wheel_with_unreadable_text_is_refused(tmp_path: Path) -> None:
+    """Refuse a member name, metadata or a record that is no UTF-8, and a record that is no table."""
+    named = make_wheel(tmp_path / "name.whl", {"example_pkg/é.py": b""})
+    named.write_bytes(named.read_bytes().replace("é".encode(), b"\xff\xff"))
+    assert _codes(inspect_wheel(named, PROJECT, PACKAGE)) == {"wheel_unreadable"}
+    broken = _metadata(Name="?").replace(b"?", b"\xff")
+    members = {"example_pkg/__init__.py": b"", DIST + "METADATA": broken}
+    unreadable = make_wheel(tmp_path / "metadata.whl", members)
+    assert "metadata_name" in _codes(inspect_wheel(unreadable, PROJECT, PACKAGE))
+    for name, record in (("bytes", b"\xff"), ("table", b"a\rb")):
+        path = tmp_path / f"{name}.whl"
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr(DIST + "METADATA", _metadata())
+            archive.writestr(DIST + "RECORD", record)
+        assert "record_malformed" in _codes(inspect_wheel(path, PROJECT, PACKAGE))
+
+
 def test_record_refusals(tmp_path: Path) -> None:
     """Refuse an incomplete, malformed or wrong record."""
     members = {
@@ -451,11 +492,12 @@ def test_boundary_stops_at_build_and_install(tmp_path: Path) -> None:
 
 @pytest.mark.usefixtures("outside_base")
 def test_boundary_probe_and_case_failures(tmp_path: Path) -> None:
-    """Report a package that removes its own programs, no case, a failed probe and a malformed case."""
+    """Report a package that removes its programs, no case, a report beyond every stack and a failed probe."""
     case = {"name": "gone", "argv": ["example"], "files": {}, "report": {}, "exit": 0}
     for name, module, cases, code in (
         ("without-command", REMOVING.format(program="example"), [case], "child_unavailable"),
         ("without-case", "", [], "no_boundary_cases"),
+        ("deep", "def run() -> None:\n    print('[' * 200_000)\n", [case], "case_report_differs"),
     ):
         project = make_project(
             tmp_path / name, module=module, scripts='example = "example_pkg:run"\n', cases=cases
@@ -633,6 +675,26 @@ def test_the_source_archive_is_unpacked_safely(tmp_path: Path) -> None:
         assert isinstance(result, BoundaryIssue) and result.code == expected
     (tmp_path / "target-good").mkdir()
     assert unpack_source_archive(good, tmp_path / "target-good") == tmp_path / "target-good/project"
+
+
+def test_no_damaged_source_archive_is_unpacked(tmp_path: Path) -> None:
+    """Refuse a cut archive, a wrong checksum and other content before a member is written."""
+    content = (ROOT / "tools/wheel_boundary.py").read_bytes()
+    good = _archive(tmp_path / "good.tar.gz", {"project/x.py": content}).read_bytes()
+    damaged = [good[: len(good) // 2], good[:-1]]
+    # The content starts behind the name of the archive and ends before its checksum and length.
+    start, end = good.index(0, 10) + 1, len(good) - 8
+    for place in (*range(start, end, len(good) // 40), *range(end, len(good))):
+        changed = bytearray(good)
+        changed[place] ^= 0x01
+        damaged.append(bytes(changed))
+    target = tmp_path / "target"
+    target.mkdir()
+    for data in damaged:
+        (tmp_path / "damaged.tar.gz").write_bytes(data)
+        result = unpack_source_archive(tmp_path / "damaged.tar.gz", target)
+        assert result == BoundaryIssue("sdist", "source_archive_unreadable")
+        assert list(target.iterdir()) == []
 
 
 def test_a_bad_or_unbuildable_source_archive_is_refused(tmp_path: Path, release_dist: Path) -> None:

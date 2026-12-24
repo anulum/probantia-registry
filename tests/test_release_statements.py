@@ -222,6 +222,7 @@ def test_an_incomplete_analysis_stops_the_release(
         (b'{"analyses": ["x"]}', "analysis_fields_not_selected"),
         (b'{"analyses": [], "analyses": []}', "analyses_not_json"),
         (json.dumps({"analyses": [ANALYSIS, ANALYSIS]}).encode(), "analyses_not_in_order"),
+        (json.dumps({"analyses": [ANALYSIS | {"id": "\ud800"}]}).encode(), "analyses_not_json"),
     ],
 )
 def test_a_malformed_list_of_analyses_is_refused(
@@ -300,6 +301,8 @@ def test_invalid_arguments_help_and_a_closed_output(
     """Report an unknown argument and a missing one, print the help and survive a closed output."""
     assert _run("lifecycle")[0] == 4
     assert _run("vulnerabilities", "--assets", "a", "--extra")[1]["status"] == "invalid"
+    code, report = _run("vulnerabilities", "--root", "\udcff", "--assets", "a")
+    assert (code, report["status"]) == (4, "invalid")
     with pytest.raises(SystemExit) as stopped:
         main(["--help"])
     assert stopped.value.code == 0

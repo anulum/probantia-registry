@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import NoReturn, TextIO
 
 from codemeta import CodemetaRefusal, encode, select_codemeta
+from process_exit import run_main
 from repository_policy import admit_root
 
 REPOSITORY_NAME = "PROBANTIA-REGISTRY"
@@ -466,4 +467,4 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))

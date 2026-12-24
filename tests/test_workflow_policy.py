@@ -227,13 +227,19 @@ def test_unknown_workflows_and_jobs_cannot_silently_escape_classification(candid
     )
 
 
-def test_secret_context_is_semantic_and_not_a_comment_substring(candidate: Path) -> None:
+@pytest.mark.parametrize(
+    "spelling",
+    ["secrets.PRIVATE", "secrets['PRIVATE']", "toJSON(secrets)", "format('{0}', secrets.PRIVATE)"],
+)
+def test_secret_context_is_semantic_and_not_a_comment_substring(
+    candidate: Path, spelling: str
+) -> None:
     """Inspect actual parsed expressions while allowing an ordinary explanatory comment."""
     path = candidate / ".github/workflows/docs.yml"
     path.write_text(path.read_text() + "\n# No secrets.VALUE dependency is used.\n")
     assert _api(candidate, 0) == []
     document = yaml.safe_load(path.read_text())
-    document["name"] = "$" + "{{ secrets.PRIVATE_VALUE }}"
+    document["name"] = "$" + "{{ " + spelling + " }}"
     path.write_text(yaml.safe_dump(document, sort_keys=False))
     assert {
         "path": ".github/workflows/docs.yml",

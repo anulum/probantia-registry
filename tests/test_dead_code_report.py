@@ -78,6 +78,20 @@ def test_a_tool_failure_exits_two(checkout: Path, name: str, text: str, reason: 
     assert _main(checkout) == (2, {"status": "error", "reason": reason})
 
 
+def test_a_name_that_is_no_text_and_a_refused_output(checkout: Path) -> None:
+    """Report a file whose name is no UTF-8, and return 3 when the report cannot be written."""
+    with open(os.fsencode(checkout / "src") + b"/\xff.py", "wb") as stream:
+        stream.write(PLANTED.encode())
+    # In the plain C locale the tool writes the name as it is; in others it may fail, which is reported.
+    code, document = _process({**os.environ, "LC_ALL": "C"}, "--root", str(checkout))
+    findings = document["findings"]
+    assert isinstance(findings, list)
+    assert (code, [finding["path"] for finding in findings]) == (0, ["src/\ufffd.py"])
+    closed = io.StringIO()
+    closed.close()
+    assert main(["--root", str(checkout)], output=closed) == 3
+
+
 def _process(environment: Mapping[str, str], *arguments: str) -> tuple[int, dict[str, object]]:
     """Run the module as a program under coverage."""
     completed = subprocess.run(

@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import TextIO
 
 from command_runner import ChildUnavailableError, run_child
+from process_exit import run_main
 from project_environment import environment_executable
 
 __all__ = ["main", "report"]
@@ -68,7 +69,7 @@ def report(root: Path) -> dict[str, object]:
     if code not in REPORTED:
         return {"status": "error", "reason": "vulture did not complete"}
     findings: list[dict[str, object]] = []
-    for line in output.decode("utf-8").splitlines():
+    for line in output.decode("utf-8", "replace").splitlines():
         found = FINDING.match(line)
         if found is None:
             return {"status": "error", "reason": "unparsed vulture output"}
@@ -97,7 +98,7 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
     -------
     int
         0 with a report, whatever it contains; 2 when vulture failed or its output could not
-        be read.
+        be read; 3 when the report cannot be written.
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("."))
@@ -107,9 +108,13 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
     args = parser.parse_args(argv)
     result = report(args.root.resolve())
     stream = sys.stdout if output is None else output
-    stream.write(json.dumps(result, sort_keys=True) + "\n")
+    try:
+        stream.write(json.dumps(result, sort_keys=True) + "\n")
+        stream.flush()
+    except (OSError, ValueError):
+        return 3
     return 0 if result["status"] == "report" else 2
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(run_main(main))

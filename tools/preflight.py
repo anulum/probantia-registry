@@ -18,6 +18,7 @@ from typing import TextIO
 
 from check_repository_metadata import SCOPE
 from preflight_checks import CHECKS, CheckResult, run_check
+from process_exit import run_main
 
 #: The command profile for each set of requirements; the descriptor's maturity selects one.
 PROFILES = {"local_scaffold": "local-scaffold", "implemented_capability": "implemented-capability"}
@@ -172,4 +173,4 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))

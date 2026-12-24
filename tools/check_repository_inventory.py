@@ -27,6 +27,7 @@ from check_repository_metadata import (
     REPOSITORY_NAME,
     validate_repository_metadata,
 )
+from process_exit import run_main
 from repository_git import inspect_repository_git
 from repository_policy import InventoryIssue, InventoryReport, admit_root, read_inventory_input
 from repository_tree import inspect_repository_tree
@@ -228,4 +229,4 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))

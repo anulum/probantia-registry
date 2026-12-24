@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import TextIO
 
 from command_runner import ChildUnavailableError, run_child
+from process_exit import run_main
 from project_environment import environment_executable
 from repository_policy import InventoryIssue, admit_root
 from wheel_boundary import (
@@ -218,4 +219,4 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))

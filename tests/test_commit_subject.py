@@ -147,9 +147,8 @@ def test_plain_install_runs_the_hook_beside_an_existing_commit_msg_hook(tmp_path
     (repository / "tools").mkdir(parents=True)
     (repository / ".venv/bin").mkdir(parents=True)
     (repository / ".venv/bin/python").symlink_to(sys.executable)
-    shutil.copy2(
-        SOURCE / "tools/check_commit_subject.py", repository / "tools/check_commit_subject.py"
-    )
+    for name in ("check_commit_subject.py", "process_exit.py"):
+        shutil.copy2(SOURCE / "tools" / name, repository / "tools" / name)
     stage_probe = {
         "id": "stage-probe",
         "name": "Stage probe",

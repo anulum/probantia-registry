@@ -88,6 +88,17 @@ def test_counts_that_give_no_summary_are_refused(
     assert not output.exists()
 
 
+def test_a_report_that_cannot_be_written_ends_with_three(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Name the reason and end with 3 for a full device and for a directory that is not there."""
+    for output in (Path("/dev/full"), tmp_path / "absent/report.json"):
+        with pytest.raises(SystemExit) as stopped:
+            main(["--output", str(output), *FEW])
+        assert stopped.value.code == 3
+        assert capsys.readouterr().err.endswith(": the report cannot be written\n")
+
+
 def test_a_fact_the_machine_does_not_offer_stays_absent(tmp_path: Path) -> None:
     """Return None for a missing file, an empty file and a missing field, and else the first value."""
     source = tmp_path / "cpuinfo"
@@ -101,7 +112,7 @@ def test_a_fact_the_machine_does_not_offer_stays_absent(tmp_path: Path) -> None:
 
 
 def test_the_revision_follows_the_checkout(tmp_path: Path) -> None:
-    """Name the commit, notice a changed tracked file and report nothing outside a checkout."""
+    """Name the commit, notice a changed tracked file and claim nothing that Git does not answer."""
     environment = {
         "PATH": "/usr/bin:/bin",
         "HOME": str(tmp_path),
@@ -128,10 +139,13 @@ def test_the_revision_follows_the_checkout(tmp_path: Path) -> None:
     assert revision(checkout) == {"commit": head, "modified": False}
     (checkout / "file").write_bytes(b"two\n")
     assert revision(checkout) == {"commit": head, "modified": True}
+    (checkout / ".git/index").write_bytes(b"no index\n")
+    assert revision(checkout) == {"commit": head, "modified": None}
     broken = tmp_path / "broken"
     broken.mkdir()
     (broken / ".git").write_bytes(b"no repository\n")
     assert revision(broken) == {"commit": None, "modified": None}
+    assert revision(tmp_path / "absent") == {"commit": None, "modified": None}
 
 
 def test_the_program_runs_as_a_script(tmp_path: Path) -> None:

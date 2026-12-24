@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from command_runner import run_child
+from command_runner import ChildUnavailableError, run_child
 from probantia_registry import __version__
 from probantia_registry._strict_json import JsonValue, canonical_bytes, parse_strict
 
@@ -227,6 +227,15 @@ def first_value(path: Path, name: str | None = None) -> str | None:
     return values[0] if values else None
 
 
+def _git(root: Path, *arguments: str) -> bytes | None:
+    """Return what Git answers, or None when it gives no answer."""
+    try:
+        code, output = run_child(("/usr/bin/git", *arguments), cwd=root, timeout=60)
+    except ChildUnavailableError:
+        return None
+    return output.strip() if code == 0 else None
+
+
 def revision(root: Path) -> dict[str, object]:
     """Return the measured commit and whether tracked files differ from it.
 
@@ -238,15 +247,13 @@ def revision(root: Path) -> dict[str, object]:
     Returns
     -------
     dict
-        ``commit`` and ``modified``; both None outside a Git checkout.
+        ``commit`` and ``modified``; None for what Git does not answer, so both outside a checkout.
     """
-    code, head = run_child(("/usr/bin/git", "rev-parse", "HEAD"), cwd=root, timeout=60)
-    if code != 0:
+    head = _git(root, "rev-parse", "HEAD")
+    if head is None:
         return {"commit": None, "modified": None}
-    _, changes = run_child(
-        ("/usr/bin/git", "status", "--porcelain", "--untracked-files=no"), cwd=root, timeout=60
-    )
-    return {"commit": head.decode("ascii").strip(), "modified": bool(changes.strip())}
+    changes = _git(root, "status", "--porcelain", "--untracked-files=no")
+    return {"commit": head.decode("ascii"), "modified": None if changes is None else bool(changes)}
 
 
 def report(command: Sequence[str], *, warm_up: int, samples: int, rounds: int) -> dict[str, object]:
@@ -304,7 +311,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     Returns
     -------
     int
-        Zero once the report is written.
+        Zero once the report is written. The process ends with 2 for arguments that are refused and
+        with 3 for a report that cannot be written.
     """
     parser = argparse.ArgumentParser(description="Time the strict JSON reader and writer.")
     parser.add_argument("--output", type=Path, required=True, help="the report to write")
@@ -321,9 +329,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         samples=chosen.samples,
         rounds=chosen.rounds,
     )
-    chosen.output.write_text(
-        json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
+    try:
+        chosen.output.write_text(
+            json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+    except OSError:
+        parser.exit(3, f"{parser.prog}: the report cannot be written\n")
     return 0
 
 

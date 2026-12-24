@@ -557,6 +557,7 @@ def test_preflight_refuses_a_version_split(tmp_path: Path, monkeypatch: pytest.M
         "release_check.py",
         "repository_policy.py",
         "command_runner.py",
+        "process_exit.py",
         "repro_build.py",
         "wheel_boundary.py",
         "project_environment.py",

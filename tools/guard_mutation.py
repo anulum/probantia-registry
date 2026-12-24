@@ -40,6 +40,7 @@ from typing import TextIO, cast
 
 from capability_grounding import tracked_files
 from command_runner import ChildUnavailableError, run_child
+from process_exit import run_main
 from project_environment import environment_executable
 from repository_policy import InventoryIssue, admit_root
 from repro_build import export_index
@@ -258,7 +259,7 @@ def _load(root: Path, name: str) -> object | BoundaryIssue:
     try:
         value: object = json.loads((root / name).read_text(encoding="utf-8"))
         return value
-    except (OSError, UnicodeError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return BoundaryIssue(name, "mutation_inputs_unavailable", 3)
 
 
@@ -489,4 +490,4 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))

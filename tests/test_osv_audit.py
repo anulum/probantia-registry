@@ -202,6 +202,7 @@ def _shapes(root: Path) -> list[object]:
     package = result["packages"][0]
     return [
         "{",
+        "[" * 200_000,
         [],
         {"results": []},
         {"results": [result, result]},
@@ -223,7 +224,7 @@ def _shapes(root: Path) -> list[object]:
     ]
 
 
-@pytest.mark.parametrize("index", range(14))
+@pytest.mark.parametrize("index", range(15))
 def test_a_report_without_the_selected_shape_is_refused(checkout: Path, index: int) -> None:
     """Refuse malformed, foreign-source or wrongly typed scanner reports."""
     shape = _shapes(checkout)[index]

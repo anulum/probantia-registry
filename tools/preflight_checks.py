@@ -21,6 +21,7 @@ from typing import TextIO
 
 from check_repository_metadata import REPOSITORY_NAME
 from command_runner import ChildUnavailableError, run_child
+from process_exit import run_main
 from project_environment import selected_command
 from repository_policy import (
     DIRECTORIES,
@@ -389,4 +390,4 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))

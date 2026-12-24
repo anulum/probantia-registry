@@ -146,7 +146,7 @@ def _schema_ids(root: Path, tracked: frozenset[str]) -> frozenset[str]:
             text = _read(root, name)
             try:
                 value = json.loads(text) if text is not None else None
-            except ValueError:
+            except (ValueError, RecursionError):
                 value = None
             if isinstance(value, dict) and isinstance(value.get("$id"), str):
                 found.add(value["$id"])

@@ -70,6 +70,7 @@ def tree(tmp_path: Path) -> Path:
         "tests/test_mod.py": '"""Tests."""\n',
         "schemas/pkg.example.v1.schema.json": json.dumps({"$id": "pkg.example.v1"}),
         "schemas/broken.schema.json": "{",
+        "schemas/deep.schema.json": "[" * 200_000,
         "schemas/plain.schema.json": json.dumps({"type": "object"}),
         "VALIDATION.md": "# Validation\n\n```text\n# Not a heading\n```\n\n## Example `capability` ##\n",
     }

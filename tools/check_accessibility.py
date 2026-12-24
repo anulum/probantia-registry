@@ -32,6 +32,7 @@ from typing import BinaryIO, TextIO
 
 from command_runner import ChildUnavailableError, run_child
 from documentation_policy import SITE_PATH
+from process_exit import run_main
 
 SITE = ".tool-cache/site"
 AXE = "vendor/axe-core-4.14.1/axe.min.js"
@@ -506,4 +507,4 @@ def main(argv: list[str] | None = None, *, stdout: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))

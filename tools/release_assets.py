@@ -38,6 +38,7 @@ from typing import NoReturn, TextIO
 from cyclonedx.schema import SchemaVersion
 from cyclonedx.validation.json import JsonStrictValidator
 
+from process_exit import run_main
 from release_check import (
     PACKAGE,
     ReleaseRefusal,
@@ -74,7 +75,7 @@ def _reject_constant(_value: str) -> NoReturn:
 
 
 def strict_json(data: bytes, name: str, code: str) -> object:
-    """Read JSON without a repeated member or a constant outside the standard.
+    """Read JSON without a repeated member, a constant outside the standard or text that is no UTF-8.
 
     Parameters
     ----------
@@ -91,11 +92,14 @@ def strict_json(data: bytes, name: str, code: str) -> object:
         The decoded value.
     """
     try:
-        return json.loads(
+        value: object = json.loads(
             data.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_reject_constant
         )
-    except (UnicodeDecodeError, ValueError, RecursionError) as error:
+        # An escaped half of a surrogate pair decodes, but no document that quotes it can be written.
+        json.dumps(value, ensure_ascii=False).encode("utf-8")
+    except (ValueError, RecursionError) as error:
         raise ReleaseRefusal(name, code) from error
+    return value
 
 
 def _project(root: Path) -> tuple[str, str, str]:
@@ -376,4 +380,4 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))

@@ -12,6 +12,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import resource
 import shutil
 import subprocess
 import sys
@@ -231,6 +232,17 @@ def test_the_output_is_never_written_through_a_link(checkout: Path, tmp_path: Pa
     output.unlink()
     output.mkdir()
     assert _write_refusal(checkout) == ("codemeta.json", "output_unavailable", 3)
+
+
+def test_an_output_that_does_not_take_the_document_is_unavailable(checkout: Path) -> None:
+    """Report a write the system refuses in the middle, here by the process's limit of file size."""
+    limits = resource.getrlimit(resource.RLIMIT_FSIZE)
+    resource.setrlimit(resource.RLIMIT_FSIZE, (16, limits[1]))
+    try:
+        refusal = _write_refusal(checkout)
+    finally:
+        resource.setrlimit(resource.RLIMIT_FSIZE, limits)
+    assert refusal == ("codemeta.json", "output_unavailable", 3)
 
 
 def test_cli_reports_written_refused_invalid_and_unwritable(checkout: Path) -> None:

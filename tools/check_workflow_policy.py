@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 from typing import TextIO
 
+from process_exit import run_main
 from release_workflow_rules import RELEASE_JOBS, check_release_jobs, check_release_workflow
 from scheduled_workflow_rules import (
     SCHEDULED_JOBS,
@@ -162,7 +163,7 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
                 pending.extend(item.values())
             elif isinstance(item, list):
                 pending.extend(item)
-            elif isinstance(item, str) and re.search(r"\$\{\{[^}]*\bsecrets\.", item):
+            elif isinstance(item, str) and re.search(r"(?s)\$\{\{.*?\bsecrets\b", item):
                 reasons.append(WorkflowIssue(name, "secret_dependent_workflow_refused"))
                 break
         jobs = value.get("jobs")
@@ -303,4 +304,4 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))

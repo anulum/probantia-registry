@@ -285,6 +285,8 @@ def test_invalid_inputs_are_refused(outside: Path, name: str, value: object, cod
 def test_unavailable_inputs(outside: Path) -> None:
     """Report missing inputs and a missing module as unavailable."""
     repository = make_repository(outside)
+    (repository / guard_mutation.EQUIVALENTS).write_text("[" * 200_000, encoding="utf-8")
+    assert _codes(run_mutation(repository, python=PYTHON)) == {"mutation_inputs_unavailable"}
     (repository / guard_mutation.EQUIVALENTS).unlink()
     assert _codes(run_mutation(repository, python=PYTHON)) == {"mutation_inputs_unavailable"}
     _write(repository, guard_mutation.EQUIVALENTS, {"equivalents": []})

@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import TextIO
 
 from command_runner import ChildUnavailableError, run_child
+from process_exit import run_main
 
 LOCKS = (
     "requirements-dev.txt",
@@ -292,7 +293,7 @@ def audit_lock(root: Path, lock: str) -> tuple[list[OsvIssue], int, list[OsvFind
         if len(output) > MAX_REPORT_BYTES:
             raise ValueError("oversized report")
         parsed = scanned_packages(json.loads(output), root / lock)
-    except ValueError:
+    except (ValueError, RecursionError):
         parsed = None
     if parsed is None:
         return [OsvIssue(lock, "scanner_report_not_selected")], len(pinned), []
@@ -384,4 +385,4 @@ def main(argv: list[str] | None = None, *, stdout: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))

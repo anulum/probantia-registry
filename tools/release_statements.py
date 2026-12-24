@@ -32,6 +32,7 @@ from typing import TextIO
 
 from jsonschema import Draft202012Validator, SchemaError
 
+from process_exit import run_main
 from release_assets import REPOSITORY, strict_json, validate_sbom
 from release_check import (
     PACKAGE,
@@ -328,7 +329,7 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
         except ReleaseRefusal as refusal:
             code = refusal.exit_code
             document = {
-                "status": {2: "refused", 3: "unavailable"}[code],
+                "status": {2: "refused", 3: "unavailable", 4: "invalid"}[code],
                 "reasons": [{"path": refusal.path, "code": refusal.code}],
             }
         document["command"] = args.command
@@ -344,4 +345,4 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))

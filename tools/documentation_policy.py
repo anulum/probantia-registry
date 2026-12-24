@@ -87,6 +87,7 @@ API_MODULES = frozenset(
         "preflight",
         "preflight_checks",
         "command_runner",
+        "process_exit",
         "repository_policy",
         "repository_tree",
         "repository_git",

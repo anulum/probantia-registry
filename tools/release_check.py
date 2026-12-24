@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import NoReturn, TextIO
 
 from command_runner import ChildUnavailableError, run_child
+from process_exit import run_main
 from repository_policy import admit_root, changelog_fragments
 from repro_build import MTIME_SHIFT_SECONDS, shift_mtimes
 from wheel_boundary import SOURCE_DATE_EPOCH
@@ -627,4 +628,4 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))

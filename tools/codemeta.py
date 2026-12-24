@@ -35,6 +35,8 @@ import tomllib
 from pathlib import Path
 from typing import NoReturn, TextIO
 
+from process_exit import run_main
+
 NAME = "codemeta.json"
 #: CodeMeta 2.0, the context Software Heritage's metadata indexer reads; every term used here is in it.
 CONTEXT = "https://doi.org/10.5063/schema/codemeta-2.0"
@@ -291,12 +293,12 @@ def write_codemeta(root: Path) -> str:
     )
     try:
         descriptor = os.open(root / NAME, WRITE_FLAGS, 0o644)
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(data)
     except OSError as error:
         if error.errno == errno.ELOOP:
             raise CodemetaRefusal(NAME, "output_link_refused") from error
         raise CodemetaRefusal(NAME, "output_unavailable", 3) from error
-    with os.fdopen(descriptor, "wb") as stream:
-        stream.write(data)
     return hashlib.sha256(data).hexdigest()
 
 
@@ -355,4 +357,4 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))

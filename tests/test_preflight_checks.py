@@ -36,7 +36,12 @@ def test_real_guard_refusal_is_retained(tmp_path: Path, monkeypatch: pytest.Monk
     (tmp_path / ".venv/bin/python").symlink_to(ROOT / environment_executable("python"))
     monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     (tmp_path / "tools").mkdir()
-    for name in ("check_repository_metadata.py", "repository_policy.py", "codemeta.py"):
+    for name in (
+        "check_repository_metadata.py",
+        "repository_policy.py",
+        "codemeta.py",
+        "process_exit.py",
+    ):
         shutil.copyfile(ROOT / "tools" / name, tmp_path / "tools" / name)
     result = run_check(tmp_path, "repository-metadata")
     assert result.status == "unavailable"
@@ -52,9 +57,8 @@ def test_native_bootstrap_missing_input_preserves_unavailability(
     (tmp_path / ".venv/bin/python").symlink_to(ROOT / environment_executable("python"))
     monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     (tmp_path / "tools").mkdir()
-    shutil.copyfile(
-        ROOT / "tools/bootstrap_native_tools.py", tmp_path / "tools/bootstrap_native_tools.py"
-    )
+    for name in ("bootstrap_native_tools.py", "process_exit.py"):
+        shutil.copyfile(ROOT / "tools" / name, tmp_path / "tools" / name)
     result = run_check(tmp_path, "native-tools")
     assert result.exit_code == 3
     assert result.status == "unavailable"
@@ -84,7 +88,7 @@ def test_real_broken_source_cannot_forge_a_successful_child_report(
     (tmp_path / ".venv/bin/python").symlink_to(ROOT / environment_executable("python"))
     monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     (tmp_path / "tools").mkdir()
-    for name in ("repository_policy.py", "codemeta.py"):
+    for name in ("repository_policy.py", "codemeta.py", "process_exit.py"):
         shutil.copyfile(ROOT / "tools" / name, tmp_path / "tools" / name)
     source = (ROOT / "tools/check_repository_metadata.py").read_text()
     (tmp_path / "tools/check_repository_metadata.py").write_text(source + "\ninvalid syntax here\n")
@@ -97,7 +101,7 @@ def test_real_wrong_gate_report_is_refused(tmp_path: Path, monkeypatch: pytest.M
     (tmp_path / ".venv/bin/python").symlink_to(ROOT / environment_executable("python"))
     monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     (tmp_path / "tools").mkdir()
-    for name in ("repository_policy.py", "codemeta.py"):
+    for name in ("repository_policy.py", "codemeta.py", "process_exit.py"):
         shutil.copyfile(ROOT / "tools" / name, tmp_path / "tools" / name)
     source = (ROOT / "tools/check_repository_metadata.py").read_text()
     source = source.replace('"gate": "repository_metadata"', '"gate": "wrong_gate"')

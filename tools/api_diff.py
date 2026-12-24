@@ -29,6 +29,7 @@ from typing import BinaryIO, TextIO, cast
 import griffe
 
 from command_runner import ChildUnavailableError, run_child
+from process_exit import run_main
 from release_check import GIT, PACKAGE, VERSION, ReleaseRefusal, check_version
 
 MAX_ARCHIVE_BYTES = 16_777_216
@@ -359,4 +360,4 @@ def main(argv: list[str] | None = None, *, stdout: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))

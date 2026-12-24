@@ -22,6 +22,8 @@ from functools import partial
 from pathlib import Path
 from typing import BinaryIO, TextIO, cast
 
+from process_exit import run_main
+
 PROVENANCE_SHA256 = "9a0d6106e0811759a905357b8389d568a0b41f5bbaebf1e9819b633baa7f2f30"
 RECEIPT_SIZE = 5465
 TOOL_FILES: tuple[tuple[str, str, int, str, str, int, str], ...] = (
@@ -332,4 +334,4 @@ def main(argv: list[str] | None = None, *, stdout: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))

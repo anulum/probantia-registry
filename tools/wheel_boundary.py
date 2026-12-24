@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import base64
 import csv
+import gzip
 import hashlib
 import io
 import json
@@ -32,6 +33,7 @@ import tarfile
 import tempfile
 import tomllib
 import zipfile
+import zlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -39,6 +41,7 @@ from typing import TextIO
 
 from check_repository_metadata import CAPABILITIES
 from command_runner import ChildUnavailableError, run_child
+from process_exit import run_main
 from project_environment import environment_executable
 from repository_policy import InventoryIssue, admit_root
 
@@ -206,11 +209,35 @@ def _environment(cache: Path) -> dict[str, str]:
     return environment
 
 
-def _record_issues(archive: zipfile.ZipFile, record_name: str) -> list[BoundaryIssue]:
+#: What reading a damaged archive raises: a wrong checksum, stream, name, method or length, or an encrypted member.
+_DAMAGED = (
+    OSError,
+    EOFError,
+    RuntimeError,
+    UnicodeDecodeError,
+    tarfile.TarError,
+    zipfile.BadZipFile,
+    zlib.error,
+)
+
+
+def _wheel_members(wheel: Path) -> dict[str, bytes] | None:
+    """Return the content of every member, checked against its checksum, or None for a damaged wheel."""
+    try:
+        with zipfile.ZipFile(wheel) as archive:
+            return {name: archive.read(name) for name in archive.namelist()}
+    except _DAMAGED:
+        return None
+
+
+def _record_issues(members: Mapping[str, bytes], record_name: str) -> list[BoundaryIssue]:
     issues: list[BoundaryIssue] = []
-    rows = list(csv.reader(io.StringIO(archive.read(record_name).decode("utf-8"))))
+    try:
+        rows = list(csv.reader(io.StringIO(members[record_name].decode("utf-8"))))
+    except (UnicodeDecodeError, csv.Error):
+        return [BoundaryIssue(record_name, "record_malformed")]
     listed = {row[0] for row in rows if row}
-    if listed != set(archive.namelist()):
+    if listed != set(members):
         issues.append(BoundaryIssue(record_name, "record_incomplete"))
     for row in rows:
         if len(row) != 3:
@@ -219,7 +246,7 @@ def _record_issues(archive: zipfile.ZipFile, record_name: str) -> list[BoundaryI
         name, digest, size = row
         if name == record_name:
             continue
-        data = archive.read(name) if name in archive.namelist() else b""
+        data = members.get(name, b"")
         expected = (
             "sha256="
             + base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b"=").decode()
@@ -251,46 +278,42 @@ def inspect_wheel(
         record entry that does not verify.
     """
     dist_info = f"{project.import_name}-{project.version}.dist-info/"
-    try:
-        archive = zipfile.ZipFile(wheel)
-    except (OSError, zipfile.BadZipFile):
+    members = _wheel_members(wheel)
+    if members is None:
         return (BoundaryIssue(wheel.name, "wheel_unreadable"),)
-    with archive:
-        names = set(archive.namelist())
-        issues = [
-            BoundaryIssue(name, "member_outside_package")
-            for name in sorted(names)
-            if not name.startswith((project.import_name + "/", dist_info))
-        ]
-        packaged = {name for name in names if name.startswith(project.import_name + "/")}
-        if packaged != set(package_files):
-            issues.append(BoundaryIssue(project.import_name, "package_files_differ"))
-        for required in (
-            f"{project.import_name}/py.typed",
-            dist_info + "licenses/LICENSES/AGPL-3.0-or-later.txt",
-        ):
-            if required not in names:
-                issues.append(BoundaryIssue(required, "required_member_missing"))
-        if dist_info + "METADATA" not in names or dist_info + "RECORD" not in names:
-            return (*issues, BoundaryIssue(dist_info, "metadata_missing"))
-        metadata = archive.read(dist_info + "METADATA").decode("utf-8").split("\n\n", 1)[0]
-        fields: dict[str, str] = {}
-        for line in metadata.splitlines():
-            key, _, value = line.partition(": ")
-            fields.setdefault(key, value)
-        for key, expected in (
-            ("Name", project.distribution),
-            ("Version", project.version),
-            ("Requires-Python", project.requires_python),
-            ("License-Expression", project.license_expression),
-        ):
-            if fields.get(key) != expected:
-                issues.append(
-                    BoundaryIssue(
-                        dist_info + "METADATA", "metadata_" + key.lower().replace("-", "_")
-                    )
-                )
-        issues.extend(_record_issues(archive, dist_info + "RECORD"))
+    issues = [
+        BoundaryIssue(name, "member_outside_package")
+        for name in sorted(members)
+        if not name.startswith((project.import_name + "/", dist_info))
+    ]
+    packaged = {name for name in members if name.startswith(project.import_name + "/")}
+    if packaged != set(package_files):
+        issues.append(BoundaryIssue(project.import_name, "package_files_differ"))
+    for required in (
+        f"{project.import_name}/py.typed",
+        dist_info + "licenses/LICENSES/AGPL-3.0-or-later.txt",
+    ):
+        if required not in members:
+            issues.append(BoundaryIssue(required, "required_member_missing"))
+    if dist_info + "METADATA" not in members or dist_info + "RECORD" not in members:
+        return (*issues, BoundaryIssue(dist_info, "metadata_missing"))
+    # A byte that is no UTF-8 stays visible as a replacement, so its field differs from the selected one.
+    metadata = members[dist_info + "METADATA"].decode("utf-8", "replace").split("\n\n", 1)[0]
+    fields: dict[str, str] = {}
+    for line in metadata.splitlines():
+        key, _, value = line.partition(": ")
+        fields.setdefault(key, value)
+    for key, expected in (
+        ("Name", project.distribution),
+        ("Version", project.version),
+        ("Requires-Python", project.requires_python),
+        ("License-Expression", project.license_expression),
+    ):
+        if fields.get(key) != expected:
+            issues.append(
+                BoundaryIssue(dist_info + "METADATA", "metadata_" + key.lower().replace("-", "_"))
+            )
+    issues.extend(_record_issues(members, dist_info + "RECORD"))
     return tuple(issues)
 
 
@@ -343,7 +366,7 @@ def _child(command: Sequence[str], work: Path, cache: Path) -> tuple[int, object
         raw = stdout.read(MAX_REPORT_BYTES + 1)
     try:
         return returncode, json.loads(raw)
-    except ValueError:
+    except (ValueError, RecursionError):
         return returncode, None
 
 
@@ -475,9 +498,12 @@ def unpack_source_archive(archive: Path, target: Path) -> Path | BoundaryIssue:
         target, links that point outside it and special files are refused by the ``data`` filter.
     """
     try:
-        with tarfile.open(archive, "r:gz") as source:
+        # The archive reader stops at the last member and leaves the checksum behind it unread, so the whole
+        # stream is decompressed, and thereby compared with its checksum, before a member is written.
+        content = io.BytesIO(gzip.decompress(archive.read_bytes()))
+        with tarfile.open(fileobj=content, mode="r:") as source:
             source.extractall(target, filter="data")
-    except (OSError, tarfile.TarError):
+    except _DAMAGED:
         return BoundaryIssue("sdist", "source_archive_unreadable")
     tops = sorted(target.iterdir())
     if len(tops) != 1 or not tops[0].is_dir():
@@ -645,4 +671,4 @@ def main(argv: list[str] | None = None, *, output: TextIO | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_main(main))
