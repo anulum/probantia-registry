@@ -165,30 +165,6 @@
         "supported_range"
       ],
       "type": "object"
-    },
-    "validation_profile": {
-      "additionalProperties": false,
-      "properties": {
-        "id": {
-          "const": "gotm.enterprise-repository-tier0.local-scaffold"
-        },
-        "profile_sha256": {
-          "const": "f453a70eae008c41f8d26a1f495ec3636f64739bcedb9caac0bdf8774300905c"
-        },
-        "revision": {
-          "const": "2026-10-04"
-        },
-        "standard_sha256": {
-          "const": "8421674a61444474447fad2f4d2bfc54dc5a1ea12ae988785e57dbcab385938c"
-        }
-      },
-      "required": [
-        "id",
-        "profile_sha256",
-        "revision",
-        "standard_sha256"
-      ],
-      "type": "object"
     }
   },
   "required": [
@@ -202,8 +178,7 @@
     "public_remote",
     "qualified_owned_schema_ids",
     "repository_name",
-    "tooling_python",
-    "validation_profile"
+    "tooling_python"
   ],
   "then": {
     "properties": {

@@ -31,8 +31,6 @@ LIFECYCLES = ("public_repository", "release_or_deployment")
 LIFECYCLE = "release_or_deployment"
 #: The canonical public remote: the lower-case repository name under the owner account.
 PUBLIC_REMOTE = "https://github.com/anulum/probantia-registry"
-PROFILE_SHA256 = "f453a70eae008c41f8d26a1f495ec3636f64739bcedb9caac0bdf8774300905c"
-STANDARD_SHA256 = "8421674a61444474447fad2f4d2bfc54dc5a1ea12ae988785e57dbcab385938c"
 LOCK_SHA256 = "8033000e830a44e29811880c7bdc386fa98050c7c11eb0e68d79fa2d2ac10c6a"
 MAX_INPUT_BYTES = 1_048_576
 
@@ -166,12 +164,6 @@ def repository_schema() -> dict[str, object]:
         },
         "maturity": {"enum": list(MATURITY_ORDER[1:])},
     }
-    profile = {
-        "id": {"const": "gotm.enterprise-repository-tier0.local-scaffold"},
-        "revision": {"const": "2026-10-04"},
-        "profile_sha256": {"const": PROFILE_SHA256},
-        "standard_sha256": {"const": STANDARD_SHA256},
-    }
     python = {
         "actual_version": {"const": "3.13.16"},
         "design_baseline": {"const": "3.13"},
@@ -198,12 +190,6 @@ def repository_schema() -> dict[str, object]:
         "qualified_owned_schema_ids": {"const": list(QUALIFIED_OWNED_SCHEMA_IDS)},
         "domain_runtime_dependencies": empty,
         "planned_owned_schema_ids": {"const": list(PLANNED_OWNED_SCHEMA_IDS)},
-        "validation_profile": {
-            "type": "object",
-            "additionalProperties": False,
-            "required": sorted(profile),
-            "properties": profile,
-        },
         "tooling_python": {
             "type": "object",
             "additionalProperties": False,
@@ -237,12 +223,6 @@ def _selected_metadata() -> dict[str, object]:
         "qualified_owned_schema_ids": list(QUALIFIED_OWNED_SCHEMA_IDS),
         "domain_runtime_dependencies": [],
         "planned_owned_schema_ids": list(PLANNED_OWNED_SCHEMA_IDS),
-        "validation_profile": {
-            "id": "gotm.enterprise-repository-tier0.local-scaffold",
-            "revision": "2026-10-04",
-            "profile_sha256": PROFILE_SHA256,
-            "standard_sha256": STANDARD_SHA256,
-        },
         "tooling_python": {
             "actual_version": "3.13.16",
             "design_baseline": "3.13",
