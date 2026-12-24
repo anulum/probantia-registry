@@ -35,9 +35,9 @@ export TMPDIR="${PWD}/.tool-cache/tmp"
 export PRE_COMMIT_HOME="${PWD}/.tool-cache/pre-commit"
 export PYTHONDONTWRITEBYTECODE="1"
 
-uv venv --python 3.13.16 .venv
+uv venv --python 3.13.18 .venv
 uv pip sync --require-hashes --build-constraints requirements-dev.txt --python .venv/bin/python requirements-dev.txt
-uv venv --python 3.12.14 .tool-cache/python-rejection
+uv venv --python 3.12.16 .tool-cache/python-rejection
 uv pip sync --require-hashes --python .tool-cache/python-rejection/bin/python requirements-rejection.txt
 make native-tools
 printf '%s\n' "The environment matches CI. Run the repository checks with: make ci-checks"

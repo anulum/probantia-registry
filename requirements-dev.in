@@ -10,7 +10,7 @@
 # Development-only tools: static quality, real CLI tests, strict rendering,
 # licensing, dependency security and source inventories. No domain dependencies.
 bandit==1.9.4
-basedpyright==1.40.2
+basedpyright==1.40.3
 check-wheel-contents==0.6.3
 coverage==7.18.0
 cyclonedx-bom==9.0.2
@@ -41,9 +41,9 @@ towncrier==26.9.0
 trove-classifiers==2026.9.21.13
 twine==7.0.0
 typeguard==4.7.0
-types-jsonschema==4.26.0.20261220
-types-Markdown==3.11.4.20261217
-types-PyYAML==6.0.12.20261220
+types-jsonschema==4.26.0.20261223
+types-Markdown==3.11.4.20261223
+types-PyYAML==6.0.12.20261223
 typos==1.53.0
 uv==0.14.0
 validate-pyproject==0.27

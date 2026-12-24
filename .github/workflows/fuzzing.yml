@@ -29,14 +29,14 @@ jobs:
       with:
         egress-policy: audit
     - name: Build the fuzzer from the exact source
-      uses: docker://gcr.io/oss-fuzz-base/clusterfuzzlite-build-fuzzers@sha256:712dae45c016d7aba887a16fe88e150e49abe9bcaab64ae176cb192b205d0a1c
+      uses: docker://gcr.io/oss-fuzz-base/clusterfuzzlite-build-fuzzers@sha256:a3568611b79f6eb0ee59f04048649ee13500bb6b623b3690e7af79451cad2b6b
       env:
         CFL_PLATFORM: github
         LANGUAGE: python
         SANITIZER: address
         GITHUB_TOKEN: ${{ github.token }}
     - name: Run the fuzzer
-      uses: docker://gcr.io/oss-fuzz-base/clusterfuzzlite-run-fuzzers@sha256:4ab5b24312a8c7cba3d45be5b0d8ae819664d9b94e299d313df51b3da64c4619
+      uses: docker://gcr.io/oss-fuzz-base/clusterfuzzlite-run-fuzzers@sha256:ecd73710b42a0bc713fcaa7a31a6103347390c68c61d6a224b09bafa62c5cabb
       env:
         CFL_PLATFORM: github
         LANGUAGE: python

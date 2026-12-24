@@ -8,9 +8,10 @@
 """Exact contracts of the workflows that test the installed package elsewhere, time it and fuzz it.
 
 The compatibility workflow installs the built wheel into an environment of its own and runs the package's tests there:
-with the lowest versions the package admits and on ARM64 for every push to main, and with the newest released versions
-once a week. The benchmark workflow writes one timing report a week, and the fuzzing workflow gives the strict JSON
-reader documents of the engine's making for twenty minutes a week. All three only read the repository.
+with the lowest versions the package admits, CPython among them, and on ARM64 for every push to main, and with the
+newest released versions once a week. The benchmark workflow writes one timing report a week, and the fuzzing workflow
+gives the strict JSON reader documents of the engine's making for twenty minutes a week. All three only read the
+repository.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ from workflow_rules import (
 UV_CHECKSUM_ARM64 = "8c02faed8eca1fba99194a9ee56c4795ff78d894bb28559cc2898257d7a88fef"
 _RUN = expression("github.run_id") + "-" + expression("github.run_attempt")
 _ANY_MACHINE = {
+    "python-version": expression("matrix.python-version"),
     "python-arch": expression("matrix.architecture"),
     "checksum": expression("matrix.uv-checksum"),
 }
@@ -38,20 +40,26 @@ _ANY_MACHINE = {
 #: The two images of ClusterFuzzLite, build and run. Its published actions name the same images by a moving tag.
 FUZZ_IMAGES = (
     "docker://gcr.io/oss-fuzz-base/clusterfuzzlite-build-fuzzers"
-    "@sha256:712dae45c016d7aba887a16fe88e150e49abe9bcaab64ae176cb192b205d0a1c",
+    "@sha256:a3568611b79f6eb0ee59f04048649ee13500bb6b623b3690e7af79451cad2b6b",
     "docker://gcr.io/oss-fuzz-base/clusterfuzzlite-run-fuzzers"
-    "@sha256:4ab5b24312a8c7cba3d45be5b0d8ae819664d9b94e299d313df51b3da64c4619",
+    "@sha256:ecd73710b42a0bc713fcaa7a31a6103347390c68c61d6a224b09bafa62c5cabb",
 )
 #: These jobs run in containers, where the runner's directories for the tooling do not exist.
 CONTAINER_WORKFLOWS = frozenset({"fuzzing.yml"})
 
 
 def _any_machine_steps() -> list[dict[str, object]]:
-    """Return the tooling steps with the architecture and the uv digest of the matrix entry."""
-    inputs = SETUP_UV_INPUTS | _ANY_MACHINE
-    return [
-        step | {"with": inputs} if step.get("uses") == SETUP_UV else step for step in build_steps()
-    ]
+    """Return the tooling steps with the interpreter, the architecture and the uv digest of the matrix entry."""
+    selected = f"--python {SETUP_UV_INPUTS['python-version']} .venv"
+    steps = build_steps()
+    for index, step in enumerate(steps):
+        command = str(step.get("run"))
+        if step.get("uses") == SETUP_UV:
+            steps[index] = step | {"with": SETUP_UV_INPUTS | _ANY_MACHINE}
+        elif selected in command:
+            lane = command.replace(selected, '--python "$PACKAGE_PYTHON" .venv')
+            steps[index] = step | {"run": lane}
+    return steps
 
 
 #: The lanes of every push to main; each name selects its options in the Makefile.
@@ -60,12 +68,14 @@ LANES: list[dict[str, str]] = [
         "lane": "lowest",
         "runner": "ubuntu-24.04",
         "architecture": "x86_64",
+        "python-version": "3.13.16",
         "uv-checksum": UV_CHECKSUM,
     },
     {
         "lane": "locked",
         "runner": "ubuntu-24.04-arm",
         "architecture": "aarch64",
+        "python-version": "3.13.18",
         "uv-checksum": UV_CHECKSUM_ARM64,
     },
 ]
@@ -92,6 +102,7 @@ SCHEDULED_JOBS: dict[str, dict[str, dict[str, object]]] = {
                 "CI_JOB_CLASS": "package-compatibility",
                 "CI_SOURCE_SCOPE": "installed-package",
                 "PACKAGE_LANE": expression("matrix.lane"),
+                "PACKAGE_PYTHON": expression("matrix.python-version"),
             },
             "steps": [
                 HARDEN_AUDIT_STEP,
