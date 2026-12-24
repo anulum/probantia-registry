@@ -41,6 +41,8 @@ Run from the repository root using its selected development environment:
     make api-diff
     make discipline
     make packaging
+    make package-tests
+    make benchmarks
     make semgrep
 
 The metadata command is also directly available:
@@ -99,7 +101,7 @@ The local pre-commit configuration runs native Ruff and NumPy docstrings, format
 
 ## Discipline checks
 
-`make discipline` holds the package to eight disciplines, and the preflight runs it. No function of the package has a McCabe complexity above 10; the recorded ceiling of the tools and tests is 36 and may only fall. basedpyright checks the package's types in strict mode beside mypy. import-linter holds the modules to one direction of imports, and a module that no layer names is refused. deptry compares the imports with the declared dependencies. pydoclint compares every docstring with its signature; the CI runs it as its own step too. The documented examples run as tests. The tests that import the package run under typeguard, which checks every annotated call, result and assignment of the package. The settings are in pyproject.toml, and a test holds every lane to a planted violation.
+`make discipline` holds the package to eight disciplines, and the preflight runs it. No function of the package has a McCabe complexity above 10; the recorded ceiling of the tools and tests is 36 and may only fall. basedpyright checks the package's types in strict mode beside mypy. import-linter holds the modules to one direction of imports, and a module that no layer names is refused. deptry compares the imports with the declared dependencies. pydoclint compares every docstring with its signature; the CI runs it as its own step too. The documented examples of the package and of the tutorial run as tests. The tests that import the package run under typeguard, which checks every annotated call, result and assignment of the package. The settings are in pyproject.toml, and a test holds every lane to a planted violation.
 
 The test suite runs in random order. pytest prints the seed, and `--randomly-seed=<seed>` repeats an order. It runs without typeguard, because typeguard rewrites the code and the rewritten lines hide branches from the coverage. A warning in a test is an error. `tests/test_properties.py` holds the strict JSON reader and its canonical form to generated values, with the standard library's encoder as the oracle.
 
@@ -167,7 +169,7 @@ requirements-dev.in and its hash lock requirements-dev.txt are what every enviro
 
 Development installation uses requirements-dev.txt both as the runtime lock and as isolated build constraints. This selects the hash-locked poetry-core backend for REUSE source builds. An isolated build with an incorrect backend artifact hash must refuse, even if the backend version matches. Cached installation and a fresh source build remain distinct evidence; neither proves bit-for-bit reproducibility of every installed payload.
 
-Run make dependencies or .venv/bin/python tools/check_dependency_alignment.py --root . --json. The check first selects dependency-provenance.json by a digest in maintained source. That receipt records all 42 direct development inputs, the complete 159-package reachable graph, original artifact identifiers and hashes, original installed METADATA digests, raw requirements, active extras and licence declarations. Each selected original artifact hash occurs in its package's actual lock block. The selected graph's active version requirements and extras closure were evaluated independently of the runtime checker. REUSE's selected source archive and locally built wheel metadata are recorded separately. There are no domain runtime dependencies.
+Run make dependencies or .venv/bin/python tools/check_dependency_alignment.py --root . --json. The check first selects dependency-provenance.json by a digest in maintained source. That receipt records all 43 direct development inputs, the complete 160-package reachable graph, original artifact identifiers and hashes, original installed METADATA digests, raw requirements, active extras and licence declarations. Each selected original artifact hash occurs in its package's actual lock block. The selected graph's active version requirements and extras closure were evaluated independently of the runtime checker. REUSE's selected source archive and locally built wheel metadata are recorded separately. There are no domain runtime dependencies.
 
 The command compares selected direct/hash locks, rejection-test lock, hooks, Make configuration, Python settings, native provenance and workflow inputs with maintained digests. It checks the actual executing interpreter, requires a virtual environment, compares every installed METADATA file, refuses unselected distribution metadata and requires the selected console files to exist and be executable. It also runs the read-only native-file verifier. Each input read is bounded to two MiB; the actual site-directory scan is bounded to 4096 entries. Source and metadata links, missing inputs and unsupported changes refuse with located fixed diagnostics. Received metadata cannot choose another path, policy, executable or error message.
 
@@ -347,6 +349,26 @@ The build job reads the repository and installs the locked tools. The publish jo
 Every page repeats the reservation of text and data mining from `NOTICE.md` as a `meta` element.
 
 ::: site_workflow_rules
+
+## Package compatibility
+
+`make package-tests` builds the wheel, installs it into an environment of its own and runs the package's tests there, so they meet the installed files and not the checkout. `PACKAGE_LANE` chooses the versions installed beside it: `locked` takes those of the development lock, `lowest` the lowest ones the package admits, and `newest` the newest released ones. The package has no dependencies today, so the lowest lane shows that it needs nothing but the interpreter and will matter with the first dependency.
+
+The workflow `compatibility.yml` runs the lowest lane on x86-64 and the locked lane on ARM64 for every push to main. Once a week it also runs the newest lane. That lane is outside the lock on purpose: a failure there announces a coming incompatibility and says nothing about the pinned state.
+
+## Timing report
+
+`make benchmarks` times the strict JSON reader and the canonical writer beside the standard library's on three fixed documents and writes `.tool-cache/reports/benchmarks.json`. The report has the percentiles of each row, the mean with its standard uncertainty, the median of every round and the facts needed to read them: the command, the commit, the processors, the load, the frequency governor, the hardware and the versions. The strict reader refuses more than the standard library does, so a row shows the cost of its checks and compares no products. The machine is never isolated, and the report says so. The workflow `benchmarks.yml` keeps one report a week as an artefact. This documentation publishes no figure.
+
+::: measure
+
+## Recorded reports
+
+`tests/test_report_snapshots.py` compares every report of the command with its text in `tests/__snapshots__`. A deliberate change of a report renews the text with `--snapshot-update`, and the difference is then reviewed with the change. The snapshot library writes these files as a whole, so they carry no source header; `REUSE.toml` attributes them, and the source check refuses one the library did not write.
+
+## Scheduled workflow API
+
+::: scheduled_workflow_rules
 
 ## Supported Python versions
 

@@ -1,0 +1,188 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# PROBANTIA-REGISTRY — exact contracts of the compatibility and benchmark workflows
+"""Exact contracts of the workflows that test the installed package elsewhere and time it.
+
+The compatibility workflow installs the built wheel into an environment of its own and runs the package's tests there:
+with the lowest versions the package admits and on ARM64 for every push to main, and with the newest released versions
+once a week. The benchmark workflow writes one timing report a week. Both only read the repository.
+"""
+
+from __future__ import annotations
+
+from workflow_rules import (
+    HARDEN_AUDIT_STEP,
+    SETUP_UV,
+    SETUP_UV_INPUTS,
+    UPLOAD_ARTIFACT,
+    UV_CHECKSUM,
+    WorkflowIssue,
+    build_steps,
+    expression,
+    tooling_environment,
+)
+
+#: The digest of the same uv release for ARM64.
+UV_CHECKSUM_ARM64 = "8c02faed8eca1fba99194a9ee56c4795ff78d894bb28559cc2898257d7a88fef"
+_RUN = expression("github.run_id") + "-" + expression("github.run_attempt")
+_ANY_MACHINE = {
+    "python-arch": expression("matrix.architecture"),
+    "checksum": expression("matrix.uv-checksum"),
+}
+
+
+def _any_machine_steps() -> list[dict[str, object]]:
+    """Return the tooling steps with the architecture and the uv digest of the matrix entry."""
+    inputs = SETUP_UV_INPUTS | _ANY_MACHINE
+    return [
+        step | {"with": inputs} if step.get("uses") == SETUP_UV else step for step in build_steps()
+    ]
+
+
+#: The lanes of every push to main; each name selects its options in the Makefile.
+LANES: list[dict[str, str]] = [
+    {
+        "lane": "lowest",
+        "runner": "ubuntu-24.04",
+        "architecture": "x86_64",
+        "uv-checksum": UV_CHECKSUM,
+    },
+    {
+        "lane": "locked",
+        "runner": "ubuntu-24.04-arm",
+        "architecture": "aarch64",
+        "uv-checksum": UV_CHECKSUM_ARM64,
+    },
+]
+SCHEDULED_TRIGGERS: dict[str, dict[str, object]] = {
+    "compatibility.yml": {
+        "push": {"branches": ["main"]},
+        "schedule": [{"cron": "23 3 * * 3"}],
+        "workflow_dispatch": {},
+    },
+    "benchmarks.yml": {"schedule": [{"cron": "23 5 * * 3"}], "workflow_dispatch": {}},
+}
+SCHEDULED_JOBS: dict[str, dict[str, dict[str, object]]] = {
+    "compatibility.yml": {
+        "lanes": {
+            "name": "Package tests, "
+            + expression("matrix.lane")
+            + " versions on "
+            + expression("matrix.architecture"),
+            "runs-on": expression("matrix.runner"),
+            "timeout-minutes": 20,
+            "strategy": {"fail-fast": False, "matrix": {"include": LANES}},
+            "env": {
+                "CI_JOB_CLASS": "package-compatibility",
+                "CI_SOURCE_SCOPE": "installed-package",
+                "PACKAGE_LANE": expression("matrix.lane"),
+            },
+            "steps": [
+                HARDEN_AUDIT_STEP,
+                *_any_machine_steps(),
+                {"name": "Test the installed package", "run": "make package-tests"},
+            ],
+        },
+        "canary": {
+            "name": "Package tests, newest versions",
+            "runs-on": "ubuntu-24.04",
+            "timeout-minutes": 20,
+            "if": expression("github.event_name != 'push'"),
+            "env": {
+                "CI_JOB_CLASS": "package-compatibility",
+                "CI_SOURCE_SCOPE": "installed-package",
+                "PACKAGE_LANE": "newest",
+            },
+            "steps": [
+                HARDEN_AUDIT_STEP,
+                *build_steps(),
+                {"name": "Test the installed package", "run": "make package-tests"},
+            ],
+        },
+    },
+    "benchmarks.yml": {
+        "validation": {
+            "name": "Timing report",
+            "runs-on": "ubuntu-24.04",
+            "timeout-minutes": 20,
+            "env": {
+                "CI_JOB_CLASS": "benchmarks",
+                "CI_SOURCE_SCOPE": "maintained-python-and-repository",
+            },
+            "steps": [
+                HARDEN_AUDIT_STEP,
+                *build_steps(),
+                {"name": "Time the package", "run": "make benchmarks"},
+                {
+                    "name": "Keep the report",
+                    "uses": UPLOAD_ARTIFACT,
+                    "with": {
+                        "name": "timing-report-" + _RUN,
+                        "path": ".tool-cache/reports/benchmarks.json",
+                        "if-no-files-found": "error",
+                        "retention-days": 90,
+                        "include-hidden-files": True,
+                    },
+                },
+            ],
+        }
+    },
+}
+
+
+def check_scheduled_workflow(name: str, value: dict[object, object]) -> list[WorkflowIssue]:
+    """Hold the top level of a scheduled workflow to its exact contract.
+
+    Parameters
+    ----------
+    name : str
+        Trusted repository-relative workflow name.
+    value : dict
+        Received YAML workflow object.
+
+    Returns
+    -------
+    list of WorkflowIssue
+        Every observed top-level violation.
+    """
+    group = expression("github.workflow") + "-" + expression("github.ref")
+    expected: dict[str, object] = {
+        "on": SCHEDULED_TRIGGERS[name.rpartition("/")[2]],
+        "permissions": {"contents": "read"},
+        "concurrency": {"group": group, "cancel-in-progress": True},
+        "defaults": {"run": {"shell": "bash"}},
+        "env": tooling_environment(),
+    }
+    reasons: list[WorkflowIssue] = []
+    if set(value) != {"name", "jobs", *expected}:
+        reasons.append(WorkflowIssue(name, "scheduled_workflow_fields_not_selected"))
+    for field, selected in expected.items():
+        if value.get(field) != selected:
+            reasons.append(WorkflowIssue(name, f"scheduled_workflow_{field}_not_selected"))
+    return reasons
+
+
+def check_scheduled_jobs(name: str, jobs: dict[str, object]) -> list[WorkflowIssue]:
+    """Hold every job of a scheduled workflow to its exact contract.
+
+    Parameters
+    ----------
+    name : str
+        Trusted repository-relative workflow name.
+    jobs : dict
+        Received YAML jobs object.
+
+    Returns
+    -------
+    list of WorkflowIssue
+        One located reason per job that differs from its contract.
+    """
+    return [
+        WorkflowIssue(name, job_id + "_job_contract_changed")
+        for job_id, job in SCHEDULED_JOBS[name.rpartition("/")[2]].items()
+        if jobs.get(job_id) != job
+    ]

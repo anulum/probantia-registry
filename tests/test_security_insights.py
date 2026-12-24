@@ -35,7 +35,7 @@ TOOL_TYPES = {"fuzzing", "container", "secret", "SCA", "SAST", "other"}
 TOOL_EVIDENCE = {
     "CodeQL": (".github/workflows/codeql.yml", "github/codeql-action/analyze@"),
     "Semgrep": (".github/workflows/semgrep.yml", "make semgrep"),
-    "Bandit": ("Makefile", "/bin/bandit -r src tools"),
+    "Bandit": ("Makefile", "/bin/bandit -r src tools benchmarks"),
     "Gitleaks": ("Makefile", "--check gitleaks"),
     "pip-audit": ("Makefile", "/bin/pip-audit --strict"),
     "OSV-Scanner": ("Makefile", "tools/osv_audit.py"),

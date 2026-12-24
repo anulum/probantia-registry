@@ -2,10 +2,10 @@
   "format": "probantia-registry.development-dependency-provenance.v1",
   "graph_validation": {
     "all_active_constraints_satisfied": true,
-    "direct_count": 42,
-    "installed_count": 159,
-    "method": "Own current installed METADATA: independent packaging requirement/marker evaluation, fixed-point active-extra closure and all edge/version checks from the 42 direct inputs.",
-    "reachable_count": 159
+    "direct_count": 43,
+    "installed_count": 160,
+    "method": "Own current installed METADATA: independent packaging requirement/marker evaluation, fixed-point active-extra closure and all edge/version checks from the 43 direct inputs.",
+    "reachable_count": 160
   },
   "packages": [
     {
@@ -4839,6 +4839,37 @@
     {
       "active_dependencies": [
         {
+          "requirement": "pytest>=8.0.0",
+          "selected_name": "pytest",
+          "selected_version": "9.2.0"
+        }
+      ],
+      "active_extras": [],
+      "installed_metadata_path": "syrupy-7.0.4.dist-info/METADATA",
+      "installed_metadata_sha256": "9dd2d762f19c9f4d03a57ea6a67efb6ed4247ed904aea159ff85f1006be11253",
+      "licence_classifiers": [],
+      "licence_expression": "MIT",
+      "licence_label": null,
+      "name": "syrupy",
+      "purpose": "Recorded texts of the command's reports.",
+      "requires_dist": [
+        "pytest>=8.0.0"
+      ],
+      "requires_python": ">=3.11",
+      "role": "direct",
+      "source_artifact": {
+        "bytes": 70301,
+        "filename": "syrupy-7.0.4-py3-none-any.whl",
+        "kind": "bdist_wheel",
+        "sha256": "c64bb3fab57ba4f2b1d2f0453648fa4e0be423b092582398f8cdf41557bf21af",
+        "url": "https://files.pythonhosted.org/packages/ae/8a/45acb0af2a16a8028d017d9c225ba5a38721d8621b6c5ab1331a6b8b1822/syrupy-7.0.4-py3-none-any.whl"
+      },
+      "source_metadata_observation_sha256": "de6711c2ad9500f769a9f5a1bf8dd24f3f31ae7e9c38b59283be38a5e655f975",
+      "version": "7.0.4"
+    },
+    {
+      "active_dependencies": [
+        {
           "requirement": "tomlrt (>=2.2.0)",
           "selected_name": "tomlrt",
           "selected_version": "2.3.7"
@@ -5816,15 +5847,15 @@
       ".github/workflows/sbom.yml": "44e496c36f3a93947ba8abe39ee92b192846934f57c40535c90679534fc3cff0",
       ".github/workflows/scorecard.yml": "e18b19a3e19a7ec082bf85f23e61fff192aae594d9e32311879b3b6c26892cd5",
       ".github/workflows/security-audit.yml": "244c7aa281bf529cd84d03fdca7c37a8742f6e539ec2c34965af3725d443f6fd",
-      ".pre-commit-config.yaml": "a18a540f46c19b8d6e2be32bbe271683983f62546a74be32620ea8d990260b7e",
-      "Makefile": "6c5306a47da0db25a4f1310a27e289c6ab6d1705e67bf912c6fd9c78c805b583",
+      ".pre-commit-config.yaml": "d5180a1766a4520876728a01cf382a82117b8480ba1ebcce8ad77385cc598b3a",
+      "Makefile": "2c850a98a400332af369f8489fb394f7974abd9dc9d7a26c1547695088283bf9",
       "native-tool-provenance.json": "98fbd91522aa7201160473059ba62e6d4c25bd0c6a3a14b963bf8395c1cdb1e0",
-      "pyproject.toml": "13751a50a961baa68e4609069bbc9168ce085ab045b5a2a855710bc9fb6ba55b",
-      "requirements-dev.in": "8f1ce68c7dd6cd15ec1fb7a369346d2ea63138632a22d6efeae331153bf7508a",
-      "requirements-dev.txt": "1fedad9f0672d738d7158274aa18019fc13225e2b81388df5cb674b6c09ef4f6",
+      "pyproject.toml": "b4981db59d9d1f356ba5dd7b5cb7e44ccf40918832d32a6b865d8826b2043d1b",
+      "requirements-dev.in": "34cfd90a2f3f2c62f1ff10484fe9895603fa4d72f42e8d5ccb8fba6ec660b612",
+      "requirements-dev.txt": "8033000e830a44e29811880c7bdc386fa98050c7c11eb0e68d79fa2d2ac10c6a",
       "requirements-rejection.in": "0b1bf14502c110b0b891f32e37eb8b53a3d9626fe7eb25f303e973895ee40a69",
       "requirements-rejection.txt": "b7f311b8692854cddc869728323c3e372671cf7c20b539024087405b3554fd1a",
-      "workflow-provenance.json": "d0b1619d231c4ff56a1bfe69ed9fcf91263bc698a94da0fec77260d7e1748f53"
+      "workflow-provenance.json": "e20354c898da765f06e56997ce9cad0ff29ee1285d389c8fdbab24bcc31d6d6f"
     },
     "installed_metadata_sha256": {
       "mkdocs-1.6.1.dist-info/METADATA": "fc27725a75617c8fa3a63108f1086ec2149071d6f8edf790a30b586f7700b34e",
@@ -5985,7 +6016,8 @@
       "wheel_filename-1.4.2.dist-info/METADATA": "5f45a4357cc3eab3c8cf8415a29a3188ace54c3281ab925e307c154db4d23d67",
       "inversion-1.0.1.dist-info/METADATA": "a1cc72b3a1dc52df1d7dd1fd83bcb2a339449067d71831f17b0000824934a592",
       "mike-2.2.0.dist-info/METADATA": "3fbf8775d93c211c603140aff8f79bb229b3683a789e0070be334b244501bd4c",
-      "verspec-0.2.1.dist-info/METADATA": "ed56970a6e83547c88214391df682e69a03811075edc22b354276c2058ed5e80"
+      "verspec-0.2.1.dist-info/METADATA": "ed56970a6e83547c88214391df682e69a03811075edc22b354276c2058ed5e80",
+      "syrupy-7.0.4.dist-info/METADATA": "9dd2d762f19c9f4d03a57ea6a67efb6ed4247ed904aea159ff85f1006be11253"
     }
   },
   "source_observation": "Official source-artifact identities retained from the selected graph; every artifact hash occurs in the actual development lock."

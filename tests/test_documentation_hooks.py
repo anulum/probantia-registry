@@ -43,7 +43,7 @@ def policy_checkout(tmp_path: Path) -> Path:
     for name in sorted(PUBLIC_PATHS):
         source = SOURCE / name
         if source.is_file() and (
-            name.startswith(("docs/", "src/", "tools/")) or name == "mkdocs.yml"
+            name.startswith(("docs/", "src/", "tools/", "benchmarks/")) or name == "mkdocs.yml"
         ):
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)

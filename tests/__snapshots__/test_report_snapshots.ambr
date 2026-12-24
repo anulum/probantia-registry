@@ -1,0 +1,42 @@
+# serializer version: 1
+# name: test_the_report_is_the_recorded_one[--help]
+  '''
+  exit 0
+  usage: probantia-registry GROUP ARGUMENTS
+  groups:
+    describe  print the declared design (architecture only)
+  Run 'probantia-registry GROUP --help' for a group's usage.
+  Exit 0 described, 2 refused, 3 unavailable input, 4 invalid invocation.
+  
+  '''
+# ---
+# name: test_the_report_is_the_recorded_one[describe --help]
+  '''
+  exit 0
+  usage: probantia-registry describe
+  Print the declared design as one JSON report; it takes no arguments.
+  Exit 0 described, 2 refused, 3 unavailable input, 4 invalid invocation.
+  
+  '''
+# ---
+# name: test_the_report_is_the_recorded_one[describe now]
+  '''
+  exit 4
+  {"code": "invalid_arguments", "status": "invalid_invocation"}
+  
+  '''
+# ---
+# name: test_the_report_is_the_recorded_one[describe]
+  '''
+  exit 0
+  {"capabilities": [], "claims": [], "concept_doi": "10.5281/zenodo.24906279", "distribution": "probantia-registry", "evidence_maturity": "architecture_only", "lifecycle": "release_or_deployment", "planned_owned_schema_ids": ["probantia_registry.record_node.v1", "probantia_registry.freeze_chain.v1", "probantia_registry.attempt_index.v1", "probantia_registry.disposition_event.v1", "probantia_registry.intake_provenance.v1", "probantia_registry.roster.v1", "probantia_registry.public_projection.v1"], "public_remote": "https://github.com/anulum/probantia-registry", "repository": "PROBANTIA-REGISTRY", "statement": "Architecture only: this package describes the repository's declared design. It implements no capability and makes no claim.", "status": "described", "version": "VERSION"}
+  
+  '''
+# ---
+# name: test_the_report_is_the_recorded_one[unknown]
+  '''
+  exit 4
+  {"code": "invalid_arguments", "status": "invalid_invocation"}
+  
+  '''
+# ---

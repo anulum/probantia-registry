@@ -111,7 +111,7 @@ discipline: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/deptry src
 	$(PROJECT_ENVIRONMENT)/bin/pydoclint --quiet src
 	mkdir -p .tool-cache/reports
-	$(PROJECT_ENVIRONMENT)/bin/python -m pytest -q -p no:cacheprovider --basetemp=.tool-cache/discipline-tests --typeguard-packages=probantia_registry $$(/usr/bin/grep -lE '^(from|import) probantia_registry' tests/test_*.py) --doctest-modules src
+	$(PROJECT_ENVIRONMENT)/bin/python -m pytest -q -p no:cacheprovider --basetemp=.tool-cache/discipline-tests --typeguard-packages=probantia_registry $$(/usr/bin/grep -lE '^(from|import) probantia_registry' tests/test_*.py) --doctest-modules src --doctest-glob='*.md' docs/tutorials
 	$(PROJECT_ENVIRONMENT)/bin/python tools/dead_code_report.py --root . --json | tee .tool-cache/reports/dead-code.json
 
 .PHONY: packaging
@@ -126,6 +126,37 @@ packaging: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/uv build --sdist --wheel --offline --no-config --no-build-isolation --no-create-gitignore --python $(PROJECT_ENVIRONMENT)/bin/python --out-dir $(CURDIR)/.tool-cache/packaging/dist .tool-cache/packaging/source
 	$(PROJECT_ENVIRONMENT)/bin/twine check --strict .tool-cache/packaging/dist/*
 	$(PROJECT_ENVIRONMENT)/bin/check-wheel-contents .tool-cache/packaging/dist/*.whl
+
+.PHONY: package-tests package-lane benchmarks
+
+# The package's own tests against the built and installed wheel, in an environment of its own without the checkout's
+# sources. PACKAGE_LANE chooses the versions of what is installed beside it.
+PACKAGE_LANE ?= locked
+PACKAGE_OPTIONS_locked := --constraints requirements-dev.txt
+PACKAGE_OPTIONS_lowest := --resolution lowest-direct --constraints requirements-dev.txt
+PACKAGE_OPTIONS_newest := --resolution highest --refresh
+PACKAGE_TESTS := test_command.py test_properties.py test_report_snapshots.py test_strict_json.py
+PACKAGE_ROOT := .tool-cache/package-tests
+
+package-lane:
+	$(if $(PACKAGE_OPTIONS_$(PACKAGE_LANE)),,$(error no such lane: $(PACKAGE_LANE)))
+
+package-tests: package-lane packaging
+	rm -rf $(PACKAGE_ROOT)
+	mkdir -p $(PACKAGE_ROOT)/tests $(PACKAGE_ROOT)/tmp
+	cp $(addprefix tests/,$(PACKAGE_TESTS)) $(PACKAGE_ROOT)/tests/
+	cp -R tests/__snapshots__ $(PACKAGE_ROOT)/tests/
+	printf '[pytest]\naddopts = --strict-config --strict-markers --typeguard-packages=probantia_registry\nfilterwarnings = error\n' > $(PACKAGE_ROOT)/pytest.ini
+	$(PROJECT_ENVIRONMENT)/bin/uv venv --quiet --no-project --python $(PROJECT_ENVIRONMENT)/bin/python $(PACKAGE_ROOT)/environment
+	$(PROJECT_ENVIRONMENT)/bin/uv pip install --quiet --no-config --python $(PACKAGE_ROOT)/environment/bin/python $(PACKAGE_OPTIONS_$(PACKAGE_LANE)) hypothesis pytest syrupy typeguard .tool-cache/packaging/dist/*.whl
+	$(PROJECT_ENVIRONMENT)/bin/uv pip list --python $(PACKAGE_ROOT)/environment/bin/python
+	cd $(PACKAGE_ROOT) && TMPDIR=$(CURDIR)/$(PACKAGE_ROOT)/tmp environment/bin/python -I -c 'import pathlib, sysconfig, probantia_registry as package; site = pathlib.Path(sysconfig.get_path("purelib")); raise SystemExit(not pathlib.Path(package.__file__).is_relative_to(site))'
+	cd $(PACKAGE_ROOT) && TMPDIR=$(CURDIR)/$(PACKAGE_ROOT)/tmp environment/bin/python -I -m pytest -q -p no:cacheprovider tests
+
+# One timing report of the strict JSON reader and writer beside the standard library, with the machine's facts.
+benchmarks: $(PROJECT_ENVIRONMENT)/bin/python
+	mkdir -p .tool-cache/reports
+	PYTHONPATH=src:tools $(PROJECT_ENVIRONMENT)/bin/python benchmarks/measure.py --output .tool-cache/reports/benchmarks.json
 
 .PHONY: style semgrep changelog
 
@@ -180,7 +211,7 @@ dependency-audits: $(PROJECT_ENVIRONMENT)/bin/pip-audit native-tools-check
 
 source-audit: dependencies source-provenance workflows native-tools-check $(PROJECT_ENVIRONMENT)/bin/bandit $(PROJECT_ENVIRONMENT)/bin/zizmor
 	$(PROJECT_ENVIRONMENT)/bin/python tools/preflight_checks.py --root . --check gitleaks --json
-	$(PROJECT_ENVIRONMENT)/bin/bandit -r src tools -q
+	$(PROJECT_ENVIRONMENT)/bin/bandit -r src tools benchmarks -q
 	.tool-cache/native/bin/actionlint -color -shellcheck=
 	$(PROJECT_ENVIRONMENT)/bin/zizmor --offline --no-config --no-ignores --strict-collection .github/workflows
 	$(MAKE) dependency-audits

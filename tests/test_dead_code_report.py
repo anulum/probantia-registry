@@ -36,7 +36,7 @@ def never_called() -> int:
 def checkout(tmp_path: Path) -> Path:
     """Return an empty tree whose tool environment is this repository's."""
     (tmp_path / DEFAULT).symlink_to(ROOT / environment_executable("vulture").parents[1])
-    for name in ("src", "tools", "tests"):
+    for name in ("src", "tools", "tests", "benchmarks"):
         (tmp_path / name).mkdir()
     return tmp_path
 

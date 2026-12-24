@@ -825,6 +825,12 @@ sdist = { url = "https://files.pythonhosted.org/packages/7a/ec/b628c3b1613fe9340
 wheels = [{ url = "https://files.pythonhosted.org/packages/10/78/918aaff2864a8829d061db40acb9da04c89e5c3a01d65932b34432ebd78b/stevedore-5.10.0-py3-none-any.whl", upload-time = 2026-11-12T11:47:04Z, size = 56789, hashes = { sha256 = "47c48dc09e75933106c1bba0a7690eef3b5acecdb807df6d47cc40b2532fa927" } }]
 
 [[packages]]
+name = "syrupy"
+version = "7.0.4"
+sdist = { url = "https://files.pythonhosted.org/packages/4c/a9/515be2da46399aadc6d87b4564fa8060f0e81f37b1a89cc6dff85610d14d/syrupy-7.0.4.tar.gz", upload-time = 2026-12-06T15:36:14Z, size = 126385, hashes = { sha256 = "c800567e58860075a8b1da7743f5eb2f711edb3cf55895207cb897c3948b792a" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/ae/8a/45acb0af2a16a8028d017d9c225ba5a38721d8621b6c5ab1331a6b8b1822/syrupy-7.0.4-py3-none-any.whl", upload-time = 2026-12-06T15:36:12Z, size = 70301, hashes = { sha256 = "c64bb3fab57ba4f2b1d2f0453648fa4e0be423b092582398f8cdf41557bf21af" } }]
+
+[[packages]]
 name = "toml-sort"
 version = "0.26.0"
 sdist = { url = "https://files.pythonhosted.org/packages/10/d5/674285a574e58b403bf16864187a71f9bcd800e3d9365a3f8904ba96feee/toml_sort-0.26.0.tar.gz", upload-time = 2026-11-14T23:14:44Z, size = 13385, hashes = { sha256 = "817472aa1f1aff3d8897db694022e070879ca71cc95ae1216604d00f355c2e8d" } }

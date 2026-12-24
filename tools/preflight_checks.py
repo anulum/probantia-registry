@@ -92,15 +92,19 @@ CHECKS = (
     ),
     Check("release-version", (PYTHON, "tools/release_check.py", "version"), 300, "release_check"),
     Check("api-diff", (PYTHON, "tools/api_diff.py", "--json"), 300, "api_diff"),
-    Check("ruff", (".venv/bin/ruff", "check", "src", "tools", "tests"), 300),
-    Check("format", (".venv/bin/ruff", "format", "--check", "src", "tools", "tests"), 300),
-    Check("mypy", (".venv/bin/mypy", "--strict", "src", "tools", "tests"), 300),
+    Check("ruff", (".venv/bin/ruff", "check", "src", "tools", "tests", "benchmarks"), 300),
+    Check(
+        "format",
+        (".venv/bin/ruff", "format", "--check", "src", "tools", "tests", "benchmarks"),
+        300,
+    ),
+    Check("mypy", (".venv/bin/mypy", "--strict", "src", "tools", "tests", "benchmarks"), 300),
     Check("reuse", (".venv/bin/reuse", "--no-multiprocessing", "lint"), 300),
     Check("documentation", ("/usr/bin/make", "docs"), 300),
     Check("style", ("/usr/bin/make", "style"), 300),
     Check("discipline", ("/usr/bin/make", "discipline"), 300),
     Check("packaging", ("/usr/bin/make", "packaging"), 300),
-    Check("bandit", (".venv/bin/bandit", "-r", "src", "tools", "-q"), 300),
+    Check("bandit", (".venv/bin/bandit", "-r", "src", "tools", "benchmarks", "-q"), 300),
     Check(
         "gitleaks",
         (

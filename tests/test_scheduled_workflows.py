@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# PROBANTIA-REGISTRY — exact contracts of the compatibility and benchmark workflows
+"""Hold the compatibility and benchmark workflows to their contracts and to the Makefile."""
+
+from __future__ import annotations
+
+import re
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from scheduled_workflow_rules import (
+    LANES,
+    SCHEDULED_JOBS,
+    check_scheduled_jobs,
+    check_scheduled_workflow,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+MAKEFILE = (ROOT / "Makefile").read_text(encoding="utf-8")
+COMPATIBILITY = ".github/workflows/compatibility.yml"
+BENCHMARKS = ".github/workflows/benchmarks.yml"
+
+
+def _document(name: str) -> dict[object, Any]:
+    document: dict[object, Any] = yaml.safe_load((ROOT / name).read_text(encoding="utf-8"))
+    return document
+
+
+@pytest.mark.parametrize("name", [COMPATIBILITY, BENCHMARKS])
+def test_the_actual_workflows_meet_their_exact_contracts(name: str) -> None:
+    """Admit both real workflows with exactly the selected jobs."""
+    document = _document(name)
+    assert check_scheduled_workflow(name, document) == []
+    assert check_scheduled_jobs(name, document["jobs"]) == []
+    assert set(document["jobs"]) == set(SCHEDULED_JOBS[Path(name).name])
+
+
+@pytest.mark.parametrize("name", [COMPATIBILITY, BENCHMARKS])
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("on", {"push": {}}),
+        ("permissions", {"contents": "write"}),
+        ("concurrency", {}),
+        ("defaults", {}),
+        ("env", {}),
+    ],
+)
+def test_top_level_mutations_are_refused(name: str, field: str, value: object) -> None:
+    """Refuse another trigger, more authority or another environment."""
+    document = _document(name)
+    document[field] = value
+    assert [issue.code for issue in check_scheduled_workflow(name, document)] == [
+        f"scheduled_workflow_{field}_not_selected"
+    ]
+
+
+def test_an_added_field_and_a_changed_job_are_refused() -> None:
+    """Refuse a field outside the contract and a canary that could fail unseen."""
+    document = _document(COMPATIBILITY)
+    document["run-name"] = "x"
+    assert [issue.code for issue in check_scheduled_workflow(COMPATIBILITY, document)] == [
+        "scheduled_workflow_fields_not_selected"
+    ]
+    document["jobs"]["canary"]["continue-on-error"] = True
+    assert [issue.code for issue in check_scheduled_jobs(COMPATIBILITY, document["jobs"])] == [
+        "canary_job_contract_changed"
+    ]
+
+
+def test_every_lane_is_defined_in_the_makefile() -> None:
+    """Run only lanes the Makefile defines, one of them on ARM64."""
+    defined = set(re.findall(r"^PACKAGE_OPTIONS_(\w+) :=", MAKEFILE, re.MULTILINE))
+    assert defined == {lane["lane"] for lane in LANES} | {"newest"}
+    assert {lane["architecture"] for lane in LANES} == {"x86_64", "aarch64"}
+    assert len({lane["uv-checksum"] for lane in LANES}) == 2
+
+
+def test_an_unknown_lane_is_refused_before_anything_is_built() -> None:
+    """Stop make at once when the lane has no options."""
+    completed = subprocess.run(
+        ["/usr/bin/make", "package-tests", "PACKAGE_LANE=unknown"],
+        cwd=ROOT,
+        env={"PATH": "/usr/bin:/bin"},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=300,
+    )
+    assert completed.returncode == 2
+    assert "no such lane: unknown" in completed.stderr
+    assert "uv" not in completed.stdout

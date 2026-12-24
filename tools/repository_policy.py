@@ -115,6 +115,16 @@ REQUIRED_PATHS = frozenset(
         "tests/test_python_support.py",
         "tests/test_site_workflow.py",
         "tools/site_workflow_rules.py",
+        ".github/workflows/benchmarks.yml",
+        ".github/workflows/compatibility.yml",
+        "benchmarks/measure.py",
+        "docs/tutorials/first-report.md",
+        "tests/__snapshots__/test_report_snapshots.ambr",
+        "tests/test_measure.py",
+        "tests/test_recorded_texts.py",
+        "tests/test_report_snapshots.py",
+        "tests/test_scheduled_workflows.py",
+        "tools/scheduled_workflow_rules.py",
         "tests/test_documentation.py",
         "tests/test_repository_inventory.py",
         "tests/test_preflight.py",
@@ -224,6 +234,9 @@ PUBLIC_PATHS = REQUIRED_PATHS | frozenset(
         "workflow-provenance.json.license",
     )
 )
+
+#: The recorded reports of one test module. The snapshot library writes and reads the file as a whole, so it has no header.
+RECORDED_TEXTS = re.compile(r"tests/__snapshots__/test_[a-z0-9_]+\.ambr")
 
 #: A changelog fragment, the entry of one user-visible change that a release compiles into CHANGELOG.md. Fragments come
 #: and go with every change, so the public tree admits them by this form instead of by name.

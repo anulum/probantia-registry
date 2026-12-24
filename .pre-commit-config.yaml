@@ -25,7 +25,7 @@ repos:
         types: [python]
       - id: mypy
         name: Strict types for maintained tooling and tests
-        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/mypy" --strict src tools tests "$@"' --
+        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/mypy" --strict src tools tests benchmarks "$@"' --
         language: system
         pass_filenames: false
         always_run: true
@@ -79,7 +79,7 @@ repos:
         always_run: true
       - id: bandit
         name: Native maintained-tool source inspection
-        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/bandit" -r src tools -q "$@"' --
+        entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/bandit" -r src tools benchmarks -q "$@"' --
         language: system
         pass_filenames: false
         always_run: true

@@ -59,6 +59,7 @@ dev = [
     "PyYAML==6.0.5",
     "reuse==6.3.0",
     "ruff==0.17.8",
+    "syrupy==7.0.4",
     "toml-sort==0.26.0",
     "towncrier==26.9.0",
     "trove-classifiers==2026.9.21.13",
@@ -91,7 +92,7 @@ exclude = [
     ".ruff_cache",
     "__pycache__",
 ]
-src = ["src", "tools", "tests"]
+src = ["src", "tools", "tests", "benchmarks"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "UP", "B", "C901", "D"]
@@ -184,21 +185,21 @@ showcontent = true
 python_version = "3.13"
 strict = true
 warn_unreachable = true
-mypy_path = "src:tools"
+mypy_path = "src:tools:benchmarks"
 explicit_package_bases = true
-files = ["src", "tools", "tests"]
+files = ["src", "tools", "tests", "benchmarks"]
 cache_dir = ".tool-cache/mypy"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src", "tools"]
+pythonpath = ["src", "tools", "benchmarks"]
 addopts = "--strict-config --strict-markers"
 # Every warning is an error, so an interpreter that drops assertions is refused as well.
 filterwarnings = ["error"]
 
 [tool.coverage.run]
 branch = true
-source = ["src", "tools", "tests"]
+source = ["src", "tools", "tests", "benchmarks"]
 parallel = true
 sigterm = true
 data_file = ".tool-cache/coverage/data"

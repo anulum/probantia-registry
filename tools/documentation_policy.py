@@ -18,7 +18,7 @@ from pathlib import Path
 
 MAX_BYTES = 2_097_152
 SELECTED_INPUTS = {
-    "mkdocs.yml": "9a221f7fd8a9c4eac95c6f0781e08258a4c893972a76261555243f6f9b214fbe",
+    "mkdocs.yml": "7feea7df9a3ee1287ef27b6dcfd110f5d61de92f9242b6443d97beac9880e43e",
     "tools/documentation_hooks.py": "1c3b9c36dbf88895ecb9f7f4c0e1f17b00444f5a052ab6b28a9755ab5c063ebd",
     "CITATION.cff": "b4982011bebe350b03eca4067ffff1b86f33a94462f3605ee13912ce92aab22f",
     ".zenodo.json": "e64bdda4ed7af015e2fbb58277c30e87de17187c76094c21e67ffd22393244cc",
@@ -70,6 +70,8 @@ API_MODULES = frozenset(
         "check_workflow_policy",
         "workflow_rules",
         "site_workflow_rules",
+        "scheduled_workflow_rules",
+        "measure",
         "workflow_yaml",
         "check_documentation",
         "check_accessibility",
@@ -93,6 +95,8 @@ API_MODULES = frozenset(
         "probantia_registry.command",
     }
 )
+#: Documented modules that live in ``benchmarks``; every other bare name is a tool.
+BENCHMARK_MODULES = frozenset({"measure"})
 #: The path of the published site on its host; the renderer starts root-relative links with it.
 SITE_PATH = "/probantia-registry/"
 PRIVATE_PARTS = frozenset({"internal", ".coordination", "agentic-shared", "agentic_project_memory"})

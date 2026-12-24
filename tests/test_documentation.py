@@ -69,7 +69,7 @@ def candidate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     ]:
         shutil.copyfile(path, root / path.name)
     for relative in sorted(
-        name for name in PUBLIC_PATHS if name.startswith(("docs/", "src/", "tools/"))
+        name for name in PUBLIC_PATHS if name.startswith(("docs/", "src/", "tools/", "benchmarks/"))
     ):
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)

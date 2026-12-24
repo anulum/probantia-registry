@@ -25,6 +25,7 @@ from check_repository_metadata import LIFECYCLE
 from documentation_html import HtmlDocument, inspect_html
 from documentation_policy import (
     API_MODULES,
+    BENCHMARK_MODULES,
     CONCEPT_DOI,
     DOI_LINKS,
     FORBIDDEN_TEXT,
@@ -274,16 +275,18 @@ def api_source_name(module: str) -> str:
     Parameters
     ----------
     module : str
-        A dotted package module, which lives under ``src``, or a bare tool name.
+        A dotted package module, which lives under ``src``, or the bare name of a tool
+        or benchmark.
 
     Returns
     -------
     str
-        ``src/<package>/<module>.py`` for a dotted name, else ``tools/<name>.py``.
+        ``src/<package>/<module>.py`` for a dotted name, else ``tools/<name>.py`` or
+        ``benchmarks/<name>.py``.
     """
     if "." in module:
         return "src/" + module.replace(".", "/") + ".py"
-    return "tools/" + module + ".py"
+    return ("benchmarks/" if module in BENCHMARK_MODULES else "tools/") + module + ".py"
 
 
 def _api_anchors(root: Path, module: str) -> frozenset[str] | DocumentationIssue:

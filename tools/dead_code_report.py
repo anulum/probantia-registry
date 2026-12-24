@@ -37,12 +37,13 @@ MIN_CONFIDENCE = 60
 
 
 def report(root: Path) -> dict[str, object]:
-    """Run vulture over the package, tools and tests of ``root`` and parse its findings.
+    """Run vulture over the package, tools, tests and benchmarks of ``root`` and parse its findings.
 
     Parameters
     ----------
     root : Path
-        Repository checkout with its tool environment, ``src``, ``tools`` and ``tests``.
+        Repository checkout with its tool environment, ``src``, ``tools``, ``tests``
+        and ``benchmarks``.
 
     Returns
     -------
@@ -56,6 +57,7 @@ def report(root: Path) -> dict[str, object]:
         "src",
         "tools",
         "tests",
+        "benchmarks",
         "--min-confidence",
         str(MIN_CONFIDENCE),
     )

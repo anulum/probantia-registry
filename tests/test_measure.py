@@ -1,0 +1,161 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# PROBANTIA-REGISTRY — report of the timing program
+"""Check that the timing program times equal work and reports where its figures come from."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from command_runner import run_child
+from measure import RECORDS, first_value, main, operations, revision, summary
+from probantia_registry import __version__
+
+ROOT = Path(__file__).resolve().parents[1]
+FEW = ["--warm-up", "1", "--samples", "4", "--rounds", "2"]
+
+
+def test_both_implementations_do_the_same_work() -> None:
+    """Return the same value and the same bytes from both implementations of every document."""
+    rows = operations()
+    assert len(rows) == 4 * len(RECORDS)
+    assert len({(row.name, row.implementation, row.document_bytes) for row in rows}) == len(rows)
+    for package, standard in zip(rows[::2], rows[1::2], strict=True):
+        assert (package.name, package.document_bytes) == (standard.name, standard.document_bytes)
+        assert (package.implementation, standard.implementation) == ("package", "standard library")
+        assert package.call() == standard.call()
+
+
+def test_the_summary_of_known_samples() -> None:
+    """Compute each figure of a hundred and one known samples in two rounds."""
+    values = list(range(0, 1010, 10))
+    assert summary([values[:51], values[51:]]) == {
+        "minimum_ns": 0,
+        "p50_ns": 500,
+        "p95_ns": 950,
+        "p99_ns": 990,
+        "mean_ns": 500,
+        "mean_standard_uncertainty_ns": 252.5,
+        "maximum_ns": 1000,
+        "calls_per_second": 2_000_000.0,
+        "round_p50_ns": [250, 755],
+    }
+
+
+def test_the_report_names_its_origin(tmp_path: Path) -> None:
+    """Write a real report with the command, the commit, the machine, the settings and every row."""
+    output = tmp_path / "report.json"
+    assert main(["--output", str(output), *FEW]) == 0
+    report: dict[str, Any] = json.loads(output.read_text(encoding="utf-8"))
+    assert report["command"] == ["benchmarks/measure.py", "--output", str(output), *FEW]
+    assert report["package_version"] == __version__
+    assert report["settings"] == {"warm_up": 1, "samples": 4, "rounds": 2}
+    machine = report["machine"]
+    assert machine["isolated"] is False
+    assert machine["processors"] and machine["platform"] and machine["architecture"]
+    assert machine["python"].startswith("CPython 3.")
+    assert len(machine["load_before"]) == len(machine["load_after"]) == 3
+    assert len(report["rows"]) == 4 * len(RECORDS)
+    for row in report["rows"]:
+        order = ["minimum_ns", "p50_ns", "p95_ns", "p99_ns", "maximum_ns"]
+        figures = [row[name] for name in order]
+        assert figures == sorted(figures) and figures[0] > 0
+        assert len(row["round_p50_ns"]) == 2
+        assert 0 <= row["mean_standard_uncertainty_ns"] <= row["maximum_ns"]
+
+
+@pytest.mark.parametrize("arguments", [["--samples", "1"], ["--rounds", "1"], ["--warm-up", "-1"]])
+def test_counts_that_give_no_summary_are_refused(
+    tmp_path: Path, arguments: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Refuse the invocation and write no report."""
+    output = tmp_path / "report.json"
+    with pytest.raises(SystemExit) as stopped:
+        main(["--output", str(output), *arguments])
+    assert stopped.value.code == 2
+    assert "at least two samples" in capsys.readouterr().err
+    assert not output.exists()
+
+
+def test_a_fact_the_machine_does_not_offer_stays_absent(tmp_path: Path) -> None:
+    """Return None for a missing file, an empty file and a missing field, and else the first value."""
+    source = tmp_path / "cpuinfo"
+    assert first_value(source) is None
+    source.write_bytes(b"")
+    assert first_value(source) is None
+    source.write_bytes(b"processor : 0\nmodel name\t: Example 1 @ 2:1\nmodel name\t: Example 2\n")
+    assert first_value(source) == "processor : 0"
+    assert first_value(source, "model name") == "Example 1 @ 2:1"
+    assert first_value(source, "governor") is None
+
+
+def test_the_revision_follows_the_checkout(tmp_path: Path) -> None:
+    """Name the commit, notice a changed tracked file and report nothing outside a checkout."""
+    environment = {
+        "PATH": "/usr/bin:/bin",
+        "HOME": str(tmp_path),
+        "GIT_CONFIG_GLOBAL": "/dev/null",
+    }
+
+    def git(*arguments: str) -> str:
+        code, output = run_child(
+            ("/usr/bin/git", *arguments), cwd=checkout, timeout=300, environment=environment
+        )
+        assert code == 0
+        return output.decode("utf-8").strip()
+
+    checkout = tmp_path / "checkout"
+    checkout.mkdir()
+    git("init", "--quiet")
+    (checkout / "file").write_bytes(b"one\n")
+    git("add", "file")
+    identity = ("-c", "user.name=Test", "-c", "user.email=test@example.invalid")
+    git(*identity, "commit", "--quiet", "--message", "one")
+    head = git("rev-parse", "HEAD")
+    assert revision(checkout) == {"commit": head, "modified": False}
+    (checkout / "untracked").write_bytes(b"")
+    assert revision(checkout) == {"commit": head, "modified": False}
+    (checkout / "file").write_bytes(b"two\n")
+    assert revision(checkout) == {"commit": head, "modified": True}
+    broken = tmp_path / "broken"
+    broken.mkdir()
+    (broken / ".git").write_bytes(b"no repository\n")
+    assert revision(broken) == {"commit": None, "modified": None}
+
+
+def test_the_program_runs_as_a_script(tmp_path: Path) -> None:
+    """Exit zero when the file itself is run, with the search path the make target gives it."""
+    output = tmp_path / "report.json"
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "coverage",
+            "run",
+            "--parallel-mode",
+            "--branch",
+            "--source=benchmarks",
+            "benchmarks/measure.py",
+            "--output",
+            str(output),
+            *FEW,
+        ],
+        cwd=ROOT,
+        env={**os.environ, "PYTHONPATH": "src:tools"},
+        capture_output=True,
+        check=False,
+        timeout=300,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert output.is_file()

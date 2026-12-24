@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import NoReturn, TextIO
 
 from check_repository_metadata import SCOPE
-from repository_policy import CHANGELOG_FRAGMENT
+from repository_policy import CHANGELOG_FRAGMENT, RECORDED_TEXTS
 
 LICENCE_TAG = "SPDX" + "-License-Identifier"
 COPYRIGHT_TAG = "SPDX" + "-FileCopyrightText"
@@ -327,7 +327,9 @@ def validate_source_provenance(root: Path) -> SourceReport:
             continue
         if sidecar and name[:-8] not in names:
             reasons.append(SourceIssue(name, "orphan_json_sidecar"))
-        if not (sidecar or path.suffix.lower() in COMMENT_SUFFIXES or path.name in COMMENT_NAMES):
+        recorded = RECORDED_TEXTS.fullmatch(name) is not None
+        commented = path.suffix.lower() in COMMENT_SUFFIXES or path.name in COMMENT_NAMES
+        if not (sidecar or recorded or commented):
             reasons.append(SourceIssue(name, "source_format_not_selected"))
             continue
         try:
@@ -335,7 +337,11 @@ def validate_source_provenance(root: Path) -> SourceReport:
         except UnicodeError:
             reasons.append(SourceIssue(name, "invalid_source_utf8"))
         else:
-            reasons.extend(_text_issues(name, text, sidecar=sidecar))
+            if not recorded:
+                reasons.extend(_text_issues(name, text, sidecar=sidecar))
+            elif not text.startswith("# serializer version: 1\n# name: "):
+                # The snapshot library writes the whole file; REUSE.toml attributes it.
+                reasons.append(SourceIssue(name, "recorded_texts_invalid"))
             if CHANGELOG_FRAGMENT.fullmatch(name) and not text.partition("-->")[2].strip():
                 # A release takes only the text after the header into the changelog.
                 reasons.append(SourceIssue(name, "changelog_fragment_empty"))

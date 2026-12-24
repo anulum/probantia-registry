@@ -17,6 +17,11 @@ import sys
 from pathlib import Path
 from typing import TextIO
 
+from scheduled_workflow_rules import (
+    SCHEDULED_JOBS,
+    check_scheduled_jobs,
+    check_scheduled_workflow,
+)
 from site_workflow_rules import SITE_JOBS, check_site_jobs, check_site_workflow
 from workflow_rules import (
     CHANGE_TRIGGERS,
@@ -144,6 +149,7 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
             "publication": check_publication_workflow,
             "package-publication": check_package_workflow,
             "site-publication": check_site_workflow,
+            "scheduled": check_scheduled_workflow,
         }.get(ROLES[filename], _read_only_workflow_issues)
         reasons.extend(top_level(name, value))
         pending: list[object] = [value]
@@ -165,6 +171,7 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
             "publication": {"publication"},
             "package-publication": set(PACKAGE_JOBS),
             "site-publication": set(SITE_JOBS),
+            "scheduled": set(SCHEDULED_JOBS.get(filename, ())),
         }.get(ROLES[filename], {"validation"})
         if set(jobs) != expected_jobs:
             reasons.append(WorkflowIssue(name, "job_set_not_classified"))
@@ -174,6 +181,8 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
             reasons.extend(check_package_jobs(name, jobs))
         elif ROLES[filename] == "site-publication":
             reasons.extend(check_site_jobs(name, jobs))
+        elif ROLES[filename] == "scheduled":
+            reasons.extend(check_scheduled_jobs(name, jobs))
         else:
             for job in jobs.values():
                 reasons.extend(check_job_policy(name, job))
@@ -205,7 +214,9 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
             suffix = Path(filename).suffix.lower()
             if relative in VENDORED_COMPONENTS:
                 continue
-            if suffix == ".py" and not relative.startswith(("src/", "tools/", "tests/")):
+            if suffix == ".py" and not relative.startswith(
+                ("src/", "tools/", "tests/", "benchmarks/")
+            ):
                 reasons.append(WorkflowIssue("source_tree", "python_analysis_scope_omitted"))
             elif suffix in {
                 ".rs",
