@@ -27,6 +27,7 @@ def test_links_anchors_headings_entities_comments_and_preformatted_text() -> Non
     assert document.anchors == frozenset({"heading", "legacy", "plain"})
     assert document.headings == frozenset({"heading"})
     assert document.visible_text == "Hello & world jump ordinary empty first nested last ending"
+    assert document.visible_text is document.visible_text, "the text is composed again at every use"
     assert [text for text, pre in document.text if pre] == ["first", "nested", "last"]
 
 
