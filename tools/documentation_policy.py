@@ -71,6 +71,8 @@ API_MODULES = frozenset(
         "workflow_rules",
         "site_workflow_rules",
         "scheduled_workflow_rules",
+        "release_statements",
+        "release_workflow_rules",
         "measure",
         "workflow_yaml",
         "check_documentation",

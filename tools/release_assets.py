@@ -73,7 +73,23 @@ def _reject_constant(_value: str) -> NoReturn:
     raise ValueError("nonfinite JSON constant")
 
 
-def _strict_json(data: bytes, name: str, code: str) -> object:
+def strict_json(data: bytes, name: str, code: str) -> object:
+    """Read JSON without a repeated member or a constant outside the standard.
+
+    Parameters
+    ----------
+    data : bytes
+        The received document.
+    name : str
+        The name a refusal carries.
+    code : str
+        The reason a refusal carries.
+
+    Returns
+    -------
+    object
+        The decoded value.
+    """
     try:
         return json.loads(
             data.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_reject_constant
@@ -213,7 +229,7 @@ def _statement(attestation: object, name: str) -> object:
         data = base64.b64decode(statement, validate=True)
     except binascii.Error as error:
         raise ReleaseRefusal(name, "provenance_statement_unreadable") from error
-    return _strict_json(data, name, "provenance_statement_unreadable")
+    return strict_json(data, name, "provenance_statement_unreadable")
 
 
 def _check_bundle(document: object, file: str, digest: str, name: str) -> None:
@@ -270,7 +286,7 @@ def check_provenance(dist: Path, manifest: Path, bundles: Path) -> list[str]:
         raise ReleaseRefusal("bundles", "bundles_not_selected")
     for file in files:
         name = file + BUNDLE_SUFFIX
-        document = _strict_json(read_input(bundles / name, name), name, "provenance_not_json")
+        document = strict_json(read_input(bundles / name, name), name, "provenance_not_json")
         _check_bundle(document, file, digests[file], name)
     return files
 

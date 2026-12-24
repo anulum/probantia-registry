@@ -289,7 +289,7 @@ def test_an_unselected_lock_is_refused_before_scanning(
     elif content is not None:
         lock.write_text(content)
     assert _codes(checkout) == (exit_code, {code})
-    assert len(_calls(checkout)) == 1
+    assert len(_calls(checkout)) == len(LOCKS) - 1
 
 
 def test_an_oversized_lock_is_refused(checkout: Path, monkeypatch: pytest.MonkeyPatch) -> None:

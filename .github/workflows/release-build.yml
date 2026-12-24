@@ -1,0 +1,224 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# PROBANTIA-REGISTRY — bounded repository workflows
+
+name: Release build
+'on':
+  workflow_call:
+    inputs:
+      tag:
+        description: The release tag, v followed by the version.
+        required: true
+        type: string
+    outputs:
+      dist-id:
+        description: The artefact with the files, their manifest and the statements.
+        value: ${{ jobs.build.outputs.dist-id }}
+permissions: {}
+defaults:
+  run:
+    shell: bash
+env:
+  UV_LINK_MODE: hardlink
+  UV_CACHE_DIR: ${{ github.workspace }}/.tool-cache/uv-cache
+  TMPDIR: ${{ github.workspace }}/.tool-cache/tmp
+  PRE_COMMIT_HOME: ${{ github.workspace }}/.tool-cache/pre-commit
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  build:
+    name: Build the release artefacts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      dist-id: ${{ steps.dist-upload.outputs.artifact-id }}
+    env:
+      CI_JOB_CLASS: release-build
+      CI_SOURCE_SCOPE: maintained-python-and-repository
+    steps:
+    - name: Audit the runner's network egress
+      uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
+      with:
+        egress-policy: audit
+    - name: Read the exact tagged source
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        ref: ${{ github.ref }}
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Prepare local cache directories
+      run: mkdir -p .tool-cache/tmp .tool-cache/uv-cache .tool-cache/pre-commit .tool-cache/reports
+    - name: Select the verified uv release
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+      with:
+        version: 0.14.0
+        checksum: 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
+        python-version: 3.13.16
+        python-arch: x86_64
+        enable-cache: false
+        save-cache: false
+        cache-local-path: .tool-cache/uv-cache
+        cache-dependency-glob: |-
+          requirements-dev.txt
+          requirements-rejection.txt
+          pyproject.toml
+        download-from-astral-mirror: false
+    - name: Create the actual tooling environment
+      run: |-
+        uv venv --python 3.13.16 .venv
+        uv pip sync --require-hashes --build-constraints requirements-dev.txt --python .venv/bin/python requirements-dev.txt
+    - name: Require the tag to be the checked-out release on main
+      run: make release-tag
+      env:
+        RELEASE_TAG: ${{ inputs.tag }}
+        RELEASE_REF: ${{ github.ref }}
+    - name: Build the reproducible artefacts and their manifest
+      run: make dist
+    - name: Write the ECMA-428 lifecycle and the CycloneDX VEX document with CVSS v4.0 and SSVC ratings
+      run: make release-statements
+    - id: dist-upload
+      name: Hand over the artefacts, their manifest and the statements
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: release-dist-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |-
+          .tool-cache/release/dist/
+          .tool-cache/release/manifest/
+          .tool-cache/release/assets/
+        if-no-files-found: error
+        retention-days: 30
+        include-hidden-files: true
+  rebuild:
+    name: Build the tag again and compare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    needs:
+    - build
+    permissions:
+      contents: read
+    env:
+      CI_JOB_CLASS: release-rebuild
+      CI_SOURCE_SCOPE: release-artefacts
+    steps:
+    - name: Audit the runner's network egress
+      uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
+      with:
+        egress-policy: audit
+    - name: Read the exact tagged source
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        ref: ${{ github.ref }}
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Prepare local cache directories
+      run: mkdir -p .tool-cache/tmp .tool-cache/uv-cache .tool-cache/pre-commit .tool-cache/reports
+    - name: Select the verified uv release
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+      with:
+        version: 0.14.0
+        checksum: 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
+        python-version: 3.13.16
+        python-arch: x86_64
+        enable-cache: false
+        save-cache: false
+        cache-local-path: .tool-cache/uv-cache
+        cache-dependency-glob: |-
+          requirements-dev.txt
+          requirements-rejection.txt
+          pyproject.toml
+        download-from-astral-mirror: false
+    - name: Create the actual tooling environment
+      run: |-
+        uv venv --python 3.13.16 .venv
+        uv pip sync --require-hashes --build-constraints requirements-dev.txt --python .venv/bin/python requirements-dev.txt
+    - name: Build the same tag in an isolated build environment
+      run: |-
+        SOURCE_DATE_EPOCH=$(.venv/bin/python tools/release_check.py source-date-epoch)
+        export SOURCE_DATE_EPOCH
+        uv build --sdist --wheel --no-config --no-create-gitignore --require-hashes --build-constraints requirements-dev.txt --python .venv/bin/python --out-dir .tool-cache/rebuild/dist
+    - name: Receive the first build
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      with:
+        artifact-ids: ${{ needs.build.outputs.dist-id }}
+        path: .tool-cache/release
+        merge-multiple: true
+        digest-mismatch: error
+    - id: compare
+      name: Require the same files with the same bytes
+      run: |-
+        cd .tool-cache/rebuild/dist
+        sha256sum -- * | tee ../SHA256SUMS
+        diff ../SHA256SUMS ../../release/manifest/SHA256SUMS
+    - name: Explain a difference
+      if: ${{ failure() && steps.compare.outcome == 'failure' }}
+      run: |-
+        uv venv --python .venv/bin/python .tool-cache/diffoscope
+        uv pip sync --require-hashes --build-constraints requirements-diffoscope.txt --python .tool-cache/diffoscope/bin/python requirements-diffoscope.txt
+        .tool-cache/diffoscope/bin/diffoscope --exclude-directory-metadata=yes --text .tool-cache/rebuild/difference.txt .tool-cache/release/dist .tool-cache/rebuild/dist
+    - name: Keep the record of the comparison
+      if: ${{ !cancelled() && steps.compare.outcome != 'skipped' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: release-rebuild-${{ github.run_id }}-${{ github.run_attempt }}
+        path: .tool-cache/rebuild/
+        if-no-files-found: error
+        retention-days: 30
+        include-hidden-files: true
+  sign:
+    name: Sign the provenance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    needs:
+    - build
+    - rebuild
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write
+    env:
+      CI_JOB_CLASS: release-provenance
+      CI_SOURCE_SCOPE: release-artefacts
+    steps:
+    - name: Audit the runner's network egress
+      uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
+      with:
+        egress-policy: audit
+    - name: Receive the first build
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      with:
+        artifact-ids: ${{ needs.build.outputs.dist-id }}
+        path: .tool-cache/release
+        merge-multiple: true
+        digest-mismatch: error
+    - name: Require exactly the manifest's files
+      run: |-
+        cd .tool-cache/release/dist
+        sha256sum --check --strict ../manifest/SHA256SUMS
+        test "$(find . -mindepth 1 | wc -l)" -eq "$(wc -l < ../manifest/SHA256SUMS)"
+    - id: provenance
+      name: Sign the build provenance of every file
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+      with:
+        subject-path: |-
+          .tool-cache/release/dist/*
+          .tool-cache/release/assets/*
+    - name: Name the signed provenance after the release
+      run: |-
+        mkdir -p .tool-cache/provenance
+        cp -- "$BUNDLE" ".tool-cache/provenance/probantia_registry-${RELEASE_TAG#v}.sigstore.json"
+      env:
+        BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        RELEASE_TAG: ${{ inputs.tag }}
+    - name: Hand over the signed provenance
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: release-provenance-${{ github.run_id }}-${{ github.run_attempt }}
+        path: .tool-cache/provenance/
+        if-no-files-found: error
+        retention-days: 30
+        include-hidden-files: true

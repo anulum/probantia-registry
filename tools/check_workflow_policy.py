@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 from typing import TextIO
 
+from release_workflow_rules import RELEASE_JOBS, check_release_jobs, check_release_workflow
 from scheduled_workflow_rules import (
     SCHEDULED_JOBS,
     check_scheduled_jobs,
@@ -94,8 +95,9 @@ def _read_only_workflow_issues(name: str, value: dict[object, object]) -> list[W
 def validate_workflow_policy(root: Path) -> WorkflowReport:
     """Inspect every required source-selected workflow definition.
 
-    All are read-only but three: the Scorecard publication, the documentation site and, after the
-    release transition, the package publication. Each of them is held to its own exact contract.
+    All are read-only but four: the Scorecard publication, the documentation site and, after the
+    release transition, the package publication and the release build. Each of them is held to its own
+    exact contract.
 
     Parameters
     ----------
@@ -149,6 +151,7 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
             "publication": check_publication_workflow,
             "package-publication": check_package_workflow,
             "site-publication": check_site_workflow,
+            "release-build": check_release_workflow,
             "scheduled": check_scheduled_workflow,
         }.get(ROLES[filename], _read_only_workflow_issues)
         reasons.extend(top_level(name, value))
@@ -171,6 +174,7 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
             "publication": {"publication"},
             "package-publication": set(PACKAGE_JOBS),
             "site-publication": set(SITE_JOBS),
+            "release-build": set(RELEASE_JOBS),
             "scheduled": set(SCHEDULED_JOBS.get(filename, ())),
         }.get(ROLES[filename], {"validation"})
         if set(jobs) != expected_jobs:
@@ -181,6 +185,8 @@ def validate_workflow_policy(root: Path) -> WorkflowReport:
             reasons.extend(check_package_jobs(name, jobs))
         elif ROLES[filename] == "site-publication":
             reasons.extend(check_site_jobs(name, jobs))
+        elif ROLES[filename] == "release-build":
+            reasons.extend(check_release_jobs(name, jobs))
         elif ROLES[filename] == "scheduled":
             reasons.extend(check_scheduled_jobs(name, jobs))
         else:

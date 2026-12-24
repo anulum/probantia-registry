@@ -207,6 +207,7 @@ hook-check: $(PROJECT_ENVIRONMENT)/bin/pre-commit
 dependency-audits: $(PROJECT_ENVIRONMENT)/bin/pip-audit native-tools-check
 	$(PROJECT_ENVIRONMENT)/bin/pip-audit --strict --require-hashes --no-deps --disable-pip --cache-dir .tool-cache/pip-audit --progress-spinner off --timeout 15 -r requirements-dev.txt
 	$(PROJECT_ENVIRONMENT)/bin/pip-audit --strict --require-hashes --no-deps --disable-pip --cache-dir .tool-cache/pip-audit --progress-spinner off --timeout 15 -r requirements-rejection.txt
+	$(PROJECT_ENVIRONMENT)/bin/pip-audit --strict --require-hashes --no-deps --disable-pip --cache-dir .tool-cache/pip-audit --progress-spinner off --timeout 15 -r requirements-diffoscope.txt
 	$(PROJECT_ENVIRONMENT)/bin/python tools/osv_audit.py --root . --json
 
 source-audit: dependencies source-provenance workflows native-tools-check $(PROJECT_ENVIRONMENT)/bin/bandit $(PROJECT_ENVIRONMENT)/bin/zizmor
@@ -262,6 +263,19 @@ shard-record: $(PROJECT_ENVIRONMENT)/bin/python
 
 release-tag: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py tag --root . --tag "$(RELEASE_TAG)" --ref "$(RELEASE_REF)"
+
+.tool-cache/native-downloads/cle-1.0.0.schema.json:
+	mkdir -p .tool-cache/native-downloads
+	curl --fail --location --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 65536 --output $@.part https://tc54.org/schemas/cle/cle-1.0.0.schema.json || { rm -f -- $@.part; exit 1; }
+	printf '%s  %s\n' '7023b8991005a2af6a4cc8b5eedae63d9c7646fca9dd2e225142a9e5fd6624f9' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
+	mv $@.part $@
+
+# The two statements beside the package SBOM of `make dist`: the lifecycle document, checked against its published
+# schema, and the known vulnerabilities from vulnerability-analyses.json.
+.PHONY: release-statements
+release-statements: $(PROJECT_ENVIRONMENT)/bin/python .tool-cache/native-downloads/cle-1.0.0.schema.json
+	$(PROJECT_ENVIRONMENT)/bin/python tools/release_statements.py lifecycle --root . --assets .tool-cache/release/assets --schema .tool-cache/native-downloads/cle-1.0.0.schema.json
+	$(PROJECT_ENVIRONMENT)/bin/python tools/release_statements.py vulnerabilities --root . --assets .tool-cache/release/assets
 
 # The release artefacts: one sdist and one wheel, built into a release directory that must not exist yet,
 # twice from two exports of the Git index at paths of different lengths (the second with every file time

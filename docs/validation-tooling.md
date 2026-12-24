@@ -328,6 +328,18 @@ A release is admitted only when `repository-domain.json` declares the `release_o
 
 ::: release_assets
 
+## Release statements
+
+`make release-statements` writes two more files beside the SBOM of `make dist`. `probantia_registry-<version>.cle.json` is the lifecycle document in the form of ECMA-428: the version is released at the time of its commit, and every earlier version is out of support from then on, as `SECURITY.md` says. It is checked against the standard's published schema, which the command fetches once and compares with its digest. `probantia_registry-<version>.vex.cdx.json` states the known vulnerabilities of the release in the VEX form of CycloneDX 1.6 and refers to the SBOM. Its source is `vulnerability-analyses.json`: each analysis names the report, a CVSS v4.0 vector with its severity, an SSVC decision, the state and the reason. A state in which a release may not go out refuses. An empty list means that the maintainers know of no vulnerability at the time of the release.
+
+::: release_statements
+
+## Release build
+
+`release-build.yml` builds a release tag when another workflow calls it. It has three jobs. The first builds the tag twice with `make dist` and writes the statements. The second checks the tag out on another machine, builds it with an isolated build environment instead of the make targets and requires the same files with the same bytes; the digests stay as an artefact of the run. If they differ, the job fails and diffoscope, from `requirements-diffoscope.txt`, explains the difference. The third job signs the build provenance of every file. It alone has an identity token, and it runs no code of the repository. These jobs run for a release only, so before the first one they are held to their contracts and not yet observed on a hosted machine.
+
+::: release_workflow_rules
+
 ## Software metadata
 
 `codemeta.json` describes the software in CodeMeta 2.0. It is never written by hand: `python tools/codemeta.py write` selects it from `pyproject.toml` (the version, the description, the licence, the supported Python range, the runtime dependencies, the project links and any declared keywords), `CITATION.cff` (the name, the release date, the concept DOI and the authors) and the descriptor (the evidence maturity, which sets the development status, and the public remote, which the repository link must equal). A term no committed input states is omitted. A declared runtime dependency, an evidence maturity without a development status, a repository link other than the public remote and a citation version other than the project version are refused. The repository-metadata check requires the committed file to equal this selection byte for byte, and the release gates read its version as one of the release surfaces.

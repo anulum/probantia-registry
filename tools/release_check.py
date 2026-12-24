@@ -255,6 +255,27 @@ def _git(root: Path, *arguments: str) -> tuple[int, str]:
     return code, output.decode("utf-8", "replace").strip()
 
 
+def repository_query(root: Path, *arguments: str) -> str:
+    """Return the answer of a git command that must succeed.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        Repository checkout.
+    *arguments : str
+        The git command and its arguments.
+
+    Returns
+    -------
+    str
+        The command's output without the surrounding white space.
+    """
+    code, answer = _git(root, *arguments)
+    if code:
+        raise ReleaseRefusal("git", "git_query_refused", 3)
+    return answer
+
+
 def check_tag(root: Path, tag: str, ref: str) -> str:
     """Require the run's ref to be an annotated tag naming the unchanged checked-out commit on main.
 
