@@ -484,8 +484,9 @@ def test_package_workflow_top_level_mutations_are_refused(
 @pytest.mark.parametrize(
     ("job_id", "field", "value"),
     [
-        ("build", "permissions", {"contents": "read", "id-token": "write"}),
-        ("build", "environment", "pypi"),
+        ("release", "permissions", {"contents": "write", "id-token": "write"}),
+        ("release", "uses", "./.github/workflows/release-build.yml"),
+        ("release", "secrets", "inherit"),
         ("publish", "environment", "other"),
         ("publish", "permissions", {"id-token": "write", "contents": "write"}),
         ("publish", "needs", []),
@@ -493,7 +494,7 @@ def test_package_workflow_top_level_mutations_are_refused(
     ],
 )
 def test_package_job_mutations_are_refused(job_id: str, field: str, value: object) -> None:
-    """Keep the token out of the build job and hold the publish job to its exact shape."""
+    """Hold the call of the release build and the publish job to their exact shapes."""
     jobs = _package_document()["jobs"]
     assert isinstance(jobs, dict)
     jobs[job_id][field] = value
@@ -622,12 +623,11 @@ def test_a_workflow_without_an_egress_class_is_refused_not_looked_up() -> None:
         assert (codes == ["workflow_name_not_selected"]) == (name not in judged)
 
 
-def test_the_package_publication_jobs_keep_audit_mode_until_a_release_records_them() -> None:
-    """Keep the unrecorded publication jobs in audit mode, and refuse block mode there."""
+def test_the_package_publication_job_keeps_audit_mode_until_a_release_records_it() -> None:
+    """Keep the unrecorded publication job in audit mode, and refuse block mode there."""
     jobs = _package_document()["jobs"]
     assert isinstance(jobs, dict)
-    for job_id in ("build", "publish"):
-        assert jobs[job_id]["steps"][0] == HARDEN_AUDIT_STEP
+    assert jobs["publish"]["steps"][0] == HARDEN_AUDIT_STEP
     jobs["publish"]["steps"][0] = copy.deepcopy(HARDEN_STEPS["tooling"])
     assert {x.code for x in check_package_jobs(".github/workflows/publish.yml", jobs)} == {
         "publish_job_contract_changed"

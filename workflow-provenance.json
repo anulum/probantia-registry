@@ -323,7 +323,6 @@
       "none": []
     },
     "audit_mode_kept_for": [
-      "publish.yml build",
       "publish.yml publish",
       "pages.yml publish",
       "link-check.yml validation",

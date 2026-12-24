@@ -40,6 +40,10 @@ from wheel_boundary import SOURCE_DATE_EPOCH
 
 PACKAGE = "probantia_registry"
 RELEASE_LIFECYCLE = "release_or_deployment"
+RELEASE_BUILD = ".github/workflows/release-build.yml"
+PIN = re.compile(
+    r"uses: anulum/probantia-registry/\.github/workflows/release-build\.yml@([0-9a-f]{40})\n"
+)
 MAX_INPUT_BYTES = 1_048_576
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 HEADING = re.compile(r"(?m)^## \[([^\]]*)\](.*)$")
@@ -277,6 +281,37 @@ def repository_query(root: Path, *arguments: str) -> str:
     return answer
 
 
+def check_pin(root: Path) -> str:
+    """Require the called release build to be the checked-out one.
+
+    The publication calls ``release-build.yml`` at one full commit id, so a change of the file alone
+    has no effect on a release. Such a change needs the pin to follow it.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        Repository checkout with its history.
+
+    Returns
+    -------
+    str
+        The pinned commit.
+    """
+    name = ".github/workflows/publish.yml"
+    called = PIN.findall(read_input(root / name, name).decode("utf-8", "replace"))
+    if len(called) != 1:
+        raise ReleaseRefusal(name, "release_build_not_pinned")
+    found = [
+        _git(root, "rev-parse", "--verify", "--quiet", f"{revision}:{RELEASE_BUILD}")
+        for revision in (called[0], "HEAD")
+    ]
+    if any(code for code, _ in found):
+        raise ReleaseRefusal(RELEASE_BUILD, "release_build_unavailable", 3)
+    if found[0] != found[1]:
+        raise ReleaseRefusal(RELEASE_BUILD, "release_build_pin_outdated")
+    return str(called[0])
+
+
 def check_tag(root: Path, tag: str, ref: str) -> str:
     """Require the run's ref to be an annotated tag naming the unchanged checked-out commit on main.
 
@@ -483,6 +518,7 @@ def _parser() -> argparse.ArgumentParser:
     for name in (
         "version",
         "tag",
+        "pin",
         "manifest",
         "verify",
         "compare",
@@ -557,6 +593,8 @@ def _run(args: _Arguments) -> dict[str, object]:
     if args.command == "tag":
         version, commit = check_tag(root, str(args.tag), args.ref).split()
         return {"version": version, "commit": commit}
+    if args.command == "pin":
+        return {"commit": check_pin(root)}
     if args.command == "manifest":
         return {"files": write_manifest(root, Path(args.dist), Path(args.output))}
     if args.command == "verify":

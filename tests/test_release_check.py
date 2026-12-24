@@ -24,6 +24,7 @@ from preflight_checks import run_check
 from project_environment import SETTING, environment_executable
 from release_check import (
     ReleaseRefusal,
+    check_pin,
     check_tag,
     check_version,
     compare_builds,
@@ -615,3 +616,44 @@ def test_the_codemeta_document_is_read_strictly(release: Path, text: str) -> Non
     with pytest.raises(ReleaseRefusal) as refused:
         declared_versions(release)
     assert (refused.value.path, refused.value.code) == ("codemeta.json", "codemeta_not_json")
+
+
+def test_the_called_release_build_is_the_checked_out_one(release: Path) -> None:
+    """Admit the pin of the present file, and refuse one that a later change left behind."""
+    build = release / ".github/workflows/release-build.yml"
+    build.parent.mkdir(parents=True)
+    build.write_text("name: one\n", encoding="utf-8")
+    pin = _committed(release)
+    call = f"    uses: anulum/probantia-registry/.github/workflows/release-build.yml@{pin}\n"
+    publish = release / ".github/workflows/publish.yml"
+    publish.write_text(call, encoding="utf-8")
+    _git(release, "add", "-A")
+    _git(release, "commit", "-q", "-m", "call")
+    assert check_pin(release) == pin
+    build.write_text("name: two\n", encoding="utf-8")
+    _git(release, "commit", "-q", "-a", "-m", "change")
+    stream = io.StringIO()
+    assert main(["pin", "--root", str(release)], output=stream) == 2
+    assert "release_build_pin_outdated" in stream.getvalue()
+    for text, code, exit_code in (
+        (call.replace(pin, "main"), "release_build_not_pinned", 2),
+        (call * 2, "release_build_not_pinned", 2),
+        (call.replace(pin, "0" * 40), "release_build_unavailable", 3),
+    ):
+        publish.write_text(text, encoding="utf-8")
+        with pytest.raises(ReleaseRefusal) as refused:
+            check_pin(release)
+        assert (refused.value.code, refused.value.exit_code) == (code, exit_code)
+
+
+def test_the_pin_command_reports_the_commit(release: Path) -> None:
+    """Report the pinned commit of a checkout whose pin is current."""
+    build = release / ".github/workflows/release-build.yml"
+    build.parent.mkdir(parents=True)
+    build.write_text("name: one\n", encoding="utf-8")
+    pin = _committed(release)
+    call = f"    uses: anulum/probantia-registry/.github/workflows/release-build.yml@{pin}\n"
+    (release / ".github/workflows/publish.yml").write_text(call, encoding="utf-8")
+    stream = io.StringIO()
+    assert main(["pin", "--root", str(release)], output=stream) == 0
+    assert pin in stream.getvalue()

@@ -273,6 +273,7 @@ shard-record: $(PROJECT_ENVIRONMENT)/bin/python
 
 release-tag: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py tag --root . --tag "$(RELEASE_TAG)" --ref "$(RELEASE_REF)"
+	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py pin --root .
 
 .tool-cache/native-downloads/cle-1.0.0.schema.json:
 	mkdir -p .tool-cache/native-downloads

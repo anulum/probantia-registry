@@ -12,6 +12,8 @@ PROBANTIA-REGISTRY — repository foundation
 
 Security fixes target the newest release, 0.0.1 when this was written: a source archive of the repository's design and validation tooling, without a package or an executable runtime. Earlier development states are not supported. The repository runs no hosted service, and no version is represented as independently assessed.
 
+From the next release on, each release carries this policy and its known vulnerabilities as files that programs can read; see [Releasing](https://github.com/anulum/probantia-registry/blob/main/RELEASING.md).
+
 Report a suspected vulnerability privately to Miroslav Šotek at protoscience@anulum.li. Include the affected source revision, environment and a bounded description of the observable behaviour. Do not post credentials, restricted domain data, target data or sensitive files in a public report.
 
 The maintainer coordinates assessment and any disclosure. No guaranteed response or remediation time is claimed. A source or signature check does not establish runtime isolation, record correctness or permission to publish a record.
