@@ -12,9 +12,11 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -49,8 +51,8 @@ def candidate(tmp_path: Path) -> Path:
     return root
 
 
-def _api(root: Path, expected: int) -> list[object]:
-    result = validate_source_provenance(root)
+def _api(root: Path, expected: int, now: datetime | None = None) -> list[object]:
+    result = validate_source_provenance(root, now=now)
     assert result.exit_code == expected, result.as_dict()
     document = result.as_dict()
     assert set(document) == {"gate", "scope", "status", "reasons"}
@@ -129,6 +131,64 @@ def test_native_fields_project_and_markdown_comment_are_enforced(
     assert old in content
     path.write_text(content.replace(old, new, 1))
     assert {"path": name, "code": "native_header_invalid"} in _api(candidate, 2)
+
+
+HEADERS_IN_THREE_FORMS = ("tools/check_repository_metadata.py", "README.md", ".zenodo.json.license")
+
+
+def _state_year(path: Path, year: int, *lines: str) -> None:
+    """Write another end year into the copyright lines that begin with one of the given words."""
+    pattern = rf"((?:{'|'.join(lines)})[–-])\d{{4}}(?= Miroslav)"
+    text, count = re.subn(pattern, rf"\g<1>{year}", path.read_text(encoding="utf-8"))
+    assert count
+    path.write_text(text, encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("moment", "year", "accepted"),
+    [
+        ("2026-12-31T23:59:59+00:00", 2025, False),
+        ("2026-12-31T23:59:59+00:00", 2026, True),
+        ("2026-12-31T23:59:59+00:00", 2027, False),
+        ("2027-01-01T00:59:59+01:00", 2027, False),
+        ("2027-01-01T00:00:00+00:00", 2026, True),
+        ("2027-01-01T00:00:00+00:00", 2027, True),
+        ("2027-01-01T00:00:00+00:00", 2028, False),
+    ],
+)
+def test_the_end_year_of_a_header_reaches_from_2026_to_the_present_year_in_utc(
+    candidate: Path, moment: str, year: int, accepted: bool
+) -> None:
+    """Accept an older header of an unchanged file and the new year from its first second on."""
+    for name in HEADERS_IN_THREE_FORMS:
+        _state_year(candidate / name, year, "1996", "2020")
+    reasons = _api(candidate, 0 if accepted else 2, datetime.fromisoformat(moment))
+    refused = [{"path": name, "code": "native_header_invalid"} for name in HEADERS_IN_THREE_FORMS]
+    refused.append({"path": ".zenodo.json.license", "code": "copyright_records_invalid"})
+    assert sorted(map(str, reasons)) == ([] if accepted else sorted(map(str, refused)))
+
+
+def test_the_years_of_one_file_agree(candidate: Path) -> None:
+    """Refuse a header with two end years, and sidecar records of another year than their header."""
+    now = datetime.fromisoformat("2027-06-01T12:00:00+00:00")
+    for name in HEADERS_IN_THREE_FORMS:
+        _state_year(candidate / name, 2026, "1996", "2020")
+    _state_year(candidate / "README.md", 2027, "Concepts 1996")
+    sidecar = candidate / ".zenodo.json.license"
+    before = sidecar.read_text(encoding="utf-8")
+    _state_year(sidecar, 2027, "Concepts 1996", "Code 2020")
+    records = {"path": ".zenodo.json.license", "code": "copyright_records_invalid"}
+    assert _api(candidate, 2, now) == [
+        records,
+        {"path": "README.md", "code": "native_header_invalid"},
+    ]
+    _state_year(candidate / "README.md", 2027, "Code 2020")
+    both = [line for line in before.splitlines(keepends=True) if line.startswith(COPYRIGHT_TAG)]
+    _state_year(sidecar, 2027, "1996", "2020")
+    assert _api(candidate, 0, now) == []
+    with sidecar.open("a", encoding="utf-8") as stream:
+        stream.writelines(both)
+    assert _api(candidate, 2, now) == [records]
 
 
 @pytest.mark.parametrize("data", [b"", b"# short\n", b"\xff"])
@@ -312,7 +372,7 @@ def test_json_copyright_records_are_exact_and_unambiguous(candidate: Path, chang
     """Require both canonical records once and refuse duplicate or malformed publisher records."""
     path = candidate / ".zenodo.json.license"
     text = path.read_text()
-    record = f"{COPYRIGHT_TAG}: 1996-2026 Miroslav Šotek <protoscience@anulum.li> (concepts)\n"
+    record = next(line for line in text.splitlines(keepends=True) if "(concepts)" in line)
     if change == "missing":
         text = text.replace(record, "")
     elif change == "duplicate":
