@@ -8,26 +8,25 @@
 #
 # Only external web links are checked here; local links and anchors are checked offline by tools/check_documentation.py
 # on every change. A link that still fails after three bounded retries, each with a 60-second timeout, fails the run.
-# No link is excluded. A 429 answer counts as reachable: it says the server limits automated checkers (www.gnu.org
-# does so by user agent), not that the page is gone; 404, 410 and every 5xx answer still fail.
+# No link is excluded. A 429 answer counts as reachable: it says the server limits automated checkers, not that the
+# page is gone; 404, 410 and every 5xx answer still fail.
+# orcid.org answers automated requests with a challenge page, so an identifier is asked for at ORCID's public record
+# interface, which is made for programs and answers 404 when no such record exists.
 scheme = ["https", "http"]
 max_retries = 3
 retry_wait_time = 10
 timeout = 60
 max_concurrency = 4
 accept = ["200..=299", "429"]
+remap = ['^https://orcid\.org/([0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X])$ https://pub.orcid.org/v3.0/$1']
 exclude_all_private = true
 host_concurrency = 2
 
 # Hosts every SDAE repository links to are asked one request at a time, at most one a second.
-[hosts."www.gnu.org"]
-concurrency = 1
-request_interval = "1s"
-
 [hosts."doi.org"]
 concurrency = 1
 request_interval = "1s"
 
-[hosts."orcid.org"]
+[hosts."pub.orcid.org"]
 concurrency = 1
 request_interval = "1s"

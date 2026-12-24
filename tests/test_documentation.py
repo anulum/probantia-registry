@@ -405,13 +405,13 @@ LICENCE_IMAGE = "https://img.shields.io/badge/License-AGPL_v3-blue.svg"
 SUPPORT_BADGES = (
     "[![Sponsor](" + SPONSOR_IMAGE + ")](https://github.com/sponsors/anulum)",
     "[![Buy Me a Coffee](" + COFFEE_IMAGE + ")](https://buymeacoffee.com/anulum)",
-    "[![License: AGPL v3](" + LICENCE_IMAGE + ")](https://www.gnu.org/licenses/agpl-3.0)",
+    "[![License: AGPL v3](" + LICENCE_IMAGE + ")](LICENSE)",
 )
 
 
 @pytest.mark.parametrize("badge", SUPPORT_BADGES)
 def test_exact_support_badges_are_accepted(candidate: Path, badge: str) -> None:
-    """Accept the three static support badges whose targets are live destinations."""
+    """Accept the three static support badges with their targets."""
     path = candidate / "README.md"
     path.write_text(path.read_text() + "\n\n" + badge + "\n")
     assert _codes(candidate) == (0, set())
@@ -433,6 +433,36 @@ def test_other_shields_images_stay_refused(candidate: Path, image: str) -> None:
     badge = "[![badge](" + image + ")](https://example.invalid/)"
     path.write_text(path.read_text() + "\n\n" + badge + "\n")
     assert "unsupported_publication_claim" in _codes(candidate)[1]
+
+
+def _checked_address(address: str) -> str:
+    """Return the address the link check asks for a link, by the rule in its configuration."""
+    (rule,) = tomllib.loads((SOURCE / "lychee.toml").read_text())["remap"]
+    pattern, target = rule.split(" ")
+    return re.sub(pattern, target.replace("$1", r"\1"), address)
+
+
+def test_the_link_check_asks_for_the_public_record_of_each_named_identifier() -> None:
+    """Every ORCID link of the contributors' page is checked at the interface made for programs."""
+    links = re.findall(r"<(https://orcid\.org/([^>]+))>", (SOURCE / "CONTRIBUTORS.md").read_text())
+    assert links
+    for link, identifier in links:
+        assert _checked_address(link) == f"https://pub.orcid.org/v3.0/{identifier}"
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "https://orcid.org/",
+        "https://orcid.org/signin",
+        "https://orcid.org/0000-0002-1825-009",
+        "https://orcid.org/0000-0002-1825-0097/works",
+        "https://example.org/https://orcid.org/0000-0002-1825-0097",
+    ],
+)
+def test_the_link_check_asks_for_every_other_address_itself(address: str) -> None:
+    """Only the address of a whole identifier has a public record to ask for."""
+    assert _checked_address(address) == address
 
 
 @pytest.mark.parametrize("change", ["missing_unreleased", "fake_release"])
