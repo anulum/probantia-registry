@@ -46,3 +46,5 @@ jobs:
         fetch-depth: 0
     - name: Test the local rules and hold the maintained code to them
       run: make semgrep
+    - name: Lint the recipe of the fuzzing image
+      run: make container-recipe

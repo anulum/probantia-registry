@@ -18,16 +18,19 @@ import pytest
 import yaml
 
 from scheduled_workflow_rules import (
+    FUZZ_IMAGES,
     LANES,
     SCHEDULED_JOBS,
     check_scheduled_jobs,
     check_scheduled_workflow,
 )
+from workflow_rules import tooling_environment
 
 ROOT = Path(__file__).resolve().parents[1]
 MAKEFILE = (ROOT / "Makefile").read_text(encoding="utf-8")
 COMPATIBILITY = ".github/workflows/compatibility.yml"
 BENCHMARKS = ".github/workflows/benchmarks.yml"
+FUZZING = ".github/workflows/fuzzing.yml"
 
 
 def _document(name: str) -> dict[object, Any]:
@@ -35,7 +38,7 @@ def _document(name: str) -> dict[object, Any]:
     return document
 
 
-@pytest.mark.parametrize("name", [COMPATIBILITY, BENCHMARKS])
+@pytest.mark.parametrize("name", [COMPATIBILITY, BENCHMARKS, FUZZING])
 def test_the_actual_workflows_meet_their_exact_contracts(name: str) -> None:
     """Admit both real workflows with exactly the selected jobs."""
     document = _document(name)
@@ -74,6 +77,19 @@ def test_an_added_field_and_a_changed_job_are_refused() -> None:
     document["jobs"]["canary"]["continue-on-error"] = True
     assert [issue.code for issue in check_scheduled_jobs(COMPATIBILITY, document["jobs"])] == [
         "canary_job_contract_changed"
+    ]
+
+
+def test_the_fuzzing_job_takes_no_directory_of_the_runner_and_only_pinned_images() -> None:
+    """Refuse the tooling environment in the containers and an image named by a moving tag."""
+    document = _document(FUZZING)
+    document["env"] = tooling_environment()
+    assert [issue.code for issue in check_scheduled_workflow(FUZZING, document)] == [
+        "scheduled_workflow_fields_not_selected"
+    ]
+    document["jobs"]["validation"]["steps"][2]["uses"] = FUZZ_IMAGES[1].partition("@")[0] + ":v1"
+    assert [issue.code for issue in check_scheduled_jobs(FUZZING, document["jobs"])] == [
+        "validation_job_contract_changed"
     ]
 
 

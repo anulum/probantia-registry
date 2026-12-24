@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commercial license available
+# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# ORCID: 0009-0009-3560-0851
+# Contact: www.anulum.li | protoscience@anulum.li
+# PROBANTIA-REGISTRY — repository foundation
+name: Fuzzing
+'on':
+  schedule:
+  - cron: '23 2 * * 6'
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+jobs:
+  validation:
+    name: Strict JSON reader
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+    - name: Audit the runner's network egress
+      uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
+      with:
+        egress-policy: audit
+    - name: Build the fuzzer from the exact source
+      uses: docker://gcr.io/oss-fuzz-base/clusterfuzzlite-build-fuzzers@sha256:712dae45c016d7aba887a16fe88e150e49abe9bcaab64ae176cb192b205d0a1c
+      env:
+        CFL_PLATFORM: github
+        LANGUAGE: python
+        SANITIZER: address
+        GITHUB_TOKEN: ${{ github.token }}
+    - name: Run the fuzzer
+      uses: docker://gcr.io/oss-fuzz-base/clusterfuzzlite-run-fuzzers@sha256:4ab5b24312a8c7cba3d45be5b0d8ae819664d9b94e299d313df51b3da64c4619
+      env:
+        CFL_PLATFORM: github
+        LANGUAGE: python
+        SANITIZER: address
+        MODE: batch
+        FUZZ_SECONDS: '1200'
+        LOW_DISK_SPACE: 'true'
+        GITHUB_TOKEN: ${{ github.token }}

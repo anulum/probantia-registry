@@ -5,11 +5,12 @@
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # PROBANTIA-REGISTRY — exact contracts of the compatibility and benchmark workflows
-"""Exact contracts of the workflows that test the installed package elsewhere and time it.
+"""Exact contracts of the workflows that test the installed package elsewhere, time it and fuzz it.
 
 The compatibility workflow installs the built wheel into an environment of its own and runs the package's tests there:
 with the lowest versions the package admits and on ARM64 for every push to main, and with the newest released versions
-once a week. The benchmark workflow writes one timing report a week. Both only read the repository.
+once a week. The benchmark workflow writes one timing report a week, and the fuzzing workflow gives the strict JSON
+reader documents of the engine's making for twenty minutes a week. All three only read the repository.
 """
 
 from __future__ import annotations
@@ -33,6 +34,16 @@ _ANY_MACHINE = {
     "python-arch": expression("matrix.architecture"),
     "checksum": expression("matrix.uv-checksum"),
 }
+
+#: The two images of ClusterFuzzLite, build and run. Its published actions name the same images by a moving tag.
+FUZZ_IMAGES = (
+    "docker://gcr.io/oss-fuzz-base/clusterfuzzlite-build-fuzzers"
+    "@sha256:712dae45c016d7aba887a16fe88e150e49abe9bcaab64ae176cb192b205d0a1c",
+    "docker://gcr.io/oss-fuzz-base/clusterfuzzlite-run-fuzzers"
+    "@sha256:4ab5b24312a8c7cba3d45be5b0d8ae819664d9b94e299d313df51b3da64c4619",
+)
+#: These jobs run in containers, where the runner's directories for the tooling do not exist.
+CONTAINER_WORKFLOWS = frozenset({"fuzzing.yml"})
 
 
 def _any_machine_steps() -> list[dict[str, object]]:
@@ -65,6 +76,7 @@ SCHEDULED_TRIGGERS: dict[str, dict[str, object]] = {
         "workflow_dispatch": {},
     },
     "benchmarks.yml": {"schedule": [{"cron": "23 5 * * 3"}], "workflow_dispatch": {}},
+    "fuzzing.yml": {"schedule": [{"cron": "23 2 * * 6"}], "workflow_dispatch": {}},
 }
 SCHEDULED_JOBS: dict[str, dict[str, dict[str, object]]] = {
     "compatibility.yml": {
@@ -131,6 +143,39 @@ SCHEDULED_JOBS: dict[str, dict[str, dict[str, object]]] = {
             ],
         }
     },
+    "fuzzing.yml": {
+        "validation": {
+            "name": "Strict JSON reader",
+            "runs-on": "ubuntu-24.04",
+            "timeout-minutes": 45,
+            "steps": [
+                HARDEN_AUDIT_STEP,
+                {
+                    "name": "Build the fuzzer from the exact source",
+                    "uses": FUZZ_IMAGES[0],
+                    "env": {
+                        "CFL_PLATFORM": "github",
+                        "LANGUAGE": "python",
+                        "SANITIZER": "address",
+                        "GITHUB_TOKEN": expression("github.token"),
+                    },
+                },
+                {
+                    "name": "Run the fuzzer",
+                    "uses": FUZZ_IMAGES[1],
+                    "env": {
+                        "CFL_PLATFORM": "github",
+                        "LANGUAGE": "python",
+                        "SANITIZER": "address",
+                        "MODE": "batch",
+                        "FUZZ_SECONDS": "1200",
+                        "LOW_DISK_SPACE": "true",
+                        "GITHUB_TOKEN": expression("github.token"),
+                    },
+                },
+            ],
+        }
+    },
 }
 
 
@@ -155,8 +200,9 @@ def check_scheduled_workflow(name: str, value: dict[object, object]) -> list[Wor
         "permissions": {"contents": "read"},
         "concurrency": {"group": group, "cancel-in-progress": True},
         "defaults": {"run": {"shell": "bash"}},
-        "env": tooling_environment(),
     }
+    if name.rpartition("/")[2] not in CONTAINER_WORKFLOWS:
+        expected["env"] = tooling_environment()
     reasons: list[WorkflowIssue] = []
     if set(value) != {"name", "jobs", *expected}:
         reasons.append(WorkflowIssue(name, "scheduled_workflow_fields_not_selected"))

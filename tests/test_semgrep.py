@@ -99,10 +99,13 @@ def test_every_rule_has_a_planted_violation_that_runs_first() -> None:
     assert SCRIPT.index("semgrep scan --test") < SCRIPT.index("semgrep scan --oss-only")
 
 
-def test_the_workflow_runs_exactly_the_make_target() -> None:
-    """The Semgrep workflow and the make target run this script and nothing else."""
+def test_the_workflow_runs_the_make_target_before_the_recipe_check() -> None:
+    """The Semgrep workflow runs this target first and one other; the target runs this script and nothing else."""
     document = yaml.safe_load((ROOT / ".github/workflows/semgrep.yml").read_text(encoding="utf-8"))
     steps = document["jobs"]["validation"]["steps"]
-    assert [step["run"] for step in steps if "run" in step] == ["make semgrep"]
+    assert [step["run"] for step in steps if "run" in step] == [
+        "make semgrep",
+        "make container-recipe",
+    ]
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
     assert "\nsemgrep:\n\tbash tools/semgrep_check.sh\n" in makefile

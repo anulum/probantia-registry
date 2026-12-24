@@ -127,6 +127,16 @@ repository:
         ci: true
         release: false
       results: {}
+    - name: ClusterFuzzLite
+      type: fuzzing
+      comment: Fuzzes the strict JSON reader once a week.
+      rulesets:
+      - built-in
+      integration:
+        adhoc: false
+        ci: true
+        release: false
+      results: {}
     - name: zizmor
       type: other
       rulesets:

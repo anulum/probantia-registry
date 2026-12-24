@@ -43,6 +43,10 @@ TOOL_EVIDENCE = {
         ".github/workflows/dependency-review.yml",
         "actions/dependency-review-action@",
     ),
+    "ClusterFuzzLite": (
+        ".github/workflows/fuzzing.yml",
+        "gcr.io/oss-fuzz-base/clusterfuzzlite-run-fuzzers@sha256:",
+    ),
     "zizmor": ("Makefile", "/bin/zizmor --offline"),
     "OpenSSF Scorecard": (".github/workflows/scorecard.yml", "ossf/scorecard-action@"),
 }

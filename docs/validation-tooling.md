@@ -44,6 +44,7 @@ Run from the repository root using its selected development environment:
     make package-tests
     make benchmarks
     make semgrep
+    make container-recipe
 
 The metadata command is also directly available:
 
@@ -125,7 +126,7 @@ The commit-msg hook conventional-subject runs tools/check_commit_subject.py on t
 
 ## Semgrep
 
-`make semgrep`, the only command of the Semgrep workflow, runs the local rules in .semgrep.yml: no shell subprocess, no eval or exec, no unsafe YAML load, no pickle, no racy temporary name and no os.system. It first tests every rule on a planted violation, then requires no finding in any tracked Python file and that Semgrep really scanned each of them. The version that Semgrep reports must be the one that workflow-provenance.json records for the image. Semgrep runs in its container, selected by digest, without network, with a read-only file system and read-only inputs. It needs Docker, so it is not part of the preflight.
+`make semgrep`, the first of the two commands of the Semgrep workflow, runs the local rules in .semgrep.yml: no shell subprocess, no eval or exec, no unsafe YAML load, no pickle, no racy temporary name and no os.system. It first tests every rule on a planted violation, then requires no finding in any tracked Python file and that Semgrep really scanned each of them. The version that Semgrep reports must be the one that workflow-provenance.json records for the image. Semgrep runs in its container, selected by digest, without network, with a read-only file system and read-only inputs. It needs Docker, so it is not part of the preflight.
 
 ## Dependency review
 
@@ -374,6 +375,14 @@ The workflow `compatibility.yml` runs the lowest lane on x86-64 and the locked l
 
 ::: measure
 
+## Fuzzing
+
+The workflow `fuzzing.yml` gives the strict JSON reader documents of the engine's making for twenty minutes a week. Every document must be refused by name, or its value must have a canonical form that reads back as itself and, for ASCII text, equals the output of an independent encoder. Any other exception is a finding and fails the run. ClusterFuzzLite builds the fuzzer in the image of `.clusterfuzzlite/Dockerfile`, runs it and keeps the documents that reached new code for the next run. Its own actions name their images by a moving tag, so the workflow starts the same images by digest.
+
+The check is `tools/fuzz_checks.py`. The tests run it on the documents worth keeping. The engine, Atheris, exists for x86-64 Linux only and is not part of the development environment: `requirements-fuzz.txt` is its own lock, which the dependency audits read as well, and its launcher is written in `.clusterfuzzlite/build.sh`. `make container-recipe`, the second command of the Semgrep workflow, lints the Dockerfile with hadolint, which also runs in a container selected by digest. The image is never published.
+
+::: fuzz_checks
+
 ## Recorded reports
 
 `tests/test_report_snapshots.py` compares every report of the command with its text in `tests/__snapshots__`. A deliberate change of a report renews the text with `--snapshot-update`, and the difference is then reviewed with the change. The snapshot library writes these files as a whole, so they carry no source header; `REUSE.toml` attributes them, and the source check refuses one the library did not write.
@@ -388,13 +397,13 @@ The package supports exactly the CPython versions its workflows run, and its `re
 
 ## Workflow policy API
 
-Every job starts with Harden-Runner, pinned to one release commit with its action file and licence recorded in the workflow receipt. Each job whose outbound connections were recorded in audit mode now runs in block mode: it may reach only the endpoints its class of job contacted in every recorded run, and every other destination is blocked. The policy holds each hardening step to its exact name, mode and endpoint list, so one workflow cannot pass with another's list, and the job that only compares results may reach no endpoint. The two package publication jobs have no recorded run yet; they stay in audit mode, by exact contract, until a release run records their connections. The Semgrep, dependency-review and site publication jobs stay in audit mode for the same reason until their first runs are recorded. A new destination therefore fails the run until a reviewed change admits it.
+Every job starts with Harden-Runner, pinned to one release commit with its action file and licence recorded in the workflow receipt. Each job whose outbound connections were recorded in audit mode now runs in block mode: it may reach only the endpoints its class of job contacted in every recorded run, and every other destination is blocked. The policy holds each hardening step to its exact name, mode and endpoint list, so one workflow cannot pass with another's list, and the job that only compares results may reach no endpoint. The two package publication jobs have no recorded run yet; they stay in audit mode, by exact contract, until a release run records their connections. The Semgrep, dependency-review, site publication, compatibility, timing, release build and fuzzing jobs stay in audit mode for the same reason until their first runs are recorded. A new destination therefore fails the run until a reviewed change admits it.
 
-Every workflow except the three publications is read-only. The policy holds each of them to read-only token authority,
+Every workflow except the three publications and the release build is read-only. The policy holds each of them to read-only token authority,
 the selected tooling environment and an approved operation sequence. The workflows that check a change run on every
 pull request and on pushes to main; a push to another branch starts nothing, because its pull request does.
 
-The Scorecard workflow is one exception; the documentation site, described above, and the package publication, described under the release steps, are the others. Publishing a result to the OpenSSF Scorecard service, which the
+The Scorecard workflow is one exception; the documentation site, described above, and the package publication with its release build, described under the release steps, are the others. Publishing a result to the OpenSSF Scorecard service, which the
 Scorecard badge reads, needs a GitHub identity token. The service accepts a publishing workflow only without
 top-level or job-level environment variables or defaults, and only with steps from its allow list, so the read-only
 contract cannot apply to it. The policy holds that one job to an exact shape instead:

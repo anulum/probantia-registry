@@ -172,6 +172,11 @@ style: $(PROJECT_ENVIRONMENT)/bin/python native-tools-check
 semgrep:
 	bash tools/semgrep_check.sh
 
+# hadolint on the recipe of the fuzzing image, in its own container without network; a note fails like an error.
+.PHONY: container-recipe
+container-recipe:
+	docker run --rm --interactive --network none --read-only hadolint/hadolint@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569 hadolint --failure-threshold style - < .clusterfuzzlite/Dockerfile
+
 # Compile the changelog fragments into CHANGELOG.md under VERSION and remove them; their headers and repeated blank lines go.
 changelog: $(PROJECT_ENVIRONMENT)/bin/towncrier
 	test -n "$(VERSION)"
@@ -208,6 +213,7 @@ dependency-audits: $(PROJECT_ENVIRONMENT)/bin/pip-audit native-tools-check
 	$(PROJECT_ENVIRONMENT)/bin/pip-audit --strict --require-hashes --no-deps --disable-pip --cache-dir .tool-cache/pip-audit --progress-spinner off --timeout 15 -r requirements-dev.txt
 	$(PROJECT_ENVIRONMENT)/bin/pip-audit --strict --require-hashes --no-deps --disable-pip --cache-dir .tool-cache/pip-audit --progress-spinner off --timeout 15 -r requirements-rejection.txt
 	$(PROJECT_ENVIRONMENT)/bin/pip-audit --strict --require-hashes --no-deps --disable-pip --cache-dir .tool-cache/pip-audit --progress-spinner off --timeout 15 -r requirements-diffoscope.txt
+	$(PROJECT_ENVIRONMENT)/bin/pip-audit --strict --require-hashes --no-deps --disable-pip --cache-dir .tool-cache/pip-audit --progress-spinner off --timeout 15 -r requirements-fuzz.txt
 	$(PROJECT_ENVIRONMENT)/bin/python tools/osv_audit.py --root . --json
 
 source-audit: dependencies source-provenance workflows native-tools-check $(PROJECT_ENVIRONMENT)/bin/bandit $(PROJECT_ENVIRONMENT)/bin/zizmor

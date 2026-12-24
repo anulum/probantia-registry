@@ -26,7 +26,12 @@ from typing import TextIO
 
 from command_runner import ChildUnavailableError, run_child
 
-LOCKS = ("requirements-dev.txt", "requirements-rejection.txt", "requirements-diffoscope.txt")
+LOCKS = (
+    "requirements-dev.txt",
+    "requirements-rejection.txt",
+    "requirements-diffoscope.txt",
+    "requirements-fuzz.txt",
+)
 SCANNER = ".tool-cache/native/bin/osv-scanner"
 CONFIGURATION = "osv-scanner.toml"
 MAX_LOCK_BYTES = 1_048_576

@@ -384,11 +384,12 @@ def test_the_dependency_review_runs_only_on_pull_requests(
     } in _api(candidate, 2)
 
 
-def test_the_semgrep_job_must_run_the_semgrep_target(candidate: Path) -> None:
-    """Refuse a Semgrep job that runs anything but the selected target."""
+@pytest.mark.parametrize("step", [-2, -1])
+def test_the_semgrep_job_must_run_both_container_checks(candidate: Path, step: int) -> None:
+    """Refuse a Semgrep job that runs anything but the two selected targets."""
     path = candidate / ".github/workflows/semgrep.yml"
     document = yaml.safe_load(path.read_text())
-    document["jobs"]["validation"]["steps"][-1]["run"] = "make docs"
+    document["jobs"]["validation"]["steps"][step]["run"] = "make docs"
     path.write_text(yaml.safe_dump(document, sort_keys=False))
     reasons = _api(candidate, 2)
     for code in ("operation_sequence_not_selected", "required_surface_omitted"):

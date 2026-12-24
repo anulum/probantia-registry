@@ -88,7 +88,7 @@ COMMENT_SUFFIXES = frozenset(
     {".py", ".md", ".yml", ".yaml", ".toml", ".cff", ".in", ".txt", ".sh", ".ini"}
 )
 COMMENT_NAMES = frozenset(
-    {".editorconfig", ".gitattributes", ".gitignore", "Makefile", "CODEOWNERS"}
+    {".editorconfig", ".gitattributes", ".gitignore", "Makefile", "CODEOWNERS", "Dockerfile"}
 )
 
 
