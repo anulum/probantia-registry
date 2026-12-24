@@ -56,6 +56,11 @@
           "count": 2,
           "function": "main",
           "kind": "return"
+        },
+        {
+          "count": 1,
+          "function": "run",
+          "kind": "return"
         }
       ],
       "path": "src/probantia_registry/command.py",

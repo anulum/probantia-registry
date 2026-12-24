@@ -1,0 +1,13 @@
+<!--
+SPDX-License-Identifier: AGPL-3.0-or-later
+Commercial license available
+© Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+© Code 2020–2026 Miroslav Šotek. All rights reserved.
+ORCID: 0009-0009-3560-0851
+Contact: www.anulum.li | protoscience@anulum.li
+PROBANTIA-REGISTRY — changelog entry
+-->
+
+`probantia-registry` exits with 3 or higher, as documented, when its report cannot be written. On a full device and on a
+pipe whose reader has gone the process ended with 120, and with a closed standard output it ended with a traceback
+and 1. The installed command now starts in `run`, which empties a refused output before the interpreter ends.

@@ -17,6 +17,6 @@ probantia-registry describe
 probantia-registry --help
 ```
 
-Everything after the group name goes unchanged to that group, which prints one JSON report and chooses the exit code: 0 when described, 2 when refused, 3 when an input is unavailable and 4 for an invalid invocation. A missing or unknown group is an invalid invocation. See the [describe reference](describe.md) for the `describe` group.
+Everything after the group name goes unchanged to that group, which prints one JSON report and chooses the exit code: 0 when described, 2 when refused, 3 when an input is unavailable or the report cannot be written and 4 for an invalid invocation. A missing or unknown group is an invalid invocation. See the [describe reference](describe.md) for the `describe` group.
 
 ::: probantia_registry.command
