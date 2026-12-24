@@ -26,9 +26,9 @@ SOURCE = Path(__file__).resolve().parents[1]
 ARCHIVES = (
     "actionlint_1.7.12_linux_amd64.tar.gz",
     "gitleaks_8.30.1_linux_x64.tar.gz",
-    "vale_3.32.0_Linux_64-bit.tar.gz",
+    "vale_3.33.1_Linux_64-bit.tar.gz",
 )
-DOWNLOADS = ("osv-scanner_2.7.1_linux_amd64", "osv-scanner_2.7.1_LICENSE")
+DOWNLOADS = ("osv-scanner_2.8.1_linux_amd64", "osv-scanner_2.8.1_LICENSE")
 DIRECT_BINARY = ".tool-cache/native/bin/osv-scanner"
 DIRECT_LICENCE = ".tool-cache/native/licences/osv-scanner/LICENSE"
 BINARY = ".tool-cache/native/bin/actionlint"
@@ -100,14 +100,14 @@ def test_real_installation_matches_official_bytes_and_runs_native_versions(insta
             "8.30.1",
         ),
         "vale": (
-            "a7a624e4d1716d83530ebfedc1e954730be3c3ab3505f52258a0d18a6acf3b59",
+            "5d0bdcb875d7e50d332ac533ee0140c1a7a498a6673646196951f9c343f7746b",
             "--version",
-            "vale version 3.32.0",
+            "vale version 3.33.1",
         ),
         "osv-scanner": (
-            "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8",
+            "57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f",
             "--version",
-            "osv-scanner version: 2.7.1",
+            "osv-scanner version: 2.8.1",
         ),
     }
     for name, (digest, argument, version) in expected.items():

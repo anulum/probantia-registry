@@ -22,7 +22,7 @@ from functools import partial
 from pathlib import Path
 from typing import BinaryIO, TextIO, cast
 
-PROVENANCE_SHA256 = "98fbd91522aa7201160473059ba62e6d4c25bd0c6a3a14b963bf8395c1cdb1e0"
+PROVENANCE_SHA256 = "9a0d6106e0811759a905357b8389d568a0b41f5bbaebf1e9819b633baa7f2f30"
 RECEIPT_SIZE = 5465
 TOOL_FILES: tuple[tuple[str, str, int, str, str, int, str], ...] = (
     (
@@ -45,12 +45,12 @@ TOOL_FILES: tuple[tuple[str, str, int, str, str, int, str], ...] = (
     ),
     (
         "vale",
-        "vale_3.32.0_Linux_64-bit.tar.gz",
-        14869175,
-        "2ef171fe912ba94b3d0c41460920140484704c78d5fcb21207b7279938124252",
+        "vale_3.33.1_Linux_64-bit.tar.gz",
+        13979977,
+        "72ea3b5b3fd73a06c036e30327feba0d0f90b76bb0921164be389f3feeea6bf1",
         "LICENSE",
-        35078304,
-        "a7a624e4d1716d83530ebfedc1e954730be3c3ab3505f52258a0d18a6acf3b59",
+        32968864,
+        "5d0bdcb875d7e50d332ac533ee0140c1a7a498a6673646196951f9c343f7746b",
     ),
 )
 #: Tools released as a bare executable, with the licence fetched from the release commit: the tool, the executable's
@@ -58,11 +58,11 @@ TOOL_FILES: tuple[tuple[str, str, int, str, str, int, str], ...] = (
 DIRECT_FILES: tuple[tuple[str, str, int, str, str, str, int, str], ...] = (
     (
         "osv-scanner",
-        "osv-scanner_2.7.1_linux_amd64",
-        58187936,
-        "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8",
+        "osv-scanner_2.8.1_linux_amd64",
+        62931104,
+        "57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f",
         "LICENSE",
-        "osv-scanner_2.7.1_LICENSE",
+        "osv-scanner_2.8.1_LICENSE",
         11358,
         "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     ),

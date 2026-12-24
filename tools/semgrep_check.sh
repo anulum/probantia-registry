@@ -14,7 +14,7 @@
 # workflow-provenance.json records for the image.
 set -euo pipefail
 
-IMAGE=semgrep/semgrep@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8
+IMAGE=semgrep/semgrep@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WORK=$ROOT/.tool-cache/semgrep
 mkdir -p "$WORK"
