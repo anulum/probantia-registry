@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shlex
 import subprocess
 from pathlib import Path
@@ -79,6 +80,17 @@ def test_the_makefile_reads_the_setting_everywhere() -> None:
     named = [line for line in lines if ".venv" in line and not line.startswith("#")]
     assert named == ["PROJECT_ENVIRONMENT := .venv"]
     assert MAKEFILE.count("$(PROJECT_ENVIRONMENT)/bin/") >= 70
+
+
+def test_every_substitution_of_a_recipe_stands_in_an_assignment_of_its_own() -> None:
+    """Keep the exit status: in an argument, or before a command on its line, the shell drops it."""
+    alone = re.compile(r'\t\w+="\$\$\((?:[^$]|\$\(\w+\))+\)";(?: |$)')
+    used = [line for line in MAKEFILE.splitlines() if "$$(" in line]
+    assert len(used) >= 9
+    assert [line for line in used if line.count("$$(") != 1 or not alone.match(line)] == []
+    for recipe, code in (("kept=$(exit 5); echo built", 5), ("KEPT=$(exit 5) echo built", 0)):
+        command = ["/bin/bash", "-eu", "-o", "pipefail", "-c", recipe]
+        assert subprocess.run(command, capture_output=True, check=False).returncode == code
 
 
 @pytest.mark.parametrize("value", [None, "", "shared/environment", "/absolute"])

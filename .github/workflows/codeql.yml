@@ -93,6 +93,7 @@ jobs:
             - src
             - tools
             - tests
+            - benchmarks
         ram: 4096
         threads: 2
     - name: Analyse without publishing results
@@ -104,3 +105,5 @@ jobs:
         skip-queries: false
         ram: 4096
         threads: 2
+    - name: Refuse every finding and every file left out
+      run: .venv/bin/python tools/analysis_report.py --root . --reports .tool-cache/reports/codeql

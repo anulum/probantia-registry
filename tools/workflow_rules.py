@@ -107,6 +107,10 @@ HARDEN_AUDIT_STEP: dict[str, object] = {
     "with": {"egress-policy": "audit"},
 }
 CODEQL_ANALYZE = "github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c"
+#: The analysis succeeds whatever it finds, so this command after it decides whether the job does.
+CODEQL_VERDICT = (
+    ".venv/bin/python tools/analysis_report.py --root . --reports .tool-cache/reports/codeql"
+)
 PUBLICATION_ACTION = "ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5"
 PUBLICATION_SCOPE = "$" + "{{ github.event.repository.private == false }}"
 PUBLICATION_TRIGGERS: dict[str, object] = {
@@ -170,6 +174,7 @@ APPROVED_OPERATIONS: dict[str, list[tuple[str, str]]] = {
         ),
         ("uses", "github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c"),
         ("uses", "github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c"),
+        ("run", CODEQL_VERDICT),
     ],
     "docs.yml": [*BASE_OPERATIONS, ("run", "make docs"), ("run", "make accessibility")],
     "link-check.yml": [*BASE_OPERATIONS, ("run", "make link-check")],
@@ -687,7 +692,7 @@ def _action_valid(action: str, inputs: object) -> bool:
             "languages": "python",
             "build-mode": "none",
             "tools": ".tool-cache/codeql/bundle.tar.gz",
-            "config": "paths:\n  - src\n  - tools\n  - tests",
+            "config": "paths:\n  - src\n  - tools\n  - tests\n  - benchmarks",
             "ram": 4096,
             "threads": 2,
         }
@@ -953,7 +958,7 @@ def check_job_policy(name: str, job: object) -> list[WorkflowIssue]:
         "dependency-review.yml": set(),
         "security-audit.yml": {"make source-audit", "make native-tools"},
         "sbom.yml": {"make sbom", "make native-tools"},
-        "codeql.yml": set(),
+        "codeql.yml": {CODEQL_VERDICT},
     }[Path(name).name]
     if CHECKOUT not in actions or not required.issubset(runs):
         reasons.append(WorkflowIssue(name, "required_surface_omitted"))

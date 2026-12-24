@@ -29,9 +29,11 @@ site: $(PROJECT_ENVIRONMENT)/bin/mike
 	mkdir -p .tool-cache/tmp .tool-cache/site-bundle
 	/usr/bin/git ls-remote --heads origin refs/heads/gh-pages > .tool-cache/tmp/site-branch
 	if test -s .tool-cache/tmp/site-branch; then /usr/bin/git fetch --quiet --no-tags origin +refs/heads/gh-pages:refs/heads/gh-pages; fi
-	export PATH="$$(cd $(PROJECT_ENVIRONMENT)/bin && pwd):$$PATH" GIT_COMMITTER_NAME="github-actions[bot]" GIT_COMMITTER_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"; \
+	programs="$$(cd $(PROJECT_ENVIRONMENT)/bin && pwd)"; \
+	commit="$$(/usr/bin/git rev-parse HEAD)"; \
+	export PATH="$$programs:$$PATH" GIT_COMMITTER_NAME="github-actions[bot]" GIT_COMMITTER_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"; \
 	version="$$($(PROJECT_ENVIRONMENT)/bin/python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"].rpartition(".")[0])')"; \
-	mike --quiet deploy --update-aliases --alias-type copy --message "docs: publish $$(/usr/bin/git rev-parse HEAD)" "$$version" latest; \
+	mike --quiet deploy --update-aliases --alias-type copy --message "docs: publish $$commit" "$$version" latest; \
 	mike --quiet set-default --message "docs: open the newest version" latest
 	/usr/bin/git bundle create --quiet .tool-cache/site-bundle/site.bundle gh-pages
 
@@ -92,7 +94,7 @@ link-check: .tool-cache/native-downloads/lychee-x86_64-unknown-linux-gnu.tar.gz
 	mkdir -p .tool-cache/link-check
 	tar --extract --gzip --file .tool-cache/native-downloads/lychee-x86_64-unknown-linux-gnu.tar.gz --directory .tool-cache/link-check --strip-components=1 lychee-x86_64-unknown-linux-gnu/lychee
 	printf '%s  %s\n' '87e6e75195df5753f08c53b5c0a13694b8328edd8df009914ae9e29b5000162d' .tool-cache/link-check/lychee | sha256sum --check --strict
-	.tool-cache/link-check/lychee --config lychee.toml --no-progress -- $$(git ls-files '*.md')
+	documents="$$(git ls-files '*.md')"; .tool-cache/link-check/lychee --config lychee.toml --no-progress -- $$documents
 
 .PHONY: accessibility
 
@@ -111,7 +113,7 @@ discipline: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/deptry src
 	$(PROJECT_ENVIRONMENT)/bin/pydoclint --quiet src
 	mkdir -p .tool-cache/reports
-	$(PROJECT_ENVIRONMENT)/bin/python -m pytest -q -p no:cacheprovider --basetemp=.tool-cache/discipline-tests --typeguard-packages=probantia_registry $$(/usr/bin/grep -lE '^(from|import) probantia_registry' tests/test_*.py) --doctest-modules src --doctest-glob='*.md' docs/tutorials
+	modules="$$(/usr/bin/grep -lE '^(from|import) probantia_registry' tests/test_*.py)"; $(PROJECT_ENVIRONMENT)/bin/python -m pytest -q -p no:cacheprovider --basetemp=.tool-cache/discipline-tests --typeguard-packages=probantia_registry $$modules --doctest-modules src --doctest-glob='*.md' docs/tutorials
 	$(PROJECT_ENVIRONMENT)/bin/python tools/dead_code_report.py --root . --json | tee .tool-cache/reports/dead-code.json
 
 .PHONY: packaging
@@ -252,7 +254,9 @@ test-shard: $(PROJECT_ENVIRONMENT)/bin/python docs
 	$(PROJECT_ENVIRONMENT)/bin/python tools/ci_shards.py verify --root . --plan .tool-cache/shard-plan --shard "$(SHARD)"
 	mkdir -p .tool-cache/shard-report/coverage
 	COVERAGE_FILE=$(CURDIR)/.tool-cache/shard-report/coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage erase
-	TMPDIR="$$($(PROJECT_ENVIRONMENT)/bin/python -c 'import pathlib, sys; sys.path.insert(0, "tools"); from preflight_checks import outside_temporary_directory; print(outside_temporary_directory(pathlib.Path(".")))')" COVERAGE_FILE=$(CURDIR)/.tool-cache/shard-report/coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage run --branch --parallel-mode -m pytest -q -p shard_observations --shard-observations=.tool-cache/shard-report/observations.jsonl --basetemp=.tool-cache/ci-tests $$(cat .tool-cache/shard-plan/shard-$(SHARD).txt)
+	modules="$$(cat .tool-cache/shard-plan/shard-$(SHARD).txt)"; \
+	outside="$$($(PROJECT_ENVIRONMENT)/bin/python -c 'import pathlib, sys; sys.path.insert(0, "tools"); from preflight_checks import outside_temporary_directory; print(outside_temporary_directory(pathlib.Path(".")))')"; \
+	TMPDIR="$$outside" COVERAGE_FILE=$(CURDIR)/.tool-cache/shard-report/coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage run --branch --parallel-mode -m pytest -q -p shard_observations --shard-observations=.tool-cache/shard-report/observations.jsonl --basetemp=.tool-cache/ci-tests $$modules
 
 shard-combine: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/ci_shards.py combine --root . --plan .tool-cache/shard-plan --reports .tool-cache/shard-reports --checks .tool-cache/checks-report/preflight.json --run-id "$(RUN_ID)" --attempt "$(RUN_ATTEMPT)"
@@ -295,11 +299,11 @@ dist: $(PROJECT_ENVIRONMENT)/bin/python
 	/usr/bin/git checkout-index --all --prefix=.tool-cache/release/source/
 	/usr/bin/git checkout-index --all --prefix=.tool-cache/release/second-source-export/
 	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py shift-mtimes --directory .tool-cache/release/second-source-export
-	SOURCE_DATE_EPOCH=$$($(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py source-date-epoch) $(PROJECT_ENVIRONMENT)/bin/uv build --sdist --wheel --offline --no-config --no-build-isolation --no-create-gitignore --python $(PROJECT_ENVIRONMENT)/bin/python --out-dir $(CURDIR)/.tool-cache/release/dist .tool-cache/release/source
-	SOURCE_DATE_EPOCH=$$($(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py source-date-epoch) $(PROJECT_ENVIRONMENT)/bin/uv build --sdist --wheel --offline --no-config --no-build-isolation --no-create-gitignore --python $(PROJECT_ENVIRONMENT)/bin/python --out-dir $(CURDIR)/.tool-cache/release/second-dist .tool-cache/release/second-source-export
+	epoch="$$($(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py source-date-epoch)"; SOURCE_DATE_EPOCH="$$epoch" $(PROJECT_ENVIRONMENT)/bin/uv build --sdist --wheel --offline --no-config --no-build-isolation --no-create-gitignore --python $(PROJECT_ENVIRONMENT)/bin/python --out-dir $(CURDIR)/.tool-cache/release/dist .tool-cache/release/source
+	epoch="$$($(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py source-date-epoch)"; SOURCE_DATE_EPOCH="$$epoch" $(PROJECT_ENVIRONMENT)/bin/uv build --sdist --wheel --offline --no-config --no-build-isolation --no-create-gitignore --python $(PROJECT_ENVIRONMENT)/bin/python --out-dir $(CURDIR)/.tool-cache/release/second-dist .tool-cache/release/second-source-export
 	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py compare --first .tool-cache/release/dist --second .tool-cache/release/second-dist
 	$(PROJECT_ENVIRONMENT)/bin/twine check --strict .tool-cache/release/dist/*
 	$(PROJECT_ENVIRONMENT)/bin/check-wheel-contents .tool-cache/release/dist/*.whl
 	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py manifest --root . --dist .tool-cache/release/dist --output .tool-cache/release/manifest/SHA256SUMS
 	$(PROJECT_ENVIRONMENT)/bin/python tools/release_assets.py sbom --root . --dist .tool-cache/release/dist --manifest .tool-cache/release/manifest/SHA256SUMS --output-dir .tool-cache/release/assets
-	TMPDIR="$$($(PROJECT_ENVIRONMENT)/bin/python -c 'import pathlib, sys; sys.path.insert(0, "tools"); from preflight_checks import outside_temporary_directory; print(outside_temporary_directory(pathlib.Path(".")))')" $(PROJECT_ENVIRONMENT)/bin/python tools/wheel_boundary.py --root . --dist .tool-cache/release/dist --json > .tool-cache/release/boundary.json
+	outside="$$($(PROJECT_ENVIRONMENT)/bin/python -c 'import pathlib, sys; sys.path.insert(0, "tools"); from preflight_checks import outside_temporary_directory; print(outside_temporary_directory(pathlib.Path(".")))')"; TMPDIR="$$outside" $(PROJECT_ENVIRONMENT)/bin/python tools/wheel_boundary.py --root . --dist .tool-cache/release/dist --json > .tool-cache/release/boundary.json

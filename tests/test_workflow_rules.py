@@ -206,11 +206,16 @@ def test_real_codeql_analysis_cannot_be_dropped_or_published() -> None:
     job = _job("codeql.yml")
     steps = job["steps"]
     assert isinstance(steps, list)
-    steps[-1]["with"]["upload"] = "always"
+    verdict = steps.pop()
+    assert {"operation_sequence_not_selected", "required_surface_omitted"} <= {
+        x.code for x in check_job_policy(".github/workflows/codeql.yml", job)
+    }
+    steps.append(verdict)
+    steps[-2]["with"]["upload"] = "always"
     assert "action_or_inputs_not_selected" in {
         x.code for x in check_job_policy(".github/workflows/codeql.yml", job)
     }
-    steps.pop()
+    del steps[-2]
     assert "codeql_analysis_omitted" in {
         x.code for x in check_job_policy(".github/workflows/codeql.yml", job)
     }

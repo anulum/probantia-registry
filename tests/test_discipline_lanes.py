@@ -163,8 +163,8 @@ def test_a_wrong_type_at_run_time_is_refused(tmp_path: Path) -> None:
     """Fail a passing test when the package returns another type than it declares."""
     name = TOOL["importlinter"]["root_package"]
     uses = f"^(from|import) {name}"
-    selection = f"$$(/usr/bin/grep -lE '{uses}' tests/test_*.py)"
-    assert f"--typeguard-packages={name} {selection} --doctest-modules src" in MAKEFILE
+    assert f"\tmodules=\"$$(/usr/bin/grep -lE '{uses}' tests/test_*.py)\"; " in MAKEFILE
+    assert f"--typeguard-packages={name} $$modules --doctest-modules src" in MAKEFILE
     texts = [path.read_text(encoding="utf-8") for path in (ROOT / "tests").glob("test_*.py")]
     assert any(re.search(uses, text, re.MULTILINE) for text in texts)
     (tmp_path / "test_planted.py").write_bytes(
