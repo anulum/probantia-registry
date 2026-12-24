@@ -18,7 +18,7 @@ The repository-metadata command is implemented. It validates the source-selected
 
 ## External links
 
-Local links, anchors and assets are checked offline on every change by the documentation check. External web links are checked by `make link-check` and by the `External documentation links` workflow, which runs weekly and on dispatch, never on a push, so an outside site's outage cannot block a change. The target downloads the lychee 0.24.2 release archive, checks its SHA-256 before unpacking it and the unpacked executable's SHA-256 after, then checks every web link of the tracked Markdown with `lychee.toml`: three bounded retries, a 60-second timeout, at most two requests at a time to any host and one a second to doi.org and pub.orcid.org, private addresses skipped and no link excluded. An ORCID identifier is asked for at ORCID's public record interface, because orcid.org answers automated requests with a challenge page; an identifier without a record still fails. A link that still fails fails the run. A 429 answer counts as reachable, because it says the server limits automated checkers, not that the page is gone. The archive is recorded in the workflow receipt with its digests; lychee is licensed Apache-2.0 OR MIT, and its licence texts are in its repository at the release tag.
+Local links, anchors and assets are checked offline on every change by the documentation check. External web links are checked by `make link-check` and, as `make hosted-link-check`, by the `External documentation links` workflow, which runs weekly and on dispatch, never on a push, so an outside site's outage cannot block a change. The target downloads the lychee 0.24.2 release archive, checks its SHA-256 before unpacking it and the unpacked executable's SHA-256 after, then checks every web link of the tracked Markdown with `lychee.toml`: three bounded retries, a 60-second timeout, at most two requests at a time to any host and one a second to doi.org and pub.orcid.org, private addresses skipped and no link excluded. An ORCID identifier is asked for at ORCID's public record interface, because orcid.org answers automated requests with a challenge page; an identifier without a record still fails. A link that still fails fails the run, with one exception in the workflow that the next section names. A 429 answer counts as reachable, because it says the server limits automated checkers, not that the page is gone. The archive is recorded in the workflow receipt with its digests; lychee is licensed Apache-2.0 OR MIT, and its licence texts are in its repository at the release tag.
 
 ## Accessibility
 
@@ -37,6 +37,7 @@ Run from the repository root using its selected development environment:
     make dependencies
     make accessibility
     make link-check
+    make hosted-link-check
     make style
     make api-diff
     make discipline
@@ -133,6 +134,12 @@ The commit-msg hook conventional-subject runs tools/check_commit_subject.py on t
 The source-analysis workflow runs CodeQL, from a bundle selected by digest, over `src`, `tools`, `tests` and `benchmarks`. The analysis itself ends successfully whatever it finds, and also when it could not parse a file. Its last step therefore reads the report and decides: any result fails the job, and so do a file the analysis could not read, a maintained Python file it does not name, and a report that is absent, broken or without rules. The verdict names rule, path and line and repeats no message. The findings are not uploaded, because the repository's default CodeQL setup already publishes its own.
 
 ::: analysis_report
+
+## External link report
+
+The funding page `buymeacoffee.com/anulum` answers readers and refuses some of GitHub's machines with 403, although the link is right. `make hosted-link-check` therefore asks for every link as `make link-check` does, writes the answers to a report and judges it: a 403 of exactly that page is named as not verified and does not fail the run. Every other failed link does, and so does any other failure of that page, such as a 404, a server error or a time-out, and a report that is absent, broken or incomplete. `make link-check` makes no exception.
+
+::: link_report
 
 ## Dependency review
 

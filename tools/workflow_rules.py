@@ -177,7 +177,7 @@ APPROVED_OPERATIONS: dict[str, list[tuple[str, str]]] = {
         ("run", CODEQL_VERDICT),
     ],
     "docs.yml": [*BASE_OPERATIONS, ("run", "make docs"), ("run", "make accessibility")],
-    "link-check.yml": [*BASE_OPERATIONS, ("run", "make link-check")],
+    "link-check.yml": [*BASE_OPERATIONS, ("run", "make hosted-link-check")],
     "semgrep.yml": [
         *BASE_OPERATIONS[:2],
         ("run", "make semgrep"),
@@ -911,7 +911,7 @@ def check_job_policy(name: str, job: object) -> list[WorkflowIssue]:
     required = {
         "pre-commit.yml": {"make hook-check", "make native-tools"},
         "docs.yml": {"make docs", "make accessibility"},
-        "link-check.yml": {"make link-check"},
+        "link-check.yml": {"make hosted-link-check"},
         "semgrep.yml": {"make semgrep", "make container-recipe"},
         "dependency-review.yml": set(),
         "security-audit.yml": {"make source-audit", "make native-tools"},

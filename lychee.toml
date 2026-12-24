@@ -7,7 +7,8 @@
 # PROBANTIA-REGISTRY — external link check
 #
 # Only external web links are checked here; local links and anchors are checked offline by tools/check_documentation.py
-# on every change. A link that still fails after three bounded retries, each with a 60-second timeout, fails the run.
+# on every change. A link that still fails after three bounded retries, each with a 60-second timeout, fails the run;
+# tools/link_report.py holds the one exception of the run on GitHub.
 # No link is excluded. A 429 answer counts as reachable: it says the server limits automated checkers, not that the
 # page is gone; 404, 410 and every 5xx answer still fail.
 # orcid.org answers automated requests with a challenge page, so an identifier is asked for at ORCID's public record

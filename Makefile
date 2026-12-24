@@ -46,7 +46,7 @@ metadata: $(PROJECT_ENVIRONMENT)/bin/python
 source-provenance: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/check_source_provenance.py --root . --json
 
-.PHONY: native-tools native-tools-check link-check
+.PHONY: native-tools native-tools-check link-checker link-check hosted-link-check
 
 native-tools-check: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/bootstrap_native_tools.py --root . --json
@@ -90,11 +90,20 @@ native-tools: $(PROJECT_ENVIRONMENT)/bin/python .tool-cache/native-downloads/act
 	printf '%s  %s\n' '1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
 	mv $@.part $@
 
-link-check: .tool-cache/native-downloads/lychee-x86_64-unknown-linux-gnu.tar.gz
+link-checker: .tool-cache/native-downloads/lychee-x86_64-unknown-linux-gnu.tar.gz
 	mkdir -p .tool-cache/link-check
 	tar --extract --gzip --file .tool-cache/native-downloads/lychee-x86_64-unknown-linux-gnu.tar.gz --directory .tool-cache/link-check --strip-components=1 lychee-x86_64-unknown-linux-gnu/lychee
 	printf '%s  %s\n' '87e6e75195df5753f08c53b5c0a13694b8328edd8df009914ae9e29b5000162d' .tool-cache/link-check/lychee | sha256sum --check --strict
+
+link-check: link-checker
 	documents="$$(git ls-files '*.md')"; .tool-cache/link-check/lychee --config lychee.toml --no-progress -- $$documents
+
+# The same check as GitHub runs it. lychee ends with 2 when a link failed; its report is then judged, and a 403 of the
+# funding page, which refuses some of GitHub's machines, is named as not verified. Every other failed link is refused.
+hosted-link-check: link-checker $(PROJECT_ENVIRONMENT)/bin/python
+	rm -f .tool-cache/link-check/report.json
+	documents="$$(git ls-files '*.md')"; .tool-cache/link-check/lychee --config lychee.toml --no-progress --format json --output .tool-cache/link-check/report.json -- $$documents || test $$? -eq 2
+	$(PROJECT_ENVIRONMENT)/bin/python tools/link_report.py --report .tool-cache/link-check/report.json
 
 .PHONY: accessibility
 
