@@ -14,7 +14,7 @@ from pathlib import Path
 
 from check_repository_metadata import LIFECYCLE, SCOPE
 
-PROVENANCE_SHA256 = "b0c4fb12041b7a4ad59bbc94168a458f22773e1828af3a27f49c23e6cb8860e4"
+PROVENANCE_SHA256 = "6d90fee5b1bdabe7d6d3a73a6687aab9f3a620526e9ac150d5e6bb754ae13d32"
 ROLES = {
     "ci.yml": "correctness",
     "pre-commit.yml": "hook-parity",
@@ -55,7 +55,7 @@ _TOOLING_ENDPOINTS = (
     "release-assets.githubusercontent.com:443",
     "releases.astral.sh:443",
 )
-#: The endpoints each class of job contacted in every one of its recorded audit runs, and no others.
+#: The endpoints each class of job contacted in its recorded audit runs, and no others.
 EGRESS_ENDPOINTS: dict[str, tuple[str, ...]] = {
     "tooling": _TOOLING_ENDPOINTS,
     "tooling-osv": ("api.osv.dev:443", *_TOOLING_ENDPOINTS),
@@ -72,6 +72,7 @@ EGRESS_ENDPOINTS: dict[str, tuple[str, ...]] = {
         "tuf-repo-cdn.sigstore.dev:443",
         "www.bestpractices.dev:443",
     ),
+    "site-publication": ("github.com:443",),
     "none": (),
 }
 #: The endpoint class of the single job of each read-only workflow outside the correctness workflow.
@@ -83,8 +84,10 @@ EGRESS_CLASS = {
     "codeql.yml": "tooling-github-api",
 }
 #: The weekly external-link check reaches whichever hosts the tracked documentation links to, so no allow-list can
-#: hold for it. The Semgrep and dependency-review jobs have no recorded audit run yet. All three keep
-#: Harden-Runner in audit mode, and the workflow receipt's residual says so.
+#: hold for it. The Semgrep job pulls its images from a delivery host that the registry chooses for each pull, and one
+#: recorded run was sent to a host that no other run saw, so its list is not known to be complete. The dependency
+#: review runs for pull requests only, so its runs are still to be recorded. All three keep Harden-Runner in audit
+#: mode, and the workflow receipt's residual says so.
 AUDIT_EGRESS_WORKFLOWS = frozenset({"link-check.yml", "semgrep.yml", "dependency-review.yml"})
 
 

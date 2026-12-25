@@ -53,10 +53,17 @@ jobs:
       PACKAGE_LANE: ${{ matrix.lane }}
       PACKAGE_PYTHON: ${{ matrix.python-version }}
     steps:
-    - name: Audit the runner's network egress
+    - name: Block the runner's network egress outside the recorded endpoints
       uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
       with:
-        egress-policy: audit
+        egress-policy: block
+        allowed-endpoints: >-
+          files.pythonhosted.org:443
+          github.com:443
+          pypi.org:443
+          raw.githubusercontent.com:443
+          release-assets.githubusercontent.com:443
+          releases.astral.sh:443
     - name: Read the exact source
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
@@ -95,10 +102,17 @@ jobs:
       CI_SOURCE_SCOPE: installed-package
       PACKAGE_LANE: newest
     steps:
-    - name: Audit the runner's network egress
+    - name: Block the runner's network egress outside the recorded endpoints
       uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
       with:
-        egress-policy: audit
+        egress-policy: block
+        allowed-endpoints: >-
+          files.pythonhosted.org:443
+          github.com:443
+          pypi.org:443
+          raw.githubusercontent.com:443
+          release-assets.githubusercontent.com:443
+          releases.astral.sh:443
     - name: Read the exact source
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:

@@ -101,10 +101,11 @@ jobs:
       CI_JOB_CLASS: site-publication
       CI_SOURCE_SCOPE: built-site
     steps:
-    - name: Audit the runner's network egress
+    - name: Block the runner's network egress outside the recorded endpoints
       uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
       with:
-        egress-policy: audit
+        egress-policy: block
+        allowed-endpoints: github.com:443
     - name: Receive the site branch
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
       with:

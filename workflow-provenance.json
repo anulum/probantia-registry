@@ -320,21 +320,33 @@
         "tuf-repo-cdn.sigstore.dev:443",
         "www.bestpractices.dev:443"
       ],
+      "site-publication": [
+        "github.com:443"
+      ],
       "none": []
     },
     "audit_mode_kept_for": [
       "publish.yml publish",
-      "pages.yml publish",
       "link-check.yml validation",
       "semgrep.yml validation",
       "dependency-review.yml validation",
-      "benchmarks.yml validation",
-      "compatibility.yml canary",
-      "compatibility.yml lanes",
       "release-build.yml build",
       "release-build.yml rebuild",
       "release-build.yml sign",
       "fuzzing.yml validation"
+    ],
+    "later_records": [
+      {
+        "recorded_from": "2026-12-24",
+        "recorded_to": "2026-12-25",
+        "job_runs": {
+          "benchmarks.yml validation": 7,
+          "compatibility.yml canary": 7,
+          "compatibility.yml lanes": 38,
+          "pages.yml publish": 12
+        },
+        "finding": "in the seven sibling repositories no recorded run of these jobs contacted an endpoint outside its class; GitHub's own services and the agent of the hosted machine are not listed"
+      }
     ]
   },
   "residuals": [
@@ -345,7 +357,7 @@
     "Local CPython 3.13.18 is the standalone build that the selected uv installs for a fresh bootstrap; its hosted execution is not qualified.",
     "The artifact and cache services that carry the shard plan, the check report, the shard reports and the timing record are maintained externally. The combine job verifies the evidence it receives; a timing-cache miss changes only the shard plan, never which tests run.",
     "The package publication job pins pypa/gh-action-pypi-publish by commit; that composite action runs its container image by a tag equal to the pinned commit, so the image digest is not enforced by the runner. PyPI's acceptance of an upload and its attestations are verified after publication, not by this check.",
-    "Harden-Runner blocks each recorded job's network egress outside the endpoints its audit runs contacted and, by default, sends egress telemetry to StepSecurity's service. The two package publication jobs have no recorded run and stay in audit mode until a release run records them. The weekly external-link check stays in audit mode: it reaches whichever hosts the tracked documentation links to. The Semgrep, dependency-review, site publication, compatibility, benchmark, release build and fuzzing jobs have no recorded run yet and stay in audit mode until their runs record the endpoints. A hosted run in block mode is not qualified here.",
+    "Harden-Runner blocks each recorded job's network egress outside the endpoints its audit runs contacted and, by default, sends egress telemetry to StepSecurity's service. The two package publication jobs have no recorded run and stay in audit mode until a release run records them. The weekly external-link check stays in audit mode: it reaches whichever hosts the tracked documentation links to. The Semgrep job stays in audit mode as well: the registry chooses the delivery host of its images for each pull. The dependency-review, release build and fuzzing jobs stay in audit mode until enough of their runs have recorded the endpoints. A hosted run in block mode is not qualified here.",
     "The release build runs for a release only: its second build, its signing job and the diagnostic tool on the hosted image are not observed before the first release that uses them."
   ],
   "workflow_definitions_prepared": true,

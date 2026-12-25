@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import copy
+import json
 from pathlib import Path
 
 import pytest
@@ -654,9 +655,23 @@ def test_the_dependency_review_inputs_cannot_drift(inputs: dict[str, object]) ->
     assert [x.code for x in check_job_policy(name, job)] == ["action_or_inputs_not_selected"]
 
 
+def test_the_record_names_the_lists_and_the_jobs_in_audit_mode() -> None:
+    """Hold the recorded lists to the enforced ones, and the recorded audit jobs to the real workflows."""
+    record = json.loads((ROOT / "workflow-provenance.json").read_text(encoding="utf-8"))
+    lists = record["egress_allow_lists"]
+    assert {name: tuple(hosts) for name, hosts in lists["endpoints"].items()} == EGRESS_ENDPOINTS
+    audited = {
+        f"{path.name} {name}"
+        for path in (ROOT / ".github/workflows").glob("*.yml")
+        for name, job in yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].items()
+        if HARDEN_AUDIT_STEP in job.get("steps", [])
+    }
+    assert set(lists["audit_mode_kept_for"]) == audited
+
+
 @pytest.mark.parametrize("filename", ["semgrep.yml", "dependency-review.yml"])
-def test_the_unrecorded_jobs_keep_audit_mode_until_their_runs_record_them(filename: str) -> None:
-    """Admit only the audit step while no audit run of the job has recorded its endpoints."""
+def test_a_job_without_a_complete_record_keeps_audit_mode(filename: str) -> None:
+    """Admit only the audit step while the recorded runs of a job do not show every endpoint."""
     name = ".github/workflows/" + filename
     job = _job(filename)
     assert check_job_policy(name, job) == []
