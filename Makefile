@@ -17,6 +17,10 @@ PROJECT_ENVIRONMENT := .venv
 endif
 export PROJECT_ENVIRONMENT
 
+# Tools read these variables as settings. A value set for other work could leave out a failing test, a line without coverage
+# or a finding, so no recipe hands them on.
+unexport COVERAGE_RCFILE PYTEST_ADDOPTS SHELLCHECK_OPTS
+
 docs: $(PROJECT_ENVIRONMENT)/bin/mkdocs
 	$(PROJECT_ENVIRONMENT)/bin/python tools/check_documentation.py --root . --configuration-only --json
 	$(PROJECT_ENVIRONMENT)/bin/mkdocs build --strict --clean --config-file mkdocs.yml
@@ -185,9 +189,6 @@ style: $(PROJECT_ENVIRONMENT)/bin/python native-tools-check shell-check
 	git ls-files -z '*.md' | xargs -0 .tool-cache/native/bin/vale --config .vale.ini --no-wrap
 	git ls-files -z '*.toml' | xargs -0 $(PROJECT_ENVIRONMENT)/bin/toml-sort --check
 	$(PROJECT_ENVIRONMENT)/bin/towncrier build --draft --version check > /dev/null
-
-# ShellCheck would take options from this variable, also one that ignores a finding.
-unexport SHELLCHECK_OPTS
 
 # Every tracked shell script, with no settings from outside this recipe. The optional checks that only prefer another
 # spelling (braces, double brackets, double equals signs) stay off.

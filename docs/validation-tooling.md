@@ -293,6 +293,8 @@ The maintained chain includes the seven repository controls, native file identit
 
 Make ci invokes the full preflight; make hook-check invokes the real configured hooks; make source-audit runs named source/workflow/native/static/lock checks; make sbom generates the actual environment CycloneDX inventory and source SPDX inventory. These commands do not establish hosted execution, all-file SBOM coverage, independent review or domain qualification. Hosted use follows the same inventory policy: branch main or a detached checkout, and either no remote or exactly one remote named origin at the canonical public remote.
 
+No recipe hands `COVERAGE_RCFILE`, `PYTEST_ADDOPTS` or `SHELLCHECK_OPTS` on to a tool: a value set for other work could leave out a failing test, a line without coverage or a finding.
+
 ::: preflight
 
 Run a single named check as its own scoped operation with .venv/bin/python tools/preflight_checks.py --root . --check repository-metadata --json. Its single_named_infrastructure_check scope can pass only that command and never clears the full preflight.
