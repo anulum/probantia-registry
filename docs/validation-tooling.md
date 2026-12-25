@@ -374,7 +374,7 @@ The `Package publication` workflow calls `release-build.yml` at one full commit 
 
 ## Documentation site
 
-The workflow `pages.yml` runs for every push to main and adds this documentation to the branch `gh-pages`. `make site` builds it with mike as the site of the declared minor version on top of the branch `gh-pages`, so the pages of earlier versions stay, and `latest` is always a copy of the newest one. The target pushes nothing; it leaves the branch as a git bundle.
+The workflow `pages.yml` runs for every push to main and adds this documentation to the branch `gh-pages`, which GitHub Pages serves at <https://anulum.github.io/probantia-registry/>. `make site` builds it with mike as the site of the declared minor version on top of the branch `gh-pages`, so the pages of earlier versions stay, and `latest` is always a copy of the newest one. The target pushes nothing; it leaves the branch as a git bundle.
 
 The build job reads the repository and installs the locked tools. The publish job may write to the repository, so it has no checkout and no tools: it receives the bundle, runs git and pushes `gh-pages` as a fast-forward, which cannot remove a published version. A test runs that same command against a local remote and sees a branch that would lose a version refused.
 
