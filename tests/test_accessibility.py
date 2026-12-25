@@ -50,6 +50,7 @@ from check_accessibility import (
 )
 from check_accessibility import check_accessibility as check
 from documentation_policy import SITE_PATH
+from temporary_directory import use_temporary_directory
 
 SOURCE = Path(__file__).resolve().parents[1]
 MARK = "0123456789abcdef"
@@ -422,7 +423,7 @@ def test_a_deep_temporary_directory_does_not_stop_the_browser(
     """Give the browser a short profile when the temporary directory is deep, as on a CI runner."""
     deep = tmp_path / ("d" * 60) / ("e" * 60)
     deep.mkdir(parents=True)
-    monkeypatch.setattr(tempfile, "tempdir", str(deep))
+    use_temporary_directory(monkeypatch, deep)
     base = profile_base()
     assert base is not None
     assert not base.is_relative_to(deep)
@@ -435,7 +436,7 @@ def test_the_profile_base_falls_back_to_the_system_directory(
     """Prefer the user's runtime directory to a deep temporary one, and use the platform's own without either."""
     deep = tmp_path / ("d" * 60) / ("e" * 60)
     deep.mkdir(parents=True)
-    monkeypatch.setattr(tempfile, "tempdir", str(deep))
+    use_temporary_directory(monkeypatch, deep)
     system = system_temporary_directory()
     with tempfile.TemporaryDirectory(dir=system) as runtime:
         monkeypatch.setenv("XDG_RUNTIME_DIR", runtime)
@@ -447,10 +448,10 @@ def test_the_profile_base_falls_back_to_the_system_directory(
 
 
 def test_without_a_temporary_directory_that_takes_a_file_the_check_is_unavailable(
-    checkout: Path, monkeypatch: pytest.MonkeyPatch
+    checkout: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Report the check as unavailable, before any browser run, when no file can be written anywhere."""
-    monkeypatch.setattr(tempfile, "tempdir", None)
+    use_temporary_directory(monkeypatch, tmp_path)
     limits = resource.getrlimit(resource.RLIMIT_FSIZE)
     resource.setrlimit(resource.RLIMIT_FSIZE, (0, limits[1]))
     try:

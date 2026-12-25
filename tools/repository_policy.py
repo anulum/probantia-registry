@@ -104,6 +104,7 @@ REQUIRED_PATHS = frozenset(
         "tests/test_workflow_policy.py",
         "tests/test_dependency_alignment.py",
         "pylock.dev.toml",
+        "tests/temporary_directory.py",
         "tests/test_dead_code_report.py",
         "tests/test_development_lock_export.py",
         "tests/test_discipline_lanes.py",

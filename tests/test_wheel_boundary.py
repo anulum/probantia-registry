@@ -28,6 +28,7 @@ import pytest
 
 from project_environment import DEFAULT, SETTING, environment_executable
 from repro_build import export_index
+from temporary_directory import use_temporary_directory
 from wheel_boundary import (
     CASES,
     SOURCE_DATE_EPOCH,
@@ -100,7 +101,7 @@ def outside_base(monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     """Use a temporary base outside the checkout, even when pytest's own base lies inside it."""
     base = Path(tempfile.mkdtemp(prefix="wheel-boundary-tests-")).resolve()
     assert not base.is_relative_to(ROOT), "TMPDIR must lie outside the checkout"
-    monkeypatch.setattr("tempfile.tempdir", str(base))
+    use_temporary_directory(monkeypatch, base)
     yield base
     shutil.rmtree(base, ignore_errors=True)
 
@@ -156,7 +157,7 @@ def test_outside_temporary(outside_base: Path, monkeypatch: pytest.MonkeyPatch) 
     """Accept a base outside the checkout and refuse the checkout or a directory inside it."""
     assert outside_temporary(ROOT) == outside_base
     for inside in (ROOT, ROOT / ".tool-cache"):
-        monkeypatch.setattr("tempfile.tempdir", str(inside))
+        use_temporary_directory(monkeypatch, inside)
         assert outside_temporary(ROOT) == BoundaryIssue("TMPDIR", "temporary_inside_checkout")
 
 
@@ -264,9 +265,9 @@ def test_boundary_refusals_before_building(
     assert check_boundary(tmp_path)[0] == (
         BoundaryIssue("pyproject.toml", "project_metadata_unavailable", 3),
     )
-    monkeypatch.setattr("tempfile.tempdir", str(ROOT / ".tool-cache"))
+    use_temporary_directory(monkeypatch, ROOT / ".tool-cache")
     assert check_boundary(ROOT)[0] == (BoundaryIssue("TMPDIR", "temporary_inside_checkout"),)
-    monkeypatch.setattr("tempfile.tempdir", str(outside_base))
+    use_temporary_directory(monkeypatch, outside_base)
     project = make_project(tmp_path / "project")
     (project / CASES).unlink()
     assert check_boundary(project)[0] == (BoundaryIssue(CASES, "boundary_inputs_unavailable", 3),)

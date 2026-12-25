@@ -20,6 +20,7 @@ import pytest
 
 from project_environment import DEFAULT, SETTING, environment_executable
 from repro_build import compare_builds, export_index, main, shift_mtimes
+from temporary_directory import use_temporary_directory
 from wheel_boundary import SOURCE_DATE_EPOCH, BoundaryIssue
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -160,7 +161,7 @@ def test_versions_fall_back_to_unavailable(tmp_path: Path) -> None:
 def test_refusals_before_building(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Refuse an invalid root and a temporary directory inside the checkout."""
     assert compare_builds(Path("bad\0root"))[0] == (BoundaryIssue("invocation", "invalid_root", 4),)
-    monkeypatch.setattr("tempfile.tempdir", str(ROOT / ".tool-cache"))
+    use_temporary_directory(monkeypatch, ROOT / ".tool-cache")
     assert compare_builds(ROOT)[0] == (BoundaryIssue("TMPDIR", "temporary_inside_checkout"),)
 
 

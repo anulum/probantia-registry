@@ -25,6 +25,7 @@ import pytest
 
 import guard_mutation
 from guard_mutation import enumerate_guards, generate_mutants, main, run_mutation
+from temporary_directory import use_temporary_directory
 from wheel_boundary import BoundaryIssue
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,7 +108,7 @@ def outside(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Use a temporary base outside every fixture repository."""
     base = tmp_path / "temporary"
     base.mkdir()
-    monkeypatch.setattr("tempfile.tempdir", str(base))
+    use_temporary_directory(monkeypatch, base)
     return tmp_path / "repository"
 
 
@@ -347,10 +348,10 @@ def test_refusals_before_running(outside: Path, monkeypatch: pytest.MonkeyPatch)
     """Refuse an invalid root, an inside temporary base, an export without its objects and a damaged index."""
     assert _codes(run_mutation(Path("bad\0root"), python=PYTHON)) == {"invalid_root"}
     repository = make_repository(outside)
-    monkeypatch.setattr("tempfile.tempdir", str(repository / "inside"))
     (repository / "inside").mkdir()
+    use_temporary_directory(monkeypatch, repository / "inside")
     assert _codes(run_mutation(repository, python=PYTHON)) == {"temporary_inside_checkout"}
-    monkeypatch.setattr("tempfile.tempdir", str(outside.parent / "temporary"))
+    use_temporary_directory(monkeypatch, outside.parent / "temporary")
     for path in (repository / ".git/objects").rglob("*"):
         if path.is_file():
             path.unlink()

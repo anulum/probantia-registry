@@ -16,6 +16,7 @@ import pytest
 
 from preflight_checks import outside_temporary_directory, run_check
 from project_environment import SETTING, environment_executable
+from temporary_directory import use_temporary_directory
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -290,11 +291,11 @@ def test_outside_temporary_directory_prefers_the_callers_then_the_runners(
     inside = checkout / ".tool-cache" / "tmp"
     inside.mkdir(parents=True)
     monkeypatch.setenv("RUNNER_TEMP", str(outside))
-    monkeypatch.setattr("tempfile.tempdir", str(outside))
+    use_temporary_directory(monkeypatch, outside)
     assert outside_temporary_directory(checkout) == str(outside.resolve())
-    monkeypatch.setattr("tempfile.tempdir", str(inside))
+    use_temporary_directory(monkeypatch, inside)
     assert outside_temporary_directory(checkout) == str(outside)
-    monkeypatch.setattr("tempfile.tempdir", str(checkout))
+    use_temporary_directory(monkeypatch, checkout)
     assert outside_temporary_directory(checkout) == str(outside)
     monkeypatch.setenv("RUNNER_TEMP", str(inside))
     assert outside_temporary_directory(checkout) == str(checkout.resolve())
