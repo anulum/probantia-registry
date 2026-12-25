@@ -139,6 +139,8 @@ The source-analysis workflow runs CodeQL, from a bundle selected by digest, over
 
 The funding page `buymeacoffee.com/anulum` answers readers and refuses some of GitHub's machines with 403, although the link is right. `make hosted-link-check` therefore asks for every link as `make link-check` does, writes the answers to a report and judges it: a 403 of exactly that page is named as not verified and does not fail the run. Every other failed link does, and so does any other failure of that page, such as a 404, a server error or a time-out, and a report that is absent, broken or incomplete. `make link-check` makes no exception.
 
+`make hosted-link-check` also opens the published documentation as a visitor does. It asks for the start page and for the folder of this version, both taken from `pyproject.toml`, and for every page their links name. A start page or a version that is not published fails the run.
+
 ::: link_report
 
 ## Dependency review

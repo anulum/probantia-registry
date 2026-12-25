@@ -18,6 +18,7 @@ import io
 import json
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -186,6 +187,25 @@ def test_an_invalid_invocation_and_a_refused_output(tmp_path: Path) -> None:
     closed = io.StringIO()
     closed.close()
     assert main(["--report", str(tmp_path / "report.json")], output=closed) == 3
+
+
+def test_the_hosted_run_opens_the_published_documentation() -> None:
+    """Run the recipe's own line for the two addresses, and hand both to the checker beside the documents."""
+    recipe = (ROOT / "Makefile").read_text(encoding="utf-8").split("\nhosted-link-check: ")[1]
+    line = recipe.partition("\tsite=")[2].partition("; \\\n")[0]
+    command = line.replace("$(PROJECT_ENVIRONMENT)/bin/python", sys.executable).replace("$$", "$")
+    printed = subprocess.run(
+        ["/bin/bash", "-euc", f'site={command}; echo "$site"'],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=60,
+    ).stdout
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    start = f"https://anulum.github.io/{project['name']}/"
+    assert printed.split() == [start, start + ".".join(project["version"].split(".")[:2]) + "/"]
+    assert " -- $$documents $$site || test $$? -eq 2\n" in recipe
 
 
 def test_only_the_hosted_run_makes_the_exception(tmp_path: Path) -> None:

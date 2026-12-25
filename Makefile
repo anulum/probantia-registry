@@ -108,11 +108,14 @@ link-checker: .tool-cache/native-downloads/lychee-x86_64-unknown-linux-gnu.tar.g
 link-check: link-checker
 	documents="$$(git ls-files '*.md')"; .tool-cache/link-check/lychee --config lychee.toml --no-progress -- $$documents
 
-# The same check as GitHub runs it. lychee ends with 2 when a link failed; its report is then judged, and a 403 of the
-# funding page, which refuses some of GitHub's machines, is named as not verified. Every other failed link is refused.
+# The same check as GitHub runs it. It also opens the published documentation as a visitor does: the start page and the
+# folder of this version, with every page they name; when one of the two is gone, lychee ends with 1 and so does the
+# check. It ends with 2 when a link failed; its report is then judged, and a 403 of the funding page, which refuses some
+# of GitHub's machines, is named as not verified. Every other failed link is refused.
 hosted-link-check: link-checker $(PROJECT_ENVIRONMENT)/bin/python
 	rm -f .tool-cache/link-check/report.json
-	documents="$$(git ls-files '*.md')"; .tool-cache/link-check/lychee --config lychee.toml --no-progress --format json --output .tool-cache/link-check/report.json -- $$documents || test $$? -eq 2
+	site="$$($(PROJECT_ENVIRONMENT)/bin/python -c 'import tomllib; project = tomllib.load(open("pyproject.toml", "rb"))["project"]; start = project["urls"]["Documentation"]; print(start, start + project["version"].rpartition(".")[0] + "/")')"; \
+	documents="$$(git ls-files '*.md')"; .tool-cache/link-check/lychee --config lychee.toml --no-progress --format json --output .tool-cache/link-check/report.json -- $$documents $$site || test $$? -eq 2
 	$(PROJECT_ENVIRONMENT)/bin/python tools/link_report.py --report .tool-cache/link-check/report.json
 
 .PHONY: accessibility
