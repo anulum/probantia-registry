@@ -402,6 +402,15 @@ The check is `tools/fuzz_checks.py`. The tests run it on the documents worth kee
 
 ::: fuzz_checks
 
+## Journeys
+
+`tests/test_user_journeys.py` follows the repository's own instructions from end to end, in new environments and in clones outside the checkout. Commands are read from the documents and not repeated in the test, so an instruction that no longer works fails it.
+
+- **A reader** runs the installation commands of the tutorial, from the checkout and without the network.
+- **A peer system** receives the report of `describe`, compares it with the descriptor of the commit and names the field that differs.
+- **A visitor** opens the documentation site that `make site` builds, served under its public path, follows the redirect to the newest version and reaches every page of the navigation.
+- **A contributor** prepares a checkout as CONTRIBUTING.md says, is stopped by the hooks for a spelling fault and for a commit subject of another form, and commits once both are corrected.
+
 ## Recorded reports
 
 `tests/test_report_snapshots.py` compares every report of the command with its text in `tests/__snapshots__`. A deliberate change of a report renews the text with `--snapshot-update`, and the difference is then reviewed with the change. The snapshot library writes these files as a whole, so they carry no source header; `REUSE.toml` attributes them, and the source check refuses one the library did not write.
