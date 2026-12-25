@@ -122,7 +122,15 @@ CHECKS = (
         ),
         300,
     ),
-    Check("actionlint", (".tool-cache/native/bin/actionlint", "-color", "-shellcheck="), 300),
+    Check(
+        "actionlint",
+        (
+            ".tool-cache/native/bin/actionlint",
+            "-color",
+            "-shellcheck=.tool-cache/native/bin/shellcheck",
+        ),
+        300,
+    ),
     Check(
         "zizmor",
         (
@@ -258,6 +266,8 @@ def run_check(root: Path, name: str) -> CheckResult:
                 "XDG_CACHE_HOME": str(root / ".tool-cache"),
                 "PRE_COMMIT_HOME": str(root / ".tool-cache" / "pre-commit"),
             }
+            # ShellCheck would take options from it, also one that ignores a finding.
+            environment.pop("SHELLCHECK_OPTS", None)
             if name in OUTSIDE_CHECKOUT_CHECKS:
                 environment["TMPDIR"] = outside_temporary_directory(root)
             command = selected_command(selected.command)

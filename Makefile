@@ -51,7 +51,7 @@ source-provenance: $(PROJECT_ENVIRONMENT)/bin/python
 native-tools-check: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/bootstrap_native_tools.py --root . --json
 
-native-tools: $(PROJECT_ENVIRONMENT)/bin/python .tool-cache/native-downloads/actionlint_1.7.12_linux_amd64.tar.gz .tool-cache/native-downloads/gitleaks_8.30.1_linux_x64.tar.gz .tool-cache/native-downloads/vale_3.33.1_Linux_64-bit.tar.gz .tool-cache/native-downloads/osv-scanner_2.8.1_linux_amd64 .tool-cache/native-downloads/osv-scanner_2.8.1_LICENSE
+native-tools: $(PROJECT_ENVIRONMENT)/bin/python .tool-cache/native-downloads/actionlint_1.7.12_linux_amd64.tar.gz .tool-cache/native-downloads/gitleaks_8.30.1_linux_x64.tar.gz .tool-cache/native-downloads/shellcheck-v0.12.0.linux.x86_64.tar.gz .tool-cache/native-downloads/vale_3.33.1_Linux_64-bit.tar.gz .tool-cache/native-downloads/osv-scanner_2.8.1_linux_amd64 .tool-cache/native-downloads/osv-scanner_2.8.1_LICENSE
 	$(PROJECT_ENVIRONMENT)/bin/python tools/bootstrap_native_tools.py --root . --install --json
 
 .tool-cache/native-downloads/actionlint_1.7.12_linux_amd64.tar.gz:
@@ -64,6 +64,12 @@ native-tools: $(PROJECT_ENVIRONMENT)/bin/python .tool-cache/native-downloads/act
 	mkdir -p .tool-cache/native-downloads
 	curl --fail --location --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 8230402 --output $@.part https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz || { rm -f -- $@.part; exit 1; }
 	printf '%s  %s\n' '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
+	mv $@.part $@
+
+.tool-cache/native-downloads/shellcheck-v0.12.0.linux.x86_64.tar.gz:
+	mkdir -p .tool-cache/native-downloads
+	curl --fail --location --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 2030480 --output $@.part https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.gz || { rm -f -- $@.part; exit 1; }
+	printf '%s  %s\n' '11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
 	mv $@.part $@
 
 .tool-cache/native-downloads/vale_3.33.1_Linux_64-bit.tar.gz:
@@ -169,16 +175,24 @@ benchmarks: $(PROJECT_ENVIRONMENT)/bin/python
 	mkdir -p .tool-cache/reports
 	PYTHONPATH=src:tools $(PROJECT_ENVIRONMENT)/bin/python benchmarks/measure.py --output .tool-cache/reports/benchmarks.json
 
-.PHONY: style semgrep changelog
+.PHONY: style shell-check semgrep changelog
 
 # Spelling, YAML, Markdown, prose and TOML form of every tracked file, and the changelog fragments' names and types.
-style: $(PROJECT_ENVIRONMENT)/bin/python native-tools-check
+style: $(PROJECT_ENVIRONMENT)/bin/python native-tools-check shell-check
 	git ls-files -z | xargs -0 $(PROJECT_ENVIRONMENT)/bin/typos --force-exclude
 	git ls-files -z '*.yml' '*.yaml' | xargs -0 $(PROJECT_ENVIRONMENT)/bin/yamllint --strict
 	git ls-files -z '*.md' | xargs -0 $(PROJECT_ENVIRONMENT)/bin/pymarkdown scan
 	git ls-files -z '*.md' | xargs -0 .tool-cache/native/bin/vale --config .vale.ini --no-wrap
 	git ls-files -z '*.toml' | xargs -0 $(PROJECT_ENVIRONMENT)/bin/toml-sort --check
 	$(PROJECT_ENVIRONMENT)/bin/towncrier build --draft --version check > /dev/null
+
+# ShellCheck would take options from this variable, also one that ignores a finding.
+unexport SHELLCHECK_OPTS
+
+# Every tracked shell script, with no settings from outside this recipe. The optional checks that only prefer another
+# spelling (braces, double brackets, double equals signs) stay off.
+shell-check:
+	git ls-files -z '*.sh' | xargs -0 .tool-cache/native/bin/shellcheck --norc --enable=add-default-case,avoid-negated-conditions,avoid-nullary-conditions,check-extra-masked-returns,check-set-e-suppressed,check-unassigned-uppercase,deprecate-which,quote-safe-variables,useless-use-of-cat --
 
 semgrep:
 	bash tools/semgrep_check.sh
@@ -230,7 +244,7 @@ dependency-audits: $(PROJECT_ENVIRONMENT)/bin/pip-audit native-tools-check
 source-audit: dependencies source-provenance workflows native-tools-check $(PROJECT_ENVIRONMENT)/bin/bandit $(PROJECT_ENVIRONMENT)/bin/zizmor
 	$(PROJECT_ENVIRONMENT)/bin/python tools/preflight_checks.py --root . --check gitleaks --json
 	$(PROJECT_ENVIRONMENT)/bin/bandit -r src tools benchmarks -q
-	.tool-cache/native/bin/actionlint -color -shellcheck=
+	.tool-cache/native/bin/actionlint -color -shellcheck=.tool-cache/native/bin/shellcheck
 	$(PROJECT_ENVIRONMENT)/bin/zizmor --offline --no-config --no-ignores --strict-collection .github/workflows
 	$(MAKE) dependency-audits
 

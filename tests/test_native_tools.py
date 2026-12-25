@@ -26,6 +26,7 @@ SOURCE = Path(__file__).resolve().parents[1]
 ARCHIVES = (
     "actionlint_1.7.12_linux_amd64.tar.gz",
     "gitleaks_8.30.1_linux_x64.tar.gz",
+    "shellcheck-v0.12.0.linux.x86_64.tar.gz",
     "vale_3.33.1_Linux_64-bit.tar.gz",
 )
 DOWNLOADS = ("osv-scanner_2.8.1_linux_amd64", "osv-scanner_2.8.1_LICENSE")
@@ -99,6 +100,11 @@ def test_real_installation_matches_official_bytes_and_runs_native_versions(insta
             "version",
             "8.30.1",
         ),
+        "shellcheck": (
+            "2e1c33d3178d2638978618a20bdb9d0dc099899d2570d91a6f5cc37224aece46",
+            "--version",
+            "ShellCheck - shell script analysis tool",
+        ),
         "vale": (
             "5d0bdcb875d7e50d332ac533ee0140c1a7a498a6673646196951f9c343f7746b",
             "--version",
@@ -149,7 +155,7 @@ def test_read_only_verification_never_installs_missing_tools(candidate: Path) ->
     """Distinguish missing native files from permission to install them."""
     report = bootstrap_native_tools(candidate)
     assert report.exit_code == 3
-    assert len(report.reasons) == 8
+    assert len(report.reasons) == 10
     assert not (candidate / ".tool-cache/native").exists()
 
 

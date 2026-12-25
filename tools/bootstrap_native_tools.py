@@ -24,9 +24,11 @@ from typing import BinaryIO, TextIO, cast
 
 from process_exit import run_main
 
-PROVENANCE_SHA256 = "9a0d6106e0811759a905357b8389d568a0b41f5bbaebf1e9819b633baa7f2f30"
-RECEIPT_SIZE = 5465
-TOOL_FILES: tuple[tuple[str, str, int, str, str, int, str], ...] = (
+PROVENANCE_SHA256 = "0fe4ffea44c632bc4391e6f122f1939fde6043f77be386e44e19798c64fee693"
+RECEIPT_SIZE = 6962
+#: Tools released as an archive: the tool, the archive's name, size and SHA-256, the licence's name, the executable's
+#: size and SHA-256, and the folder inside the archive that holds both files, with its slash.
+TOOL_FILES: tuple[tuple[str, str, int, str, str, int, str, str], ...] = (
     (
         "actionlint",
         "actionlint_1.7.12_linux_amd64.tar.gz",
@@ -35,6 +37,7 @@ TOOL_FILES: tuple[tuple[str, str, int, str, str, int, str], ...] = (
         "LICENSE.txt",
         6074530,
         "c872d6db8c6bf83a8eaa704fc93999f027d55dffbc63b8a6abdccb47df5f4cd4",
+        "",
     ),
     (
         "gitleaks",
@@ -44,6 +47,17 @@ TOOL_FILES: tuple[tuple[str, str, int, str, str, int, str], ...] = (
         "LICENSE",
         21958840,
         "88f91962aa2f93ac6ab281d553b9e125f5197bbbce38f9f2437f7299c32e5509",
+        "",
+    ),
+    (
+        "shellcheck",
+        "shellcheck-v0.12.0.linux.x86_64.tar.gz",
+        2030480,
+        "11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e",
+        "LICENSE.txt",
+        8360400,
+        "2e1c33d3178d2638978618a20bdb9d0dc099899d2570d91a6f5cc37224aece46",
+        "shellcheck-v0.12.0/",
     ),
     (
         "vale",
@@ -53,6 +67,7 @@ TOOL_FILES: tuple[tuple[str, str, int, str, str, int, str], ...] = (
         "LICENSE",
         32968864,
         "5d0bdcb875d7e50d332ac533ee0140c1a7a498a6673646196951f9c343f7746b",
+        "",
     ),
 )
 #: Tools released as a bare executable, with the licence fetched from the release commit: the tool, the executable's
@@ -214,14 +229,27 @@ def bootstrap_native_tools(root: Path, *, install: bool = False) -> NativeToolRe
     licences = {
         "actionlint": (1067, "03a26b06d224380a02bf100e05fff3b2dfc71b14d4e2fa685ec9963a87563c22"),
         "gitleaks": (1069, "e3884b252b3bfc045e55be43a34d1e80da070bc6f804ac95bf4660e97d62ebc6"),
+        "shellcheck": (
+            35149,
+            "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+        ),
         "vale": (1068, "29a16197c8d01cafcacbd9c1774b66b28d7c0f15a6aceed88e4e8068ea398470"),
     }
-    for tool, archive, archive_size, archive_sha, licence, binary_size, binary_sha in TOOL_FILES:
+    for (
+        tool,
+        archive,
+        archive_size,
+        archive_sha,
+        licence,
+        binary_size,
+        binary_sha,
+        folder,
+    ) in TOOL_FILES:
         targets = (
-            (".tool-cache/native/bin/" + tool, tool, binary_size, binary_sha, 0o755),
+            (".tool-cache/native/bin/" + tool, folder + tool, binary_size, binary_sha, 0o755),
             (
                 ".tool-cache/native/licences/" + tool + "/" + licence,
-                licence,
+                folder + licence,
                 *licences[tool],
                 0o644,
             ),

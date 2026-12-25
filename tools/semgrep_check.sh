@@ -18,9 +18,11 @@ IMAGE=semgrep/semgrep@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WORK=$ROOT/.tool-cache/semgrep
 mkdir -p "$WORK"
+USER_ID=$(id -u)
+GROUP_ID=$(id -g)
 
 contained() {
-  docker run --rm --network none --read-only --tmpfs /tmp --user "$(id -u):$(id -g)" \
+  docker run --rm --network none --read-only --tmpfs /tmp --user "$USER_ID:$GROUP_ID" \
     -e HOME=/tmp -e SEMGREP_ENABLE_VERSION_CHECK=0 -e SEMGREP_SEND_METRICS=off \
     -v "$ROOT:/src:ro" -w /src "$IMAGE" "$@"
 }
@@ -54,7 +56,8 @@ PLANTED
 contained semgrep scan --test --metrics off --config .semgrep.yml .tool-cache/semgrep/house.py
 
 cd "$ROOT"
-mapfile -d '' -t FILES < <(git ls-files -z -- '*.py')
+git ls-files -z -- '*.py' > "$WORK/files"
+mapfile -d '' -t FILES < "$WORK/files"
 test "${#FILES[@]}" -gt 0
 contained semgrep scan --oss-only --config .semgrep.yml --error --metrics off --disable-version-check \
   --json -- "${FILES[@]}" > "$WORK/findings.json"

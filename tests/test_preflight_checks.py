@@ -207,6 +207,8 @@ def test_real_software_inventories_match_source_bytes_and_installed_versions(
         ".tool-cache/native/licences/gitleaks/LICENSE",
         ".tool-cache/native/bin/osv-scanner",
         ".tool-cache/native/licences/osv-scanner/LICENSE",
+        ".tool-cache/native/bin/shellcheck",
+        ".tool-cache/native/licences/shellcheck/LICENSE.txt",
         ".tool-cache/native/bin/vale",
         ".tool-cache/native/licences/vale/LICENSE",
     ):

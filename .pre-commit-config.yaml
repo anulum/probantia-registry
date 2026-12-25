@@ -115,6 +115,12 @@ repos:
         entry: .tool-cache/native/bin/vale --config .vale.ini --no-wrap
         language: system
         types: [markdown]
+      - id: shellcheck
+        name: Shell scripts
+        entry: make -s shell-check
+        language: system
+        files: \.sh$
+        pass_filenames: false
       - id: toml-sort
         name: TOML form
         entry: bash -c 'exec "${PROJECT_ENVIRONMENT:-.venv}/bin/toml-sort" --check "$@"' --

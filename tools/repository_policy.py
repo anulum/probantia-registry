@@ -251,6 +251,7 @@ PUBLIC_PATHS = REQUIRED_PATHS | frozenset(
         "tests/test_commit_subject.py",
         "tests/test_security_insights.py",
         "tests/test_semgrep.py",
+        "tests/test_shell_check.py",
         "tools/check_commit_subject.py",
         "tools/semgrep_check.sh",
         "workflow-provenance.json",
