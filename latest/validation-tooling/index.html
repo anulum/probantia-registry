@@ -1438,6 +1438,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#documentation_html.HtmlDocument.article_text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        article_text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#documentation_html.HtmlDocument.command_text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        command_text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#documentation_html.HtmlDocument.visible_text" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1734,6 +1756,17 @@
     <span class="md-ellipsis">
       
         read_inventory_input
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#repository_policy.release_headings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        release_headings
       
     </span>
   </a>
@@ -2731,6 +2764,17 @@
     <span class="md-ellipsis">
       
         declared_versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#release_check.earlier_versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        earlier_versions
       
     </span>
   </a>
@@ -5395,6 +5439,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#documentation_html.HtmlDocument.article_text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        article_text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#documentation_html.HtmlDocument.command_text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        command_text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#documentation_html.HtmlDocument.visible_text" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5691,6 +5757,17 @@
     <span class="md-ellipsis">
       
         read_inventory_input
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#repository_policy.release_headings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        release_headings
       
     </span>
   </a>
@@ -6688,6 +6765,17 @@
     <span class="md-ellipsis">
       
         declared_versions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#release_check.earlier_versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        earlier_versions
       
     </span>
   </a>
@@ -7862,7 +7950,7 @@ the preflight boundary.</p>
 <h2 id="style-checks">Style checks</h2>
 <p><code>make style</code> runs ShellCheck over every tracked shell script (<code>make shell-check</code>, with the optional checks that concern behaviour), typos over every tracked file, yamllint over the YAML files, pymarkdown over the Markdown documents, Vale with the house prose style over the same documents and toml-sort over the TOML files, and builds a draft changelog from the fragments. The preflight runs it, and the same checks run as commit hooks on the changed files. Their configuration is in pyproject.toml, .yamllint.yml and .vale.ini. The house prose style refuses self-praise and American spellings and ignores code.</p>
 <h2 id="discipline-checks">Discipline checks</h2>
-<p><code>make discipline</code> holds the package to eight disciplines, and the preflight runs it. No function of the package has a McCabe complexity above 10; the recorded ceiling of the tools and tests is 36 and may only fall. basedpyright checks the package's types in strict mode beside mypy. import-linter holds the modules to one direction of imports, and a module that no layer names is refused. deptry compares the imports with the declared dependencies. pydoclint compares every docstring with its signature; the CI runs it as its own step too. The documented examples of the package and of the tutorial run as tests. The tests that import the package run under typeguard, which checks every annotated call, result and assignment of the package. The settings are in pyproject.toml, and a test holds every lane to a planted violation.</p>
+<p><code>make discipline</code> holds the package to eight disciplines, and the preflight runs it. No function of the package has a McCabe complexity above 10; the recorded ceiling of the tools and tests is 30 and may only fall. basedpyright checks the package's types in strict mode beside mypy. import-linter holds the modules to one direction of imports, and a module that no layer names is refused. deptry compares the imports with the declared dependencies. pydoclint compares every docstring with its signature; the CI runs it as its own step too. The documented examples of the package and of the tutorial run as tests. The tests that import the package run under typeguard, which checks every annotated call, result and assignment of the package. The settings are in pyproject.toml, and a test holds every lane to a planted violation.</p>
 <p>The test suite runs in random order. pytest prints the seed, and <code>--randomly-seed=&lt;seed&gt;</code> repeats an order. It runs without typeguard, because typeguard rewrites the code and the rewritten lines hide branches from the coverage. A warning in a test is an error. <code>tests/test_properties.py</code> holds the strict JSON reader and its canonical form to generated values, with the standard library's encoder as the oracle.</p>
 <p>The last lane writes vulture's dead-code report. A finding never fails it and never removes anything, because unused code can be unfinished wiring; a person decides about each one. Reviewed on 22 December 2026, none of the findings is dead code: the HTML parser calls three methods of the documentation check, pytest calls five functions of the shard recorder and reads <code>pytest_plugins</code> in two test modules, the tar writer reads <code>linkname</code>, and three fields of the dependency report are written out with the whole record.</p>
 
@@ -10507,7 +10595,7 @@ Invalid UTF-8 or NUL-containing roots refuse before any installation.</p>
     </div>
 
 </div><h2 id="osv-audit-of-the-locks">OSV audit of the locks</h2>
-<p>make dependency-audits runs pip-audit on both hash-locked requirement files, then tools/osv_audit.py, which runs the selected osv-scanner on each of them against the OSV database. The Make target verifies the installed scanner's file identity before either audit. The scanner reads no ignore list: its configuration is replaced by an empty one, transitive resolution is off, and an osv-scanner.toml in the repository root is refused before any scan. The audit passes only when the scanner parsed exactly the packages the lock pins, by normalised name and version, and reported no known vulnerability. A vulnerability is refused with the package and its identifiers; a scanner that fails, including for lack of network, is unavailable, never a pass. The report uses gate osv_audit and scope hash_pinned_locks with the 4&gt;3&gt;2&gt;0 exit precedence. The tests run the installed scanner offline, with one published advisory as its database: it must read every pinned package of every lock and find the version the advisory names, and every refusal is reached from a report it wrote.</p>
+<p>make dependency-audits runs pip-audit on every hash-locked requirement file, then tools/osv_audit.py, which runs the selected osv-scanner on each of them against the OSV database. The Make target verifies the installed scanner's file identity before either audit. The scanner reads no ignore list: its configuration is replaced by an empty one, transitive resolution is off, and an osv-scanner.toml in the repository root is refused before any scan. The audit passes only when the scanner parsed exactly the packages the lock pins, by normalised name and version, and reported no known vulnerability. A vulnerability is refused with the package and its identifiers; a scanner that fails, including for lack of network, is unavailable, never a pass. The report uses gate osv_audit and scope hash_pinned_locks with the 4&gt;3&gt;2&gt;0 exit precedence. The tests run the installed scanner offline, with one published advisory as its database: it must read every pinned package of every lock and find the version the advisory names, and every refusal is reached from a report it wrote.</p>
 
 
 <div class="doc doc-object doc-module">
@@ -12773,7 +12861,7 @@ output, and 4 for invalid invocation. Help does not inspect a build.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Visible text of a document.</p>
+                <p>Visible text of a document, with the line breaks of its commands.</p>
               </div>
             </td>
             <td>
@@ -13182,12 +13270,28 @@ attest its producer, external URL availability or domain capabilities.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Nonempty text fragments and whether each occurs in a preformatted block.
+                <p>Text fragments and whether each occurs in a preformatted block; blank ones only from such a block.
 Comments, script and style bodies are excluded.</p>
               </div>
             </td>
             <td>
                 <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>article</code>
+            </td>
+            <td>
+                  <code>tuple of str</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The fragments inside an article element, without the renderer's links to a heading.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
             </td>
           </tr>
       </tbody>
@@ -13210,6 +13314,50 @@ Comments, script and style bodies are excluded.</p>
 
 
 
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="documentation_html.HtmlDocument.article_text" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">article_text</span><span class="p">:</span> <span class="nb">str</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+</h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return the visible text of the articles without white space, which the renderer sets anew.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="documentation_html.HtmlDocument.command_text" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">command_text</span><span class="p">:</span> <span class="nb">str</span></code>
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+</h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return the visible text in which a preformatted block keeps its lines, each a command of its own.</p>
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-attribute">
 
@@ -13705,7 +13853,7 @@ contributor, support, security and validation policies through its fixed file
 hook. These are the root source files, without generated Markdown copies. The
 selected hook is checked before the build; unavailable or linked policies and
 colliding routes stop the renderer. Final inspection requires the actual policy
-HTML and compares its headings and visible content with the original source,
+HTML, and the text of its article must be the text of the original source,
 so stale or missing policy pages cannot inherit a passing source inspection.</p>
 <p>After every build the same hook writes llms.txt into the site: the site name,
 its description and every navigation page as a Markdown link to its built
@@ -14839,7 +14987,8 @@ Help is informational and exits zero without validation.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Repository-relative names; empty without a fragment directory, whose absence the tree check reports.</p>
+                <p>Repository-relative names; empty without a fragment directory, whose absence the tree check reports. A
+directory that cannot be read is named itself, so every reader of the names refuses it.</p>
               </div>
             </td>
           </tr>
@@ -15007,6 +15156,79 @@ ignore result for every possible private filename.</p>
             <td>
               <div class="doc-md-description">
                 <p>At most four MiB, or a fixed located diagnosis.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="repository_policy.release_headings" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">release_headings</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span></code>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return the name and the rest of every section heading of the changelog.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>text</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The changelog source.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>list of tuple of str, or None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>Unreleased</code> or a version, and what follows its brackets, in the order of the file. None when a
+heading of the second level has another form.</p>
               </div>
             </td>
           </tr>
@@ -15611,7 +15833,7 @@ None overall when the source does not parse.</p>
     </div>
 
 </div><h2 id="installed-artefact-boundary">Installed-artefact boundary</h2>
-<p>The wheel is built offline with the hash-locked backend, installed into a fresh environment outside the checkout with no dependencies and no index, and exercised there. Each check runs in an isolated interpreter whose working directory is outside the checkout, and proves that the package came from the installed location. The wheel's members, metadata and record must match the project, and the installed exports and commands must match the declared capability.</p>
+<p>The wheel is built offline with the hash-locked backend, installed into a fresh environment outside the checkout with no dependencies and no index, and exercised there. Each check runs in an isolated interpreter whose working directory is outside the checkout, and proves that the package came from the installed location. The wheel's members, metadata and record must match the project, its package files must be those of the checkout byte for byte, and a declared dependency is refused, because the installation would not notice it. The installed exports and commands must match the declared capability.</p>
 
 
 <div class="doc doc-object doc-module">
@@ -16048,7 +16270,7 @@ boundary builds its own wheel from the checkout.</p>
 
 
 <h2 id="wheel_boundary.inspect_wheel" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">inspect_wheel</span><span class="p">(</span><span class="n">wheel</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">project</span><span class="p">:</span> <span class="n">Project</span><span class="p">,</span> <span class="n">package_files</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">BoundaryIssue</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span></code>
+            <code class="highlight language-python"><span class="n">inspect_wheel</span><span class="p">(</span><span class="n">wheel</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">project</span><span class="p">:</span> <span class="n">Project</span><span class="p">,</span> <span class="n">package_files</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">BoundaryIssue</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span></code>
 
 </h2>
 
@@ -16111,11 +16333,11 @@ boundary builds its own wheel from the checkout.</p>
                 <code>package_files</code>
             </td>
             <td>
-                  <code>frozenset of str</code>
+                  <code>mapping of str to bytes</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Tracked files under <code>src/&lt;import_name&gt;/</code>, relative to <code>src</code>.</p>
+                <p>The files under <code>src/&lt;import_name&gt;/</code> with their content, named relative to <code>src</code>.</p>
               </div>
             </td>
             <td>
@@ -16141,9 +16363,9 @@ boundary builds its own wheel from the checkout.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Every member outside the package and its metadata, every missing or
-unexpected package file, every metadata field that differs and every
-record entry that does not verify.</p>
+                <p>Every member outside the package and its metadata, every repeated name,
+every missing, unexpected or changed package file, every metadata field that
+differs, a declared dependency and every record entry that does not verify.</p>
               </div>
             </td>
           </tr>
@@ -16890,7 +17112,7 @@ and 4 for an invalid invocation.</p>
     </div>
 
 </div><h2 id="guard-mutation">Guard mutation</h2>
-<p>Every decision guard of the package is removed, flipped at its comparison boundary, swapped between <code>and</code> and <code>or</code>, and moved by one in its integer literals. Each mutant runs the module's tests in its own copy outside the checkout. Only a test failure kills a mutant; a survivor, an error, a timeout, an empty run or guards that differ from the hand-written expectations fail the gate. An equivalent mutant needs a reviewed allowlist entry.</p>
+<p>Every decision guard of the package is removed, flipped at its comparison boundary, swapped between <code>and</code> and <code>or</code>, and moved by one in its integer literals. Each mutant runs the module's tests in its own copy outside the checkout; modules, tests and expectations all come from the Git index. A package module without expectations must have no guard. Only a test failure kills a mutant; a survivor, an error, a timeout, an empty run or guards that differ from the hand-written expectations fail the gate. An equivalent mutant needs a reviewed allowlist entry.</p>
 
 
 <div class="doc doc-object doc-module">
@@ -16906,7 +17128,8 @@ and 4 for an invalid invocation.</p>
 comparison flipped at its boundary (<code>&lt;</code>/<code>&lt;=</code>, <code>&gt;</code>/<code>&gt;=</code>, <code>==</code>/<code>!=</code>,
 <code>in</code>/<code>not in</code>), each <code>and</code>/<code>or</code> swapped and each integer literal of a comparison
 moved by one. Every mutant runs the module's declared tests in its own copy of the
-tracked tree outside the checkout; the checkout itself is never written.</p>
+tracked tree outside the checkout; the checkout itself is never written. The tree is
+the one in the Git index, for the modules, the tests and the expectations alike.</p>
 <p>The outcome is fail-closed. Only a test failure kills a mutant. A surviving mutant, and
 any error, timeout or collection problem, fails the gate, and so does a run with no
 mutants or with guards that differ from the hand-written expectations. A mutant counts as
@@ -18792,11 +19015,18 @@ sum:</p>
   batch; every collected case has exactly one passed setup, call and teardown, in that order, and no phase is
   reported for a case that was not collected; every shard ran under the same normal profile (no optimisation,
   assertion rewriting); and the raw coverage data of all shards combines to 100 %;</li>
-<li>on pushes to main a record job folds the verified durations into the timing record for the next plan.</li>
+<li>on pushes to main a record job folds the verified durations into the timing record for the next plan;</li>
+<li>on pushes to main a coverage job shows the combined coverage on Codecov.</li>
 </ul>
 <p>The combine job accepts the shard reports of one attempt only. When a shard fails for a reason outside the change,
 such as a server that does not answer, repeat the whole run: a repeated shard alone leaves the other reports in the
 earlier attempt, and the combine job refuses the set.</p>
+<p>The coverage job decides nothing. The combine job measures the coverage and refuses less than 100 %; the coverage
+job sends the same report, as LCOV with paths from the repository root, to Codecov. The required result does not
+wait for it; when it fails, the run is red and is repeated. It proves itself with the identity GitHub gives
+the workflow, so the repository stores no token. Of this repository it runs only the recipe that fetches the uploader
+from its GitHub release by digest (<code>make coverage-uploader</code>), and it installs no package. <code>codecov.yml</code> switches off
+Codecov's statuses, comments and annotations.</p>
 <p>The plan warns when its projected slowest shard exceeds the target, naming the shard count that would fit and any
 module that exceeds the target on its own. Timing data only orders the assignment; it never adds, drops or selects
 a module.</p>
@@ -20985,7 +21215,7 @@ as pytest resolved them, including any from the configuration file.</p>
     </div>
 
 </div><h2 id="release-gates">Release gates</h2>
-<p>A release is admitted only when <code>repository-domain.json</code> declares the <code>release_or_deployment</code> lifecycle. <code>tools/release_check.py</code> requires one version in <code>pyproject.toml</code>, the package <code>__version__</code>, the first released changelog section (dated with a real calendar date), <code>CITATION.cff</code>, <code>.zenodo.json</code>, <code>codemeta.json</code> and the tag; the preflight runs this version check as <code>release-version</code>. It requires the run's ref to be an annotated tag that names the checked-out commit on <code>main</code> with the tracked files unchanged, and the distribution to be exactly the source archive and the wheel named for the version. <code>make dist</code> refuses an existing release directory, builds both twice from two exports of the Git index (the second with moved file times) and requires byte-identical results before it writes <code>SHA256SUMS</code>; then the wheel boundary installs and exercises the built wheel and a wheel rebuilt from the source archive. The checks read their inputs only as regular files, never through a link. The <code>Package publication</code> workflow calls <code>release-build.yml</code> on the tag and then publishes; both are held to exact contracts. Only the publish job runs in the <code>pypi</code> environment, and it uploads exactly the files the manifest names. These checks do not establish PyPI's acceptance of an upload, which is verified after publication. See <a href="https://github.com/anulum/probantia-registry/blob/main/RELEASING.md">Releasing</a>.</p>
+<p>A release is admitted only when <code>repository-domain.json</code> declares the <code>release_or_deployment</code> lifecycle. <code>tools/release_check.py</code> requires one version in <code>pyproject.toml</code>, the package <code>__version__</code>, the first released changelog section (dated with a real calendar date), <code>CITATION.cff</code>, <code>.zenodo.json</code>, <code>codemeta.json</code> and the tag; the preflight runs this version check as <code>release-version</code>. It requires the run's ref to be an annotated tag that names the checked-out commit on <code>main</code> with the tracked files unchanged, and the distribution to be exactly the source archive and the wheel named for the version. <code>make dist</code> refuses an existing release directory, builds both twice from two exports of the Git index (the second with moved file times) and requires byte-identical results before it writes <code>SHA256SUMS</code>; then the wheel boundary installs and exercises the built wheel and a wheel rebuilt from the source archive. The checks read their inputs only as regular files, never through a link, and a repository file also not below a linked folder. The <code>Package publication</code> workflow calls <code>release-build.yml</code> on the tag and then publishes; both are held to exact contracts. Only the publish job runs in the <code>pypi</code> environment, and it uploads exactly the files the manifest names. These checks do not establish PyPI's acceptance of an upload, which is verified after publication. See <a href="https://github.com/anulum/probantia-registry/blob/main/RELEASING.md">Releasing</a>.</p>
 
 
 <div class="doc doc-object doc-module">
@@ -21624,6 +21854,94 @@ has no effect on a release. Such a change needs the pin to follow it.</p>
             <td>
               <div class="doc-md-description">
                 <p>The version per surface; None where the surface declares none.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="release_check.earlier_versions" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">earlier_versions</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">version</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span></code>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return the released versions the changelog names below its newest one.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>root</code>
+            </td>
+            <td>
+                  <code>Path</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Repository checkout.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>version</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The version :func:<code>check_version</code> returned, which is the changelog's newest.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code>list of str</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The earlier versions, newest first.</p>
               </div>
             </td>
           </tr>
@@ -22404,7 +22722,7 @@ value make and the reproducibility check share.</p>
     </div>
 
 </div><h2 id="release-assets">Release assets</h2>
-<p><code>make dist</code> also writes the package SBOM, <code>.tool-cache/release/assets/probantia_registry-&lt;version&gt;.cdx.json</code>, with <code>tools/release_assets.py sbom</code>. It is CycloneDX 1.6, built only from <code>pyproject.toml</code> and the manifest-verified distribution files: the package with its licence, no runtime dependency, and each distribution file with its SHA-256. It carries no timestamp, and its serial number is derived from the file digests, so every build of the same tag writes the same bytes. It is validated against the CycloneDX 1.6 schema before it is written, and a declared runtime dependency is refused because the SBOM would not describe it. <code>tools/release_assets.py provenance</code> checks the PEP 740 provenance that PyPI serves for each published file. Each file needs exactly one attestation bundle from this repository's <code>publish.yml</code> in the <code>pypi</code> environment, naming exactly that file and its SHA-256 under PyPI's publish predicate. PyPI verified each signature against the trusted publisher at upload; the check binds what PyPI serves to the exact files and publisher and does not repeat the Sigstore verification.</p>
+<p><code>make dist</code> also writes the package SBOM, <code>.tool-cache/release/assets/probantia_registry-&lt;version&gt;.cdx.json</code>, with <code>tools/release_assets.py sbom</code>. It is CycloneDX 1.6, built only from <code>pyproject.toml</code> and the manifest-verified distribution files: the package with its licence, no runtime dependency, and each distribution file with its SHA-256. It carries no timestamp, and its serial number is derived from the file digests, so every build of the same tag writes the same bytes. It is validated against the CycloneDX 1.6 schema before it is written, and a declared runtime dependency, also an optional one, is refused because the SBOM would not describe it. <code>tools/release_assets.py provenance</code> checks the PEP 740 provenance that PyPI serves for each published file. Each file needs exactly one attestation bundle from this repository's <code>publish.yml</code> in the <code>pypi</code> environment, naming exactly that file and its SHA-256 under PyPI's publish predicate. PyPI verified each signature against the trusted publisher at upload; the check binds what PyPI serves to the exact files and publisher and does not repeat the Sigstore verification.</p>
 
 
 <div class="doc doc-object doc-module">
@@ -22420,7 +22738,7 @@ value make and the reproducibility check share.</p>
 every build of the same tag: it carries no timestamp, and its serial number is derived from the
 package URL and the file digests. Each distribution file is named with its SHA-256. The SBOM is
 validated against the CycloneDX 1.6 schema before it is written. The package declares no runtime
-dependency; a declared one is refused, because this SBOM would not describe it.</p>
+dependency; a declared one, also an optional one, is refused, because this SBOM would not describe it.</p>
 <p><code>provenance</code> checks the PEP 740 provenance that PyPI serves for each published file, as
 downloaded from PyPI's integrity API. Each file needs exactly one attestation bundle, published by
 this repository's <code>publish.yml</code> in the <code>pypi</code> environment, and every attestation in it must name
@@ -23215,7 +23533,7 @@ release may go out; any other state refuses, so the release stops.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Describe the release's lifecycle, from the checked-out commit and the release tags it contains.</p>
+        <p>Describe the release's lifecycle, from the checked-out commit and the releases its changelog names.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -26746,7 +27064,7 @@ reader documents of the engine's making for twenty minutes a week. All three onl
 <p>The package supports exactly the CPython versions its workflows run, and its <code>requires-python</code> and its classifiers state them. Today these are CPython 3.13 from 3.13.16, 3.14 and 3.15: compatibility lanes run the package's tests on 3.13.16, 3.14.11 and 3.15.3, and every other job runs on 3.13.18, the release selected for development. The repository's own programs are checked on that release only. A version is added to the range together with the lane that runs all tests of the installed package on it, never before, and <code>tests/test_python_support.py</code> refuses a range, classifiers and workflows that disagree. The next CPython is tested once a week while it is in pre-release and is not supported before its release; pip refuses the package there. The runtime of the rejection tests is outside the range on purpose.</p>
 <p>The range follows <a href="https://scientific-python.org/specs/spec-0000/">SPEC 0</a> of the Scientific Python project, which recommends dropping a CPython three years after its first release. CPython 3.13 came out on 7 October 2024 and stays in the range until October 2027; 3.12 came out on 2 October 2023 and is past that time. The lower bound inside 3.13, 3.13.16, is this project's own choice, because SPEC 0 speaks of feature releases only. For the core scientific packages SPEC 0 recommends two years; that part applies from the first such dependency, and today the package has none.</p>
 <h2 id="workflow-policy-api">Workflow policy API</h2>
-<p>Every job starts with Harden-Runner, pinned to one release commit with its action file and licence recorded in the workflow receipt. Each job whose outbound connections were recorded in audit mode now runs in block mode: it may reach only the endpoints its class of job contacted in the recorded runs, and every other destination is blocked. The policy holds each hardening step to its exact name, mode and endpoint list, so one workflow cannot pass with another's list, and the job that only compares results may reach no endpoint. The two package publication jobs have no recorded run yet; they stay in audit mode, by exact contract, until a release run records their connections. The dependency-review, release build and fuzzing jobs stay in audit mode until enough of their runs have recorded their connections. The Semgrep job stays there too, because the registry chooses the delivery host of its images for each pull and the recorded runs do not show them all. A new destination therefore fails the run until a reviewed change admits it.</p>
+<p>Every job starts with Harden-Runner, pinned to one release commit with its action file and licence recorded in the workflow receipt. Each job whose outbound connections were recorded in audit mode now runs in block mode: it may reach only the endpoints its class of job contacted in the recorded runs, and every other destination is blocked. The policy holds each hardening step to its exact name, mode and endpoint list, so one workflow cannot pass with another's list, and the job that only compares results may reach no endpoint. The package publication, dependency-review, release build and fuzzing jobs stay in audit mode, by exact contract, until enough of their runs have recorded their connections; the publication and the release build have one so far, the release 0.1.2 of Congruentia Benchmark. The Semgrep job stays there too, because the registry chooses the delivery host of its images for each pull and the recorded runs do not show them all. A new destination therefore fails the run until a reviewed change admits it.</p>
 <p>Every workflow except the three publications and the release build is read-only. The policy holds each of them to read-only token authority,
 the selected tooling environment and an approved operation sequence. The workflows that check a change run on every
 pull request and on pushes to main; a push to another branch starts nothing, because its pull request does.</p>
@@ -26895,9 +27213,9 @@ input/parser/output and 4 for invalid invocation. Help is informational.</p>
     <div class="doc doc-contents ">
 
         <p>Inspect every required source-selected workflow definition.</p>
-<p>All are read-only but four: the Scorecard publication, the documentation site and, after the
-release transition, the package publication and the release build. Each of them is held to its own
-exact contract.</p>
+<p>All are read-only but these: the Scorecard publication, the documentation site, the record of the
+downloads where the package has one and, after the release transition, the package publication and
+the release build. Each of them is held to its own exact contract.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>

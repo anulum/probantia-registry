@@ -883,7 +883,7 @@ PROBANTIA-REGISTRY — command reference
 <pre><code class="language-text">probantia-registry describe
 probantia-registry --help
 </code></pre>
-<p>Everything after the group name goes unchanged to that group, which prints one JSON report and chooses the exit code: 0 when described, 2 when refused, 3 when an input is unavailable or the report cannot be written and 4 for an invalid invocation. A missing or unknown group is an invalid invocation. See the <a href="../describe/">describe reference</a> for the <code>describe</code> group.</p>
+<p>Everything after the group name goes unchanged to that group, which prints one JSON report, or its usage for <code>--help</code>, and chooses the exit code: 0 when described, 2 when refused, 3 when an input is unavailable or the report cannot be written and 4 for an invalid invocation, also when its report cannot be written. A missing or unknown group is an invalid invocation. See the <a href="../describe/">describe reference</a> for the <code>describe</code> group.</p>
 
 
 <div class="doc doc-object doc-module">

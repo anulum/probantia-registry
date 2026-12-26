@@ -901,10 +901,41 @@ PROBANTIA-REGISTRY — describe reference
 -->
 
 <h1 id="declared-design">Declared design</h1>
-<p>The <code>describe</code> group of the <a href="../command/"><code>probantia-registry</code> command</a> prints the repository's declared design as the package ships it: the repository, the distribution and version, the lifecycle, the architecture-only maturity, no capability and no claim, the planned record schemas, the public remote and the concept DOI. It reads the packaged descriptor strictly and refuses one that names another repository, a capability, a qualified schema or a claim.</p>
+<p>The <code>describe</code> group of the <a href="../command/"><code>probantia-registry</code> command</a> prints the repository's declared design as the package ships it: the repository, the distribution and version, the lifecycle, the architecture-only maturity, no capability and no claim, the planned record schemas, the public remote and the concept DOI, with a statement that the package is architecture only. It reads the packaged descriptor strictly and refuses one that names another repository, a capability, a qualified schema or a claim.</p>
 <pre><code class="language-text">probantia-registry describe
 </code></pre>
-<p>It prints one JSON report and exits 0 when described, 2 when the packaged descriptor is refused, 3 when it is unavailable or the report cannot be written and 4 for an invalid invocation.</p>
+<p>It prints one JSON report and exits 0 when described, 2 when the packaged descriptor is refused, 3 when it is unavailable or the report cannot be written and 4 for an invalid invocation. The report's <code>status</code> says which.</p>
+<table>
+<thead>
+<tr>
+<th>Code in the report</th>
+<th>Exit code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>descriptor_not_selected</code></td>
+<td>2</td>
+<td>The descriptor names another repository, a capability, a qualified schema or a claim, or one of its fields has another type.</td>
+</tr>
+<tr>
+<td><code>descriptor_not_strict_json</code></td>
+<td>2</td>
+<td>The descriptor is not strict JSON.</td>
+</tr>
+<tr>
+<td><code>descriptor_unavailable</code></td>
+<td>3</td>
+<td>The package holds no readable descriptor.</td>
+</tr>
+<tr>
+<td><code>invalid_arguments</code></td>
+<td>4</td>
+<td>The command was called with an argument it does not take.</td>
+</tr>
+</tbody>
+</table>
 
 
 <div class="doc doc-object doc-module">
