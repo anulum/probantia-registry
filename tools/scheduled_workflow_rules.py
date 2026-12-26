@@ -41,9 +41,9 @@ _ANY_MACHINE = {
 #: The two images of ClusterFuzzLite, build and run. Its published actions name the same images by a moving tag.
 FUZZ_IMAGES = (
     "docker://gcr.io/oss-fuzz-base/clusterfuzzlite-build-fuzzers"
-    "@sha256:688a9006ff91c94c4998c9eb1221de05deeb559cce55c3ed83cdc5d1ebfe58ff",
+    "@sha256:01669f118cc5f2c7bb18493847eb7c573f3e689ec5bec2c7a10cad7076eb3c30",
     "docker://gcr.io/oss-fuzz-base/clusterfuzzlite-run-fuzzers"
-    "@sha256:e065f86cff8a2ac329d706103f3777a0d9e74c9cb8c40d9c8145adb909d2a0a0",
+    "@sha256:a1ff160815ad072ccd8814951b4f1b0f2af894f41681ba5f150f18afb6ff5d98",
 )
 #: These jobs run in containers, where the runner's directories for the tooling do not exist.
 CONTAINER_WORKFLOWS = frozenset({"fuzzing.yml"})
