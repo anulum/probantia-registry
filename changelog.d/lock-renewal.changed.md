@@ -8,6 +8,6 @@ Contact: www.anulum.li | protoscience@anulum.li
 PROBANTIA-REGISTRY — changelog entry
 -->
 
-Five packages of the development lock (hypothesis 6.178.0, markdown 3.11.5, pydoclint 0.12.1, rpds-py 2026.12.2 and
+Five packages of the development lock (hypothesis 6.179.0, markdown 3.11.5, pydoclint 0.12.1, rpds-py 2026.12.2 and
 types-jsonschema 4.26.0.20261224) and the three images that build and run the fuzz targets move to their newest
 releases.

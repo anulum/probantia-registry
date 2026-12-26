@@ -256,11 +256,10 @@ wheels = [{ url = "https://files.pythonhosted.org/packages/cb/52/cd8665c5118acdc
 
 [[packages]]
 name = "hypothesis"
-version = "6.178.0"
-sdist = { url = "https://files.pythonhosted.org/packages/2e/18/554991c3e7b091034b93b64ea791ea1936f5eafc67f8f5528131d6cc67f7/hypothesis-6.178.0.tar.gz", upload-time = 2026-12-24T13:30:50Z, size = 847305, hashes = { sha256 = "91efffae3e091d89e55e8e29c0dfc8588c47e2da392d61b443df44f94addb09a" } }
+version = "6.179.0"
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/21/11/4b0a6e0b956775a3217c4185a9d60b52b247c08364920f18914f83b2d773/hypothesis-6.178.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", upload-time = 2026-12-24T13:30:07Z, size = 1513883, hashes = { sha256 = "f9408a1bcbca0f5fbec39b845a3eb795c9fb77e4637bc29fe2dc77607f8aad7a" } },
-    { url = "https://files.pythonhosted.org/packages/5d/e6/0a4cf7dea26309864c401289ad9055fd2768682b35cc38f42ef4813df147/hypothesis-6.178.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", upload-time = 2026-12-24T13:29:30Z, size = 1513449, hashes = { sha256 = "9105c3f628d8ba9057a2ad29c67fcbd441cf2d9a4bcb7fe58f73cc492a7b35b7" } },
+    { url = "https://files.pythonhosted.org/packages/8f/18/1423b96fa7131c96a96522dd65e03417a1243ae9c04cd71ddccc91e6c699/hypothesis-6.179.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", upload-time = 2026-12-25T03:15:19Z, size = 1517257, hashes = { sha256 = "21f267fb0177161ecbab67cfdff05fa3a041814c919d24e2b78548924b40a572" } },
+    { url = "https://files.pythonhosted.org/packages/5c/3f/967133cb9effd3296e33fc82fd8de4bbe85f0d8b3cf4e39dd113e85e011c/hypothesis-6.179.0-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", upload-time = 2026-12-25T03:15:07Z, size = 1516719, hashes = { sha256 = "5cf10e01eb51aa63fa818cf8b7ac25f00d0c371bd48b07453b5201abdd353d12" } },
 ]
 
 [[packages]]

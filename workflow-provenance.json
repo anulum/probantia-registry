@@ -237,11 +237,11 @@
   "fuzzing_images": {
     "images": [
       "ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f",
-      "gcr.io/oss-fuzz-base/base-builder-python@sha256:4eb7e47dca99e8881aeb3c35d54b50bdf8c44f38403ac21e4c11a3fa9b6201ef",
-      "gcr.io/oss-fuzz-base/clusterfuzzlite-build-fuzzers@sha256:d316583d757301b32f5cd9b7708204d0dc83fc3e894c9bc597f97520d73bd4ca",
-      "gcr.io/oss-fuzz-base/clusterfuzzlite-run-fuzzers@sha256:48e2e28237f838fd04a54712feaf50c782b64f58703a5d1cc34ae333ef41328e"
+      "gcr.io/oss-fuzz-base/base-builder-python@sha256:6c53ab0a60763cad8ef18ffa800ec052d5418c0321cd7e851ca8e86358bff3b6",
+      "gcr.io/oss-fuzz-base/clusterfuzzlite-build-fuzzers@sha256:688a9006ff91c94c4998c9eb1221de05deeb559cce55c3ed83cdc5d1ebfe58ff",
+      "gcr.io/oss-fuzz-base/clusterfuzzlite-run-fuzzers@sha256:e065f86cff8a2ac329d706103f3777a0d9e74c9cb8c40d9c8145adb909d2a0a0"
     ],
-    "resolved": "2026-12-25",
+    "resolved": "2026-12-26",
     "platform": "linux/amd64",
     "licence_expression": "Apache-2.0",
     "licence_texts": "LICENSE in the upstream repositories github.com/astral-sh/uv, github.com/google/oss-fuzz and github.com/google/clusterfuzzlite; the images are run, not redistributed"

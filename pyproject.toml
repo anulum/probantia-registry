@@ -39,7 +39,7 @@ dev = [
     "coverage==7.18.0",
     "cyclonedx-bom==9.0.2",
     "deptry==0.25.1",
-    "hypothesis==6.178.0",
+    "hypothesis==6.179.0",
     "import-linter==2.18",
     "jsonschema==4.26.0",
     "markdown==3.11.5",
