@@ -252,6 +252,8 @@ jobs:
     - plan
     - validation
     - shard
+    outputs:
+      coverage-id: ${{ steps.coverage-upload.outputs.artifact-id }}
     env:
       CI_JOB_CLASS: combine
       CI_SOURCE_SCOPE: maintained-python-and-repository
@@ -318,6 +320,64 @@ jobs:
       env:
         RUN_ID: ${{ github.run_id }}
         RUN_ATTEMPT: ${{ github.run_attempt }}
+    - name: Hand the combined coverage to the publication job
+      id: coverage-upload
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: coverage-report-${{ github.run_id }}-${{ github.run_attempt }}
+        path: .tool-cache/coverage-report/
+        if-no-files-found: error
+        retention-days: 7
+        include-hidden-files: true
+  coverage:
+    name: Publish the measured coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    needs:
+    - combine
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      CI_JOB_CLASS: coverage
+      CI_SOURCE_SCOPE: maintained-python-and-repository
+    steps:
+    - name: Block the runner's network egress outside the recorded endpoints
+      uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
+      with:
+        egress-policy: block
+        allowed-endpoints: >-
+          github.com:443
+          ingest.codecov.io:443
+          release-assets.githubusercontent.com:443
+          storage.googleapis.com:443
+    - name: Read the exact source
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Prepare local cache directories
+      run: mkdir -p .tool-cache/tmp .tool-cache/uv-cache .tool-cache/pre-commit .tool-cache/reports
+    - name: Receive the combined coverage
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      with:
+        artifact-ids: ${{ needs.combine.outputs.coverage-id }}
+        path: .tool-cache/coverage-report
+        merge-multiple: true
+        digest-mismatch: error
+    - name: Fetch the verified uploader
+      run: make coverage-uploader
+    - name: Publish the report under the workflow's identity
+      uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32
+      with:
+        binary: .tool-cache/coverage-uploader/codecov
+        files: .tool-cache/coverage-report/coverage.lcov
+        disable_search: true
+        disable_telem: true
+        plugins: noop
+        use_oidc: true
+        fail_ci_if_error: true
   record:
     name: Record module durations
     runs-on: ubuntu-24.04

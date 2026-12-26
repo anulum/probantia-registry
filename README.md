@@ -16,6 +16,7 @@ PROBANTIA-REGISTRY — repository foundation
 
 [![Repository correctness](https://github.com/anulum/probantia-registry/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/anulum/probantia-registry/actions/workflows/ci.yml)
 [![Documentation](https://github.com/anulum/probantia-registry/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/anulum/probantia-registry/actions/workflows/docs.yml)
+[![Coverage](https://codecov.io/gh/anulum/probantia-registry/graph/badge.svg)](https://codecov.io/gh/anulum/probantia-registry)
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/anulum)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-anulum-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/anulum)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)

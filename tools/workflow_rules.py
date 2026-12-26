@@ -14,7 +14,7 @@ from pathlib import Path
 
 from check_repository_metadata import LIFECYCLE, SCOPE
 
-PROVENANCE_SHA256 = "088a180c4447b74a0fe6ca76f85cb0c8a3267a724c787337bd66d205b6e7a4f5"
+PROVENANCE_SHA256 = "81be81fbd8d38ed671a21a4eb9f22d879ae56392f55701b103c64831930dafbd"
 ROLES = {
     "ci.yml": "correctness",
     "pre-commit.yml": "hook-parity",
@@ -71,6 +71,13 @@ EGRESS_ENDPOINTS: dict[str, tuple[str, ...]] = {
         "rekor.sigstore.dev:443",
         "tuf-repo-cdn.sigstore.dev:443",
         "www.bestpractices.dev:443",
+    ),
+    # Recorded in a sister repository, with the same uploader and the same identity.
+    "coverage": (
+        "github.com:443",
+        "ingest.codecov.io:443",
+        "release-assets.githubusercontent.com:443",
+        "storage.googleapis.com:443",
     ),
     "site-publication": ("github.com:443",),
     "none": (),
@@ -201,6 +208,7 @@ CACHE_RESTORE = "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
 CACHE_SAVE = "actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
 UPLOAD_ARTIFACT = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
 DOWNLOAD_ARTIFACT = "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333"
+CODECOV = "codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32"
 SHARD_COUNT = 4
 SETUP_UV_INPUTS: dict[str, object] = {
     "version": "0.14.0",
@@ -395,6 +403,7 @@ CI_JOBS: dict[str, dict[str, object]] = {
         "runs-on": "ubuntu-24.04",
         "timeout-minutes": 10,
         "needs": ["plan", "validation", "shard"],
+        "outputs": {"coverage-id": _expression("steps.coverage-upload.outputs.artifact-id")},
         "env": _job_environment("combine"),
         "steps": [
             HARDEN_STEPS["tooling"],
@@ -415,6 +424,54 @@ CI_JOBS: dict[str, dict[str, object]] = {
                 "name": "Verify every shard and combine coverage once",
                 "run": "make shard-combine",
                 "env": _RUN_ENVIRONMENT,
+            },
+            {
+                **_upload(
+                    "Hand the combined coverage to the publication job",
+                    "coverage-report-" + _RUN,
+                    ".tool-cache/coverage-report/",
+                ),
+                "id": "coverage-upload",
+            },
+        ],
+    },
+    # The coverage is measured and judged by the combine job. This job only shows it on Codecov, and the
+    # aggregate does not need it, so an outage there decides no required result; the run is red then and is repeated.
+    # It alone may ask for the workflow's identity; of the repository it runs only the recipe that fetches the uploader.
+    "coverage": {
+        "name": "Publish the measured coverage",
+        "runs-on": "ubuntu-24.04",
+        "timeout-minutes": 10,
+        "needs": ["combine"],
+        "if": _expression(_MAIN_PUSH),
+        "permissions": {"contents": "read", "id-token": "write"},
+        "env": _job_environment("coverage"),
+        "steps": [
+            HARDEN_STEPS["coverage"],
+            *_SETUP_STEPS[:2],
+            {
+                "name": "Receive the combined coverage",
+                "uses": DOWNLOAD_ARTIFACT,
+                "with": {
+                    "artifact-ids": _expression("needs.combine.outputs.coverage-id"),
+                    "path": ".tool-cache/coverage-report",
+                    "merge-multiple": True,
+                    "digest-mismatch": "error",
+                },
+            },
+            {"name": "Fetch the verified uploader", "run": "make coverage-uploader"},
+            {
+                "name": "Publish the report under the workflow's identity",
+                "uses": CODECOV,
+                "with": {
+                    "binary": ".tool-cache/coverage-uploader/codecov",
+                    "files": ".tool-cache/coverage-report/coverage.lcov",
+                    "disable_search": True,
+                    "disable_telem": True,
+                    "plugins": "noop",
+                    "use_oidc": True,
+                    "fail_ci_if_error": True,
+                },
             },
         ],
     },

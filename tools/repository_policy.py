@@ -179,6 +179,7 @@ PUBLIC_PATHS = REQUIRED_PATHS | frozenset(
         "tools/check_accessibility.py",
         "tests/test_accessibility.py",
         "lychee.toml",
+        "codecov.yml",
         ".devcontainer/devcontainer.json",
         ".devcontainer/devcontainer.json.license",
         ".devcontainer/setup.sh",

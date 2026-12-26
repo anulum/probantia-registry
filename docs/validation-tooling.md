@@ -328,11 +328,19 @@ sum:
   batch; every collected case has exactly one passed setup, call and teardown, in that order, and no phase is
   reported for a case that was not collected; every shard ran under the same normal profile (no optimisation,
   assertion rewriting); and the raw coverage data of all shards combines to 100 %;
-- on pushes to main a record job folds the verified durations into the timing record for the next plan.
+- on pushes to main a record job folds the verified durations into the timing record for the next plan;
+- on pushes to main a coverage job shows the combined coverage on Codecov.
 
 The combine job accepts the shard reports of one attempt only. When a shard fails for a reason outside the change,
 such as a server that does not answer, repeat the whole run: a repeated shard alone leaves the other reports in the
 earlier attempt, and the combine job refuses the set.
+
+The coverage job decides nothing. The combine job measures the coverage and refuses less than 100 %; the coverage
+job sends the same report, as LCOV with paths from the repository root, to Codecov. The required result does not
+wait for it; when it fails, the run is red and is repeated. It proves itself with the identity GitHub gives
+the workflow, so the repository stores no token. Of this repository it runs only the recipe that fetches the uploader
+from its GitHub release by digest (`make coverage-uploader`), and it installs no package. `codecov.yml` switches off
+Codecov's statuses, comments and annotations.
 
 The plan warns when its projected slowest shard exceeds the target, naming the shard count that would fit and any
 module that exceeds the target on its own. Timing data only orders the assignment; it never adds, drops or selects

@@ -50,7 +50,7 @@ metadata: $(PROJECT_ENVIRONMENT)/bin/python
 source-provenance: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/check_source_provenance.py --root . --json
 
-.PHONY: native-tools native-tools-check link-checker link-check hosted-link-check
+.PHONY: native-tools native-tools-check coverage-uploader link-checker link-check hosted-link-check
 
 native-tools-check: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/bootstrap_native_tools.py --root . --json
@@ -99,6 +99,18 @@ native-tools: $(PROJECT_ENVIRONMENT)/bin/python .tool-cache/native-downloads/act
 	curl --fail --location --retry 5 --retry-max-time 240 --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 7626970 --output $@.part https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-unknown-linux-gnu.tar.gz || { rm -f -- $@.part; exit 1; }
 	printf '%s  %s\n' '1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
 	mv $@.part $@
+
+.tool-cache/native-downloads/codecovcli_11.4.0_linux:
+	mkdir -p .tool-cache/native-downloads
+	curl --fail --location --retry 5 --retry-max-time 240 --proto '=https' --tlsv1.2 --max-time 180 --max-filesize 18466856 --output $@.part https://github.com/codecov/codecov-cli/releases/download/v11.4.0/codecovcli_linux || { rm -f -- $@.part; exit 1; }
+	printf '%s  %s\n' 'd52b21992a19872bc3fb3f2561eb90957a79fe33580e8467b53a48838e5c87e1' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
+	mv $@.part $@
+
+# Only the coverage job of the hosted workflow runs this program; no recipe here publishes a report.
+coverage-uploader: .tool-cache/native-downloads/codecovcli_11.4.0_linux
+	mkdir -p .tool-cache/coverage-uploader
+	install -m 0755 .tool-cache/native-downloads/codecovcli_11.4.0_linux .tool-cache/coverage-uploader/codecov
+	printf '%s  %s\n' 'd52b21992a19872bc3fb3f2561eb90957a79fe33580e8467b53a48838e5c87e1' .tool-cache/coverage-uploader/codecov | sha256sum --check --strict
 
 link-checker: .tool-cache/native-downloads/lychee-x86_64-unknown-linux-gnu.tar.gz
 	mkdir -p .tool-cache/link-check
@@ -294,6 +306,8 @@ shard-combine: $(PROJECT_ENVIRONMENT)/bin/python
 	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage combine .tool-cache/shard-reports/shard-report-$(RUN_ID)-$(RUN_ATTEMPT)-*/coverage
 	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage report --fail-under=100
 	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage json -o .tool-cache/reports/coverage.json
+	mkdir -p .tool-cache/coverage-report
+	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage lcov -o .tool-cache/coverage-report/coverage.lcov
 
 shard-record: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/ci_shards.py record --root . --plan .tool-cache/shard-plan --reports .tool-cache/shard-reports --run-id "$(RUN_ID)" --attempt "$(RUN_ATTEMPT)" --output .tool-cache/shard-timings/coverage.json

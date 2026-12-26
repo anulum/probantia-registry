@@ -370,11 +370,11 @@ def _ci_codes(jobs: dict[str, object]) -> set[str]:
 
 
 def test_actual_sharded_correctness_jobs_meet_their_exact_contract() -> None:
-    """Admit the real plan, checks, shard, combine, record and aggregate jobs as maintained."""
+    """Admit the real plan, checks, shard, combine, coverage, record and aggregate jobs."""
     assert _ci_codes(_ci_jobs()) == set()
     report = WorkflowReport(tuple(check_ci_jobs(".github/workflows/ci.yml", {})))
     assert report.exit_code == 2 and report.as_dict()["status"] == "refused"
-    assert len(report.reasons) == len(CI_JOBS) == 6
+    assert len(report.reasons) == len(CI_JOBS) == 7
     validation = _ci_jobs()["validation"]
     assert check_job_policy(".github/workflows/ci.yml", validation)[0].code == (
         "workflow_name_not_selected"
@@ -390,9 +390,14 @@ def test_actual_sharded_correctness_jobs_meet_their_exact_contract() -> None:
         ("shard", "strategy", {"fail-fast": False, "matrix": {"shard": [0, 1, 2]}}),
         ("shard", "strategy", {"fail-fast": True, "matrix": {"shard": [0, 1, 2, 3]}}),
         ("combine", "needs", ["plan", "shard"]),
+        ("combine", "outputs", {}),
+        ("coverage", "continue-on-error", True),
+        ("coverage", "permissions", {"contents": "write", "id-token": "write"}),
+        ("coverage", "if", "$" + "{{ always() }}"),
         ("record", "if", "$" + "{{ always() }}"),
         ("gate", "if", "$" + "{{ success() }}"),
         ("gate", "needs", ["plan", "validation", "shard", "combine"]),
+        ("gate", "needs", ["plan", "validation", "shard", "combine", "record", "coverage"]),
     ],
 )
 def test_sharded_job_field_mutations_are_refused(job_id: str, field: str, value: object) -> None:
@@ -414,6 +419,10 @@ def test_sharded_job_field_mutations_are_refused(job_id: str, field: str, value:
         ("shard", 9, "retention-days", 90),
         ("combine", 7, "pattern", "shard-report-*"),
         ("combine", 7, "pattern", "shard-report-" + "$" + "{{ github.run_attempt }}-*"),
+        ("coverage", 3, "digest-mismatch", "ignore"),
+        ("coverage", 5, "use_oidc", False),
+        ("coverage", 5, "disable_search", False),
+        ("coverage", 5, "fail_ci_if_error", False),
         ("record", 8, "key", "shard-timings-coverage"),
     ],
 )
@@ -426,6 +435,48 @@ def test_sharded_action_input_mutations_are_refused(
     assert isinstance(job, dict)
     job["steps"][index]["with"][key] = value
     assert _ci_codes(jobs) == {job_id + "_job_contract_changed"}
+
+
+def test_the_coverage_publication_decides_no_result_and_holds_the_identity_alone() -> None:
+    """Keep the publication out of every other job, the identity out of every job but it, and no failure hidden."""
+    jobs = _ci_jobs()
+    waiting = {
+        name
+        for name, job in jobs.items()
+        if isinstance(job, dict) and "coverage" in job.get("needs", [])
+    }
+    assert waiting == set()
+    entitled = {
+        name for name, job in jobs.items() if isinstance(job, dict) and "permissions" in job
+    }
+    assert entitled == {"coverage"}
+    assert not any("continue-on-error" in job for job in jobs.values() if isinstance(job, dict))
+    coverage = jobs["coverage"]
+    assert isinstance(coverage, dict)
+    commands = [step["run"] for step in coverage["steps"] if "run" in step]
+    assert [command.split()[0] for command in commands] == ["mkdir", "make"]
+    assert commands[1] == "make coverage-uploader"
+
+
+def test_the_uploader_is_the_recorded_program_and_its_settings_only_show() -> None:
+    """Hold the recipe to the recorded release and digest, and the service's settings to display alone."""
+    record = json.loads((ROOT / "workflow-provenance.json").read_text(encoding="utf-8"))
+    uploader = record["coverage_uploader"]
+    digest = uploader["github_release_digest"].removeprefix("sha256:")
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    address = f"/codecov-cli/releases/download/{uploader['release_tag']}/{uploader['file']} "
+    assert makefile.count(address) == 1
+    assert f"--max-filesize {uploader['bytes']} " in makefile
+    target = CI_JOBS["coverage"]["steps"]
+    assert isinstance(target, list)
+    assert f"'{digest}' {target[-1]['with']['binary']} | sha256sum --check --strict" in makefile
+    assert makefile.count(digest) == 2
+    settings = yaml.safe_load((ROOT / "codecov.yml").read_text(encoding="utf-8"))
+    assert settings == {
+        "coverage": {"status": {"project": False, "patch": False}},
+        "comment": False,
+        "github_checks": False,
+    }
 
 
 def test_sharded_commands_and_the_aggregate_are_exact() -> None:
@@ -586,7 +637,7 @@ def test_another_endpoint_list_policy_or_step_name_is_refused(change: dict[str, 
 def test_the_correctness_jobs_block_egress_and_the_gate_allows_no_endpoint() -> None:
     """Hold every correctness job to its class, and the gate job to block mode with no endpoint."""
     classes = {name: "tooling" for name in CI_JOBS}
-    classes.update(validation="tooling-osv", gate="none")
+    classes.update(validation="tooling-osv", coverage="coverage", gate="none")
     for name, job in CI_JOBS.items():
         steps = job["steps"]
         assert isinstance(steps, list)

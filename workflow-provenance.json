@@ -197,6 +197,22 @@
         "bytes": 1053
       },
       "source_url": "https://github.com/actions/attest/tree/1e69f48acb82d1966a394da916b4c1698aa569d6"
+    },
+    {
+      "repo": "codecov/codecov-action",
+      "selected_tag": "v7.2.0",
+      "annotated_tag": "f3ae39a141e228eca6229d45c094122d5a7962ba",
+      "commit": "84b928902c8a96b3233d9019a0c1384c2a593d32",
+      "action_path": "action.yml",
+      "action_bytes": 14859,
+      "action_sha256": "c43dd3925004c1f7ac6813c61a7628886e04b21f9c882f017a9b2cd99f5be153",
+      "licence": {
+        "path": "LICENSE",
+        "spdx_id": "MIT",
+        "sha256": "096bd86f18693ad2f817e23c22fbd3aae35254e5efa8b33153430040fd68d327",
+        "bytes": 1069
+      },
+      "source_url": "https://github.com/codecov/codecov-action/tree/84b928902c8a96b3233d9019a0c1384c2a593d32"
     }
   ],
   "codeql_bundle": {
@@ -217,6 +233,16 @@
     "binary_sha256": "87e6e75195df5753f08c53b5c0a13694b8328edd8df009914ae9e29b5000162d",
     "licence_expression": "Apache-2.0 OR MIT",
     "licence_texts": "LICENSE-APACHE and LICENSE-MIT in the upstream repository at the release tag; the archive carries none"
+  },
+  "coverage_uploader": {
+    "version": "11.4.0",
+    "release_tag": "v11.4.0",
+    "file": "codecovcli_linux",
+    "bytes": 18466856,
+    "github_release_digest": "sha256:d52b21992a19872bc3fb3f2561eb90957a79fe33580e8467b53a48838e5c87e1",
+    "signature": "the publisher's signed SHA256SUM of the same release names the same digest; key 27034E7FDB850E0BBC2C62FF806BB28AED779869, checked once at selection",
+    "licence_expression": "Apache-2.0",
+    "licence_texts": "LICENSE in the upstream repository github.com/codecov/codecov-cli at the release tag; the program is run, not redistributed"
   },
   "semgrep_image": {
     "version": "1.190.0",
@@ -320,6 +346,12 @@
         "tuf-repo-cdn.sigstore.dev:443",
         "www.bestpractices.dev:443"
       ],
+      "coverage": [
+        "github.com:443",
+        "ingest.codecov.io:443",
+        "release-assets.githubusercontent.com:443",
+        "storage.googleapis.com:443"
+      ],
       "site-publication": [
         "github.com:443"
       ],
@@ -346,6 +378,14 @@
           "pages.yml publish": 12
         },
         "finding": "in the seven sibling repositories no recorded run of these jobs contacted an endpoint outside its class; GitHub's own services and the agent of the hosted machine are not listed"
+      },
+      {
+        "recorded_from": "2026-12-24",
+        "recorded_to": "2026-12-24",
+        "job_runs": {
+          "coverage publication of the sister repository rigor-foundry": 1
+        },
+        "finding": "the uploader 11.4.0 contacted ingest.codecov.io and storage.googleapis.com, and sentry.io for telemetry, which is switched off here; the downloads of the uploader and of its key from cli.codecov.io and keybase.io do not happen here, because the program comes from its GitHub release by digest"
       }
     ]
   },
@@ -358,7 +398,8 @@
     "The artifact and cache services that carry the shard plan, the check report, the shard reports and the timing record are maintained externally. The combine job verifies the evidence it receives; a timing-cache miss changes only the shard plan, never which tests run.",
     "The package publication job pins pypa/gh-action-pypi-publish by commit; that composite action runs its container image by a tag equal to the pinned commit, so the image digest is not enforced by the runner. PyPI's acceptance of an upload and its attestations are verified after publication, not by this check.",
     "Harden-Runner blocks each recorded job's network egress outside the endpoints its audit runs contacted and, by default, sends egress telemetry to StepSecurity's service. The two package publication jobs have no recorded run and stay in audit mode until a release run records them. The weekly external-link check stays in audit mode: it reaches whichever hosts the tracked documentation links to. The Semgrep job stays in audit mode as well: the registry chooses the delivery host of its images for each pull. The dependency-review, release build and fuzzing jobs stay in audit mode until enough of their runs have recorded the endpoints. A hosted run in block mode is not qualified here.",
-    "The release build runs for a release only: its second build, its signing job and the diagnostic tool on the hosted image are not observed before the first release that uses them."
+    "The release build runs for a release only: its second build, its signing job and the diagnostic tool on the hosted image are not observed before the first release that uses them.",
+    "The coverage job publishes the combined report on Codecov under the workflow's identity; the service's acceptance and display of a report are not qualified. The action resolves one more action, actions/github-script, by its own pinned commit. The job never decides the required result."
   ],
   "workflow_definitions_prepared": true,
   "complete_pipeline_wiring_qualified": false,
