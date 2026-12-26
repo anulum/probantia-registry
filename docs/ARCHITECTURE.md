@@ -34,7 +34,7 @@ Foundation qualification is in progress.
 
 ## Isolation
 
-- **Data, not code.** The repository holds records; its code is limited to CI validation, intake provenance and the projection generator.
+- **Data, not code.** The repository holds records; its code is limited to CI validation, intake provenance, the projection generator and the command that prints the declared design.
 - **Low-entropy restricted material** is published only as salted or keyed digests.
 - **Dependencies.** A dependency between the group's repositories is a pinned local release (a wheel and its digest), never a sibling path or an editable install, and it points one way only.
 

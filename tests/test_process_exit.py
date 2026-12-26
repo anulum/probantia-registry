@@ -79,8 +79,11 @@ def test_the_command_s_code_is_kept_and_a_refused_report_counts(
         with contextlib.redirect_stdout(full):
             assert run_main(lambda: _command(code, stops=stops)) == refused
         full.flush()
-    with contextlib.redirect_stdout(None):
-        assert run_main(lambda: _command(code, stops=stops)) == refused
+    with Path("/dev/null").open("w", encoding="utf-8") as closed:
+        pass
+    for absent in (None, closed):
+        with contextlib.redirect_stdout(absent):
+            assert run_main(lambda: _command(code, stops=stops)) == refused
 
 
 def test_a_command_that_stops_with_a_message_keeps_it() -> None:

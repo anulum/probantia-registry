@@ -36,7 +36,7 @@ def run_main(command: Callable[[], int]) -> int:
         the text. Help and an argument the parser refuses end with the parser's code by the same rule.
     """
     output: TextIO | None = sys.stdout
-    if output is None:
+    if output is None or output.closed:
         with contextlib.redirect_stdout(io.StringIO()):
             return max(3, _code(command))
     code = _code(command)

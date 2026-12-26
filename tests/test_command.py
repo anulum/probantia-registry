@@ -115,8 +115,11 @@ def test_run_empties_a_refused_output_and_reports_it(arguments: list[str], code:
         with contextlib.redirect_stdout(full):
             assert run(arguments) == code
         full.flush()
-    with contextlib.redirect_stdout(None):
-        assert run(arguments) == code
+    with Path("/dev/null").open("w", encoding="utf-8") as closed:
+        pass
+    for absent in (None, closed):
+        with contextlib.redirect_stdout(absent):
+            assert run(arguments) == code
 
 
 def test_run_writes_what_main_writes(tmp_path: Path) -> None:

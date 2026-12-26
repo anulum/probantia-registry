@@ -61,7 +61,7 @@ There is no append, project or withdraw command, no registered record format, an
 | Roster | Every attempted case in a frozen scope at a registry head, inside a databank or outside it |
 | Public projection | A sealed, generated view with three public states: public body, restricted shown by digest only, and absent |
 
-**Static imports:** only Probantia Admission and Congruentia Benchmark, for their validators in CI. A dependency between the group's repositories is a pinned local release (a wheel and its digest), never a sibling path or an editable install, and it points one way only.
+**Static imports allowed by the design, none of them made yet:** only Probantia Admission and Congruentia Benchmark, for their validators in CI. A dependency between the group's repositories is a pinned local release (a wheel and its digest), never a sibling path or an editable install, and it points one way only.
 
 **Records read without importing their code:**
 
@@ -70,7 +70,7 @@ There is no append, project or withdraw command, no registered record format, an
 | Domain projects | their records by digest; domain records are referenced, never copied |
 | The transparency log and run journal | inclusion proofs and checkpoints, operated outside this group |
 
-**Downstream:** Probantia and Probantia Agent Calibration read it by digest, never by import; the public projection is rendered read-only elsewhere.
+**Planned downstream:** Probantia and Probantia Agent Calibration read it by digest, never by import; the public projection is rendered read-only elsewhere.
 
 **Explicit non-claims and operating boundaries:**
 
@@ -106,7 +106,7 @@ The [documentation](https://anulum.github.io/probantia-registry/) has a tutorial
 
 **Not claimed:**
 
-- a hosted service or released package;
+- a hosted service or a package on PyPI;
 - a stored record, a roster or a public projection.
 
 ## Licence

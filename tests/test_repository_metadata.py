@@ -12,6 +12,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -30,7 +31,7 @@ from check_repository_metadata import (
     validate_repository_metadata,
 )
 from documentation_policy import CONCEPT_DOI as DOCUMENTED_DOI
-from probantia_registry import __version__
+from probantia_registry import __version__, describe
 from probantia_registry.describe import CONCEPT_DOI, DISTRIBUTION, REPOSITORY
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -483,3 +484,19 @@ def test_the_packaged_descriptor_is_the_repository_descriptor() -> None:
     assert (DISTRIBUTION, __version__) == (project["name"], project["version"])
     assert REPOSITORY == json.loads(packaged.read_text(encoding="utf-8"))["repository_name"]
     assert CONCEPT_DOI == DOCUMENTED_DOI
+
+
+def test_the_reference_names_every_code_of_the_command(tmp_path: Path) -> None:
+    """Keep the table of the describe reference equal to the codes the command really reports."""
+    reported = {}
+    for name, content in (("absent", None), ("text", b"not JSON"), ("list", b"[]")):
+        package = tmp_path / name
+        package.mkdir()
+        if content is not None:
+            (package / "descriptor.json").write_bytes(content)
+        for arguments in ([], ["unexpected"]):
+            stream = io.StringIO()
+            exit_code = describe.main(arguments, output=stream, package=package)
+            reported[json.loads(stream.getvalue())["code"]] = str(exit_code)
+    page = (ROOT / "docs" / "api" / "describe.md").read_text(encoding="utf-8")
+    assert dict(re.findall(r"^\| `(\w+)` \| (\d) \|", page, re.MULTILINE)) == reported

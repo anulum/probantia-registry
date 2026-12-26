@@ -117,7 +117,7 @@ def run(argv: Sequence[str] | None = None) -> int:
     standard output leads there afterwards.
     """
     output: TextIO | None = sys.stdout
-    if output is None:
+    if output is None or output.closed:
         return max(3, main(argv, output=io.StringIO()))
     code = main(argv, output=output)
     try:
