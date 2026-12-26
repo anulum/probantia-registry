@@ -9,11 +9,10 @@
 
 from __future__ import annotations
 
+import cProfile
 import json
 import re
-import sys
 from pathlib import Path
-from types import CodeType, FrameType
 
 import pytest
 
@@ -27,20 +26,10 @@ BUILD = (ROOT / ".clusterfuzzlite/build.sh").read_text(encoding="utf-8")
 
 
 def _compared(data: bytes) -> bool:
-    """Run the check and return whether it held the document's canonical form to the independent encoder."""
-    entered: list[CodeType] = []
-
-    def note(frame: FrameType, event: str, _argument: object) -> None:
-        if event == "call":
-            entered.append(frame.f_code)
-
-    before = sys.getprofile()
-    sys.setprofile(note)
-    try:
-        check_strict_json(data)
-    finally:
-        sys.setprofile(before)
-    return require_canonical_form.__code__ in entered
+    """Run the check and return whether it came to the comparison of the canonical form."""
+    profile = cProfile.Profile()
+    profile.runcall(check_strict_json, data)
+    return any(entry.code is require_canonical_form.__code__ for entry in profile.getstats())
 
 
 @pytest.mark.parametrize(
@@ -54,7 +43,7 @@ def _compared(data: bytes) -> bool:
     ],
 )
 def test_accepted_documents_keep_their_canonical_form(data: bytes) -> None:
-    """Accept and compare values of every kind, inside and outside the range of the independent encoder."""
+    """Accept values of every kind and come to the comparison, which the independent encoder joins for ASCII."""
     assert _compared(data)
 
 

@@ -203,12 +203,13 @@ def test_actual_secret_scanner_uses_only_public_projection(tmp_path: Path) -> No
 def test_a_planted_secret_is_found_whatever_the_caller_configures(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, setting: str
 ) -> None:
-    """Fail for a key in a public file, although the caller names a configuration without rules."""
+    """Pass without a key and fail with one, although the caller names a configuration without rules."""
     _whole_checkout(tmp_path)
     configuration = tmp_path / "none.toml"
     configuration.write_text('title = "no rules"\n', encoding="utf-8")
     value = str(configuration) if setting == "GITLEAKS_CONFIG" else configuration.read_text("utf-8")
     monkeypatch.setenv(setting, value)
+    assert run_check(tmp_path, "gitleaks").exit_code == 0
     with (tmp_path / "README.md").open("a", encoding="utf-8") as stream:
         stream.write("AKIA" + "QYLPMN5HHHFPZAM2\n")  # no key of anyone, in the form of one
     result = run_check(tmp_path, "gitleaks")

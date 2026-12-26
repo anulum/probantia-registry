@@ -260,8 +260,10 @@ def _text_issues(name: str, text: str, years: range, *, sidecar: bool) -> list[S
     stated = _header_years(text, name.lower().endswith(".md"), sidecar, years)
     if not stated:
         reasons.append(SourceIssue(name, "native_header_invalid"))
+    # In Markdown a hash sign stands in headings and prose; a declaration there has its own line or its own comment.
+    before = r"<!--\s*" if name.lower().endswith(".md") else r"#\s*"
     declarations = re.findall(
-        r"(?m)(?:^\s*|#\s*)" + re.escape(LICENCE_TAG) + r":\s*(.+?)\s*$", text
+        rf"(?m)(?:^\s*|{before}){re.escape(LICENCE_TAG)}:\s*(.+?)\s*(?:-->)?\s*$", text
     )
     if declarations != ["AGPL-3.0-or-later"]:
         reasons.append(SourceIssue(name, "licence_declaration_conflict"))

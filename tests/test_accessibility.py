@@ -315,7 +315,7 @@ def test_a_failing_browser_reports_its_status_and_the_end_of_its_error(
     first, tail = capsys.readouterr().err.split("; end of its standard error:\n")
     assert first.startswith("index.html: the browser exited with status -")
     assert len(tail.encode()) == DIAGNOSTIC_BYTES + 1
-    assert re.match(r"\s*\d+:\tfind library=", tail) is None
+    assert re.match(r"[ \d]{10}:\tfind library=", tail) is None
 
 
 @pytest.mark.parametrize(

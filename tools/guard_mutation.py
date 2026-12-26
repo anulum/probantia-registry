@@ -287,6 +287,7 @@ def _modules(expectations: object) -> list[dict[str, object]] | BoundaryIssue:
             and isinstance(module.get("guards"), list)
             for module in modules
         )
+        or len({module["path"] for module in modules}) != len(modules)
     ):
         return BoundaryIssue(EXPECTATIONS, "expectations_invalid", 4)
     return modules

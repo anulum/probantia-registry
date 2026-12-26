@@ -99,8 +99,8 @@ def test_every_rule_has_a_planted_violation_that_runs_first() -> None:
     assert SCRIPT.index("semgrep scan --test") < SCRIPT.index("semgrep scan --oss-only")
 
 
-def test_every_tracked_python_file_is_scanned() -> None:
-    """The scan takes its files from Git, wherever they lie; the judgement above counts the same list."""
+def test_the_scan_list_is_every_tracked_python_file() -> None:
+    """The list comes from Git, wherever the files lie; the script itself counts what was scanned."""
     assert re.findall(r"(?m)^git ls-files (.+)$", SCRIPT) == ["-z -- '*.py' > \"$WORK/files\""]
 
 

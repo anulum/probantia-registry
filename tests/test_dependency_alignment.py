@@ -398,10 +398,12 @@ def test_selected_base_interpreter_requires_a_virtual_environment(
     assert actual.returncode == 3, actual.stdout + actual.stderr
     report = json.loads(actual.stdout)
     assert report["status"] == "unavailable"
-    codes = {reason["code"] for reason in report["reasons"]}
+    found = {(reason["path"], reason["code"]) for reason in report["reasons"]}
+    codes = {code for _, code in found}
     assert "virtual_environment_required" in codes
     assert "interpreter_not_selected" not in codes
-    assert ("input_unavailable" in codes) is (receipt == "missing")
+    unread = ("dependency-provenance.json", "input_unavailable")  # the packages are unavailable too
+    assert (unread in found) is (receipt == "missing")
 
 
 @pytest.mark.parametrize("args", [("--root",), ("--json=received",), ("--unknown",)])

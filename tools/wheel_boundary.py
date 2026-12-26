@@ -605,7 +605,7 @@ def check_boundary(
         cases = json.loads((root / CASES).read_text(encoding="utf-8"))["cases"]
         locked = _lock_names(root)
         package = _package_files(root, project)
-    except (OSError, UnicodeError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, RecursionError):
         return (BoundaryIssue(CASES, "boundary_inputs_unavailable", 3),), {}
     issues: list[BoundaryIssue] = []
     if project.distribution in locked or project.import_name.replace("_", "-") in locked:

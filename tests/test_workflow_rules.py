@@ -319,7 +319,7 @@ def test_publication_job_cannot_gain_or_lose_a_step() -> None:
 
 @pytest.mark.parametrize("filename", sorted(APPROVED_OPERATIONS))
 def test_publication_action_and_identity_token_are_refused_in_read_only_jobs(filename: str) -> None:
-    """Keep the publishing action and its identity token out of every read-only workflow."""
+    """Keep the publishing action and its identity token out of every workflow whose steps are selected singly."""
     publication_steps = _publication()["steps"]
     assert isinstance(publication_steps, list)
     job = _job(filename)

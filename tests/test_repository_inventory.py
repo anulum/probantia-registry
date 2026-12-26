@@ -207,9 +207,7 @@ def test_malformed_unqualified_or_unknown_inventory_never_qualifies(
     (candidate / "capability-inventory.json").write_bytes(raw)
     report = inventory_operation(candidate)
     found = {x.code for x in report.reasons if x.path == "capability-inventory.json"}
-    assert code in found and not found & {"invalid_inventory_json", "inventory_not_selected"} - {
-        code
-    }
+    assert found & {"invalid_inventory_json", "inventory_not_selected"} == {code}
     assert report.exit_code != 0
 
 

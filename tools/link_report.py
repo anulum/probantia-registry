@@ -52,8 +52,6 @@ def _read(path: Path) -> dict[str, Any]:
 
 def _failures(document: dict[str, Any]) -> list[dict[str, object]]:
     """Return place, address and answer of every failed link of a complete report, or raise ValueError."""
-    if document["total"] - document["excludes"] - document["unsupported"] < 1:
-        raise ValueError("no_link_was_checked")
     if document["total"] != sum(document[name] for name in OUTCOMES):
         raise ValueError("report_incomplete")
     failures: list[dict[str, object]] = []
@@ -93,13 +91,15 @@ def verdict(report: Path) -> dict[str, object]:
     try:
         document = _read(report)
         failures = _failures(document)
+        refusal = {"url": FUNDING_PAGE, "answer": FORBIDDEN}
+        unverified = [link for link in failures if refusal.items() <= link.items()]
+        findings = [link for link in failures if link not in unverified]
+        if not findings and document["successful"] < 1:
+            raise ValueError("no_link_was_checked")
     except (AttributeError, KeyError, TypeError):
         return {"gate": "external_links", "status": "unavailable", "reason": "report_malformed"}
     except ValueError as error:
         return {"gate": "external_links", "status": "unavailable", "reason": str(error)}
-    refusal = {"url": FUNDING_PAGE, "answer": FORBIDDEN}
-    unverified = [link for link in failures if refusal.items() <= link.items()]
-    findings = [link for link in failures if link not in unverified]
     return {
         "gate": "external_links",
         "status": "refused" if findings else "pass",

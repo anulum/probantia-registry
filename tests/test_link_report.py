@@ -153,7 +153,11 @@ def _with(member: str, value: object) -> dict[str, Any]:
         ("{}", "report_malformed"),
         (_with("error_map", None), "report_malformed"),
         (_with("error_map", {"README.md": [{"url": FUNDING_PAGE}]}), "report_malformed"),
-        (_with("total", 0), "no_link_was_checked"),
+        ({**_report(), "total": 0, "successful": 0, "excludes": 0}, "no_link_was_checked"),
+        (
+            {**_with("successful", 0), "excludes": 65},
+            "no_link_was_checked",
+        ),
         ({**_report(), "successful": 0, "excludes": 65}, "no_link_was_checked"),
         ({**_report(), "successful": 0, "unsupported": 29}, "no_link_was_checked"),
         (_with("total", 67), "report_incomplete"),

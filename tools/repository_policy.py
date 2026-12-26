@@ -267,8 +267,9 @@ PUBLIC_PATHS = REQUIRED_PATHS | frozenset(
 #: The recorded reports of one test module. The snapshot library writes and reads the file as a whole, so it has no header.
 RECORDED_TEXTS = re.compile(r"tests/__snapshots__/test_[a-z0-9_]+\.ambr")
 
-#: Every heading of the second level of the changelog, and the form a section of it has.
-_SECOND_LEVEL = re.compile(r"(?m)^##(?!#)[ \t]*(.*)$")
+#: A block of code in the changelog, every heading of the second level outside one, and the form a section has.
+_FENCED = re.compile(r"(?ms)^(`{3,}|~{3,})[^\n]*\n.*?^\1[`~]*[ \t]*$")
+_SECOND_LEVEL = re.compile(r"(?m)^ {0,3}##(?:[ \t]+(.*))?$")
 _BRACKETED = re.compile(r"\[([^\]]*)\](.*)")
 
 #: A changelog fragment, the entry of one user-visible change that a release compiles into CHANGELOG.md. Fragments come
@@ -389,7 +390,8 @@ def release_headings(text: str) -> list[tuple[str, str]] | None:
         ``Unreleased`` or a version, and what follows its brackets, in the order of the file. None when a
         heading of the second level has another form.
     """
-    headings = [_BRACKETED.fullmatch(heading) for heading in _SECOND_LEVEL.findall(text)]
+    prose = _FENCED.sub("", text)
+    headings = [_BRACKETED.fullmatch(heading) for heading in _SECOND_LEVEL.findall(prose)]
     found = [(match.group(1), match.group(2)) for match in headings if match is not None]
     return found if len(found) == len(headings) else None
 

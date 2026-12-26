@@ -220,7 +220,7 @@ def test_inputs_refuse_links_absence_and_excess(tmp_path: Path) -> None:
 def test_plan_refuses_an_unadmissible_count_or_an_existing_output(
     pytester: pytest.Pytester, tmp_path: Path
 ) -> None:
-    """Refuse zero shards, more shards than modules, an existing output directory and a file that takes nothing."""
+    """Refuse zero shards, more shards than modules, an existing output directory and a file that cannot be written."""
     root = _repository(pytester)
     for count in (0, 5):
         with pytest.raises(ShardRefusal) as refused:

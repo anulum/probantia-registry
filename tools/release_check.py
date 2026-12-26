@@ -381,7 +381,8 @@ def check_tag(root: Path, tag: str, ref: str) -> str:
     if changes:
         raise ReleaseRefusal("tag", "working_tree_changed")
     code, _ = _git(root, "merge-base", "--is-ancestor", tagged, "refs/remotes/origin/main")
-    if code == 1:
+    # A clone without its whole history cannot tell a commit beside main from one below it.
+    if code == 1 and _git(root, "rev-parse", "--is-shallow-repository")[1] != "true":
         raise ReleaseRefusal("tag", "tag_not_on_main")
     if code != 0:
         raise ReleaseRefusal("git", "main_unavailable", 3)
@@ -408,7 +409,7 @@ def _release_files(digests: dict[str, str]) -> list[str]:
     """Return the names of a complete release: the archive and the wheel of one version, and nothing else."""
     archives = [name for name in digests if name.endswith(".tar.gz")]
     version = archives[0].removeprefix(f"{PACKAGE}-").removesuffix(".tar.gz") if archives else ""
-    if sorted(digests) != expected_files(version):
+    if not VERSION.fullmatch(version) or sorted(digests) != expected_files(version):
         raise ReleaseRefusal("dist", "distribution_files_not_selected")
     return sorted(digests)
 

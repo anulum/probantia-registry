@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from functools import cached_property
 from html.parser import HTMLParser
@@ -27,7 +28,7 @@ class HtmlDocument:
     headings : frozenset of str
         Ids declared by heading elements.
     text : tuple of tuple of str and bool
-        Nonempty text fragments and whether each occurs in a preformatted block.
+        Text fragments and whether each occurs in a preformatted block; blank ones only from such a block.
         Comments, script and style bodies are excluded.
     article : tuple of str
         The fragments inside an article element, without the renderer's links to a heading.
@@ -44,6 +45,12 @@ class HtmlDocument:
     def visible_text(self) -> str:
         """Return decoded visible text with normalised whitespace, composed at the first use."""
         return " ".join(" ".join(value for value, _ in self.text).split())
+
+    @property
+    def command_text(self) -> str:
+        """Return the visible text in which a preformatted block keeps its lines, each a command of its own."""
+        lines = (value if kept else " ".join(value.split()) for value, kept in self.text)
+        return re.sub(r"[^\S\n]+", " ", " ".join(lines))
 
     @property
     def article_text(self) -> str:
@@ -94,7 +101,7 @@ class _Parser(HTMLParser):
             self._heading_link = False
 
     def handle_data(self, data: str) -> None:
-        if not self._ignored and data.strip():
+        if not self._ignored and (data.strip() or self._pre):
             self.text.append((data, self._pre > 0))
             if self._article and not self._heading_link:
                 self.article.append(data)

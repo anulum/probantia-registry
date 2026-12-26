@@ -220,6 +220,16 @@ def test_additional_conflicting_native_spdx_is_not_hidden_by_a_valid_header(
     } in _api(candidate, 2)
 
 
+def test_markdown_declares_its_licence_on_a_line_or_in_a_comment(candidate: Path) -> None:
+    """Take a quoted source header for prose, and a second comment for a second declaration."""
+    page = candidate / "README.md"
+    before = page.read_text(encoding="utf-8")
+    page.write_text(f"{before}\nA script starts with `# {LICENCE_TAG}: MIT`.\n", encoding="utf-8")
+    assert _api(candidate, 0) == []
+    page.write_text(f"{before}\nText. <!-- {LICENCE_TAG}: MIT -->\n", encoding="utf-8")
+    assert _api(candidate, 2) == [{"path": "README.md", "code": "licence_declaration_conflict"}]
+
+
 def test_real_shebang_and_unicode_source_name_keep_native_header_semantics(candidate: Path) -> None:
     """Accept a real executable prefix and UTF-8 source filename with the full original header."""
     path = candidate / "tools" / "données.py"

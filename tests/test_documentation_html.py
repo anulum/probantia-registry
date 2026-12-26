@@ -29,6 +29,8 @@ def test_links_anchors_headings_entities_comments_and_preformatted_text() -> Non
     assert document.visible_text == "Hello & world jump ordinary empty first nested last ending"
     assert document.visible_text is document.visible_text, "the text is composed again at every use"
     assert [text for text, pre in document.text if pre] == ["first", "nested", "last"]
+    lines = inspect_html("<p>one\ntwo</p><pre><b>a</b>  <i>b</i>\n<b>c</b></pre>")
+    assert (lines.visible_text, lines.command_text) == ("one two a b c", "one two a b \n c")
 
 
 def test_actual_native_page_exposes_real_api_anchors_and_no_source_header() -> None:

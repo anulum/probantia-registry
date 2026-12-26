@@ -57,7 +57,7 @@ def test_the_container_is_the_runner_os_pinned_by_digest_without_privilege() -> 
 
 
 def test_setup_exports_the_container_environment() -> None:
-    """Export, while setting up, the container's values except the two that only the tests read."""
+    """Export, while setting up, the container's values except the two that no step of it needs."""
     document = json.loads(CONTAINER.read_text(encoding="utf-8"))
     exported = {line for line in _code() if line.startswith("export ")}
     assert exported == {'export PATH="${TOOLS}:${PATH}"'} | {

@@ -286,8 +286,8 @@ def test_the_scan_command_and_environment_leave_nothing_to_choose(
 ) -> None:
     """Replace the scanner's configuration by an empty one and withhold its own variables, and only those.
 
-    The one variable the scanner has names the database of a scan without the service, which an audit never makes, so
-    no result of an audit could show that it was withheld.
+    The scanner's only variable names a local database. An audit never uses one, so its result cannot show that the
+    variable was withheld.
     """
     monkeypatch.setenv("OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY", "/elsewhere")
     assert scanner_environment() == {

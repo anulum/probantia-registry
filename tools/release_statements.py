@@ -88,7 +88,9 @@ def lifecycle(root: Path) -> dict[str, object]:
         The CLE 1.0.0 document: the release and, after the first one, the end of support of every earlier version.
     """
     version = check_version(root)
-    moment = datetime.fromisoformat(repository_query(root, "log", "-1", "--format=%cI"))
+    # Git writes the state of a signature before the date when the user's settings ask for it.
+    query = ("log", "-1", "--no-show-signature", "--format=%cI")
+    moment = datetime.fromisoformat(repository_query(root, *query))
     when = moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     common = {"effective": when, "published": when}
     events: list[dict[str, object]] = [{"id": 1, "type": "released", "version": version, **common}]

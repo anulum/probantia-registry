@@ -278,6 +278,15 @@ def test_tag_must_be_annotated_on_the_unchanged_checked_out_commit_on_main(
     with pytest.raises(ReleaseRefusal) as beside_main:
         check_tag(release, tag, f"refs/tags/{tag}")
     assert (beside_main.value.code, beside_main.value.exit_code) == ("tag_not_on_main", 2)
+    ahead = _git(release, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "ahead")
+    _git(release, "update-ref", "refs/heads/ahead", ahead)
+    short = release.parent / "short"
+    options = ("--depth=1", "--no-single-branch", f"--branch={tag}")
+    _git(release.parent, "clone", "-q", *options, release.as_uri(), str(short))
+    _git(short, "update-ref", "refs/remotes/origin/main", ahead)
+    with pytest.raises(ReleaseRefusal) as shallow:
+        check_tag(short, tag, f"refs/tags/{tag}")
+    assert (shallow.value.code, shallow.value.exit_code) == ("main_unavailable", 3)
     _git(release, "update-ref", "refs/remotes/origin/main", head)
     assert check_tag(release, tag, f"refs/tags/{tag}") == f"{version} {head}"
     fragment = release / "changelog.d/left-over.added.md"
@@ -429,8 +438,9 @@ def test_two_builds_must_be_identical(tmp_path: Path) -> None:
         expected_files("1.0.0")[1:],
         [expected_files("1.0.0")[0], expected_files("2.0.0")[1]],
         [*expected_files("1.0.0"), "other.txt"],
+        expected_files(""),
     ],
-    ids=["nothing", "wheel", "archive", "two-versions", "one-more"],
+    ids=["nothing", "wheel", "archive", "two-versions", "one-more", "no-version"],
 )
 def test_anything_but_one_whole_release_is_refused(tmp_path: Path, names: list[str]) -> None:
     """Refuse a population that agrees with its manifest and with a second build, but is no release."""

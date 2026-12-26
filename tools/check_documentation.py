@@ -99,12 +99,13 @@ def changelog_admitted(text: str, package_version: str, lifecycle: str) -> bool:
 
 # A whole install command: it starts the text or follows whitespace, an opening bracket or a quote, and
 # it ends the text or is followed by whitespace, a closing bracket, a quote or sentence punctuation that
-# itself ends the text or precedes whitespace. It may not go on, even after whitespace or an opening
-# parenthesis, into a version specifier, an extra, a direct reference or an option.
+# itself ends the text or precedes whitespace. It may not go on, even after a space or an opening
+# parenthesis, into a version specifier, an extra, a direct reference, an option or another line.
 RELEASE_COMMAND = re.compile(
     r"(?<![^\s(`'\"])(?:"
     + "|".join(re.escape(command) for command in sorted(RELEASE_COMMANDS, key=len, reverse=True))
-    + r")(?=\Z|[\s)`'\"]|[.,;:!?](?:\Z|\s))(?!\s*\(?\s*[@<>=!~\[]|\s+--?[A-Za-z])"
+    + r")(?=\Z|[\s)`'\"]|[.,;:!?](?:\Z|\s))"
+    + r"(?![^\S\n]*\(?[^\S\n]*[@<>=!~\[\\]|[^\S\n]+[\"'`]?--?[A-Za-z])"
 )
 
 
@@ -114,7 +115,7 @@ def unsupported_claim(text: str, lifecycle: str, version: str) -> bool:
     Parameters
     ----------
     text : str
-        Visible text of a document.
+        Visible text of a document, with the line breaks of its commands.
     lifecycle : str
         The repository's declared lifecycle.
     version : str
@@ -468,7 +469,7 @@ def validate_documentation(root: Path) -> DocumentationReport:
             reasons.append(DocumentationIssue(name, "document_content_empty"))
         if FORBIDDEN_TEXT.search(doc.visible_text) or FORBIDDEN_TEXT.search(_without_header(text)):
             reasons.append(DocumentationIssue(name, "private_or_provenance_text_visible"))
-        if unsupported_claim(doc.visible_text, LIFECYCLE, version):
+        if unsupported_claim(doc.command_text, LIFECYCLE, version):
             reasons.append(DocumentationIssue(name, "unsupported_publication_claim"))
         if name == "CHANGELOG.md" and not changelog_admitted(text, version, LIFECYCLE):
             reasons.append(DocumentationIssue(name, "release_not_selected"))
@@ -494,7 +495,7 @@ def validate_documentation(root: Path) -> DocumentationReport:
                 html[name] = inspect_html(text)
                 if FORBIDDEN_TEXT.search(html[name].visible_text):
                     reasons.append(DocumentationIssue(name, "private_or_provenance_text_visible"))
-                if unsupported_claim(html[name].visible_text, LIFECYCLE, version):
+                if unsupported_claim(html[name].command_text, LIFECYCLE, version):
                     reasons.append(DocumentationIssue(name, "unsupported_publication_claim"))
     if not html:
         reasons.append(DocumentationIssue(".tool-cache/site", "rendered_html_unavailable", 3))

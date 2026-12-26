@@ -48,15 +48,16 @@ ANALYSIS = {
 }
 
 
-def _git(root: Path, *arguments: str) -> None:
-    subprocess.run(
+def _git(root: Path, *arguments: str) -> str:
+    return subprocess.run(
         ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *arguments],
         cwd=root,
         env={"PATH": "/usr/bin:/bin", "GIT_COMMITTER_DATE": MOMENT, "GIT_AUTHOR_DATE": MOMENT},
         capture_output=True,
+        text=True,
         check=True,
         timeout=300,
-    )
+    ).stdout
 
 
 @pytest.fixture
@@ -155,6 +156,19 @@ def test_the_tags_of_a_clone_change_nothing(release: Path) -> None:
     for tag in ("v0.0.0", "v" + check_version(release), "v99.0.0", "nightly"):
         _git(release, "tag", tag)
     assert lifecycle(release) == without
+
+
+def test_a_signature_shown_by_the_user_s_settings_changes_nothing(release: Path) -> None:
+    """Read the date of a signed commit although the settings let Git write about its signature first."""
+    expected = lifecycle(release)
+    head, message = _git(release, "cat-file", "commit", "HEAD").split("\n\n", 1)
+    signature = "gpgsig -----BEGIN SSH SIGNATURE-----\n AAAA\n -----END SSH SIGNATURE-----"
+    (release.parent / "signed").write_text(f"{head}\n{signature}\n\n{message}", encoding="utf-8")
+    signed = _git(release, "hash-object", "-t", "commit", "-w", str(release.parent / "signed"))
+    _git(release, "reset", "-q", "--soft", signed.strip())
+    _git(release, "config", "log.showSignature", "true")
+    assert _git(release, "log", "-1", "--format=%cI").startswith("No signature\n")
+    assert lifecycle(release) == expected
 
 
 def test_a_checkout_without_history_has_no_lifecycle(release: Path) -> None:

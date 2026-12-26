@@ -339,6 +339,11 @@ def test_a_tracked_file_that_cannot_be_read_is_unavailable(outside: Path) -> Non
             {"modules": [{"path": "src/pkg/mod.py", "tests": [], "guards": []}]},
             "expectations_invalid",
         ),
+        (
+            guard_mutation.EXPECTATIONS,
+            {"modules": [{"path": "src/pkg/mod.py", "tests": ["t"], "guards": []}] * 2},
+            "expectations_invalid",
+        ),
         (guard_mutation.EXPECTATIONS, [], "expectations_invalid"),
         (guard_mutation.EQUIVALENTS, {"equivalents": {}}, "equivalents_invalid"),
         (

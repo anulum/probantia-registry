@@ -134,7 +134,7 @@ def test_an_optimised_interpreter_is_refused_and_a_normal_one_passes(tmp_path: P
 
 
 def test_narrowing_options_are_recorded(pytester: pytest.Pytester, tmp_path: Path) -> None:
-    """State a deselection, a keyword, a marker expression, the last failures and stop-at-first-failure."""
+    """State a deselection, a keyword, a marker, the last failures alone or first, and stop-at-first-failure."""
     pytester.makeini("[pytest]\n")
     pytester.makepyfile(test_sample="def test_pass():\n    pass\n\n\ndef test_other():\n    pass\n")
     target = tmp_path / "observations.jsonl"

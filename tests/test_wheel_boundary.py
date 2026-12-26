@@ -175,7 +175,7 @@ def test_valid_and_unreadable_wheels(tmp_path: Path) -> None:
 
 
 def test_wheel_member_and_metadata_refusals(tmp_path: Path) -> None:
-    """Refuse stray members, missing files, missing metadata and each differing field."""
+    """Refuse stray members, missing files and each differing field of the metadata."""
     members = {
         "example_pkg/__init__.py": b"",
         "tools/leak.py": b"",
@@ -207,7 +207,7 @@ def test_wheel_member_and_metadata_refusals(tmp_path: Path) -> None:
 def test_a_wheel_without_one_of_its_files_is_refused(
     tmp_path: Path, name: str, expected: str
 ) -> None:
-    """Refuse a wheel from which one file that every wheel here holds is missing."""
+    """Refuse a wheel that lacks one of the files every wheel must hold."""
     wheel = tmp_path / "less.whl"
     with (
         zipfile.ZipFile(make_wheel(tmp_path / "ok.whl")) as whole,
@@ -340,7 +340,7 @@ def test_record_refusals(tmp_path: Path) -> None:
 def test_boundary_refusals_before_building(
     tmp_path: Path, outside_base: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Refuse an invalid root, a missing project, an inside temporary base and missing cases."""
+    """Refuse an invalid root, a missing project, an inside temporary base and unreadable or missing cases."""
     assert check_boundary(Path("bad\0root")) == (
         (BoundaryIssue("invocation", "invalid_root", 4),),
         {},
@@ -352,8 +352,11 @@ def test_boundary_refusals_before_building(
     assert check_boundary(ROOT)[0] == (BoundaryIssue("TMPDIR", "temporary_inside_checkout"),)
     use_temporary_directory(monkeypatch, outside_base)
     project = make_project(tmp_path / "project")
+    unread = (BoundaryIssue(CASES, "boundary_inputs_unavailable", 3),)
+    (project / CASES).write_text("[" * 100_000, encoding="utf-8")
+    assert check_boundary(project)[0] == unread
     (project / CASES).unlink()
-    assert check_boundary(project)[0] == (BoundaryIssue(CASES, "boundary_inputs_unavailable", 3),)
+    assert check_boundary(project)[0] == unread
 
 
 #: A package that lets the probe print its report and then fails the process.
