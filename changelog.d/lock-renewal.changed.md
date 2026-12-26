@@ -9,5 +9,5 @@ PROBANTIA-REGISTRY — changelog entry
 -->
 
 Six packages of the development lock (hypothesis 6.179.0, markdown 3.11.5, pydoclint 0.12.1, rpds-py 2026.12.2,
-types-jsonschema 4.26.0.20261224 and types-PyYAML 6.0.12.20261226) and the three images that build and run the fuzz targets move to their newest
-releases.
+types-jsonschema 4.26.0.20261224 and types-PyYAML 6.0.12.20261226) and the three images that build and run the fuzz
+targets move to their newest releases.
