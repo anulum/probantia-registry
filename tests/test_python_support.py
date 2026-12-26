@@ -14,8 +14,9 @@ import tomllib
 from pathlib import Path
 
 from packaging.specifiers import SpecifierSet
+from packaging.version import Version
 
-from scheduled_workflow_rules import LANES
+from scheduled_workflow_rules import LANES, PRERELEASE_PYTHON
 from workflow_rules import SETUP_UV_INPUTS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,6 +44,18 @@ def test_every_declared_version_is_tested_and_no_other() -> None:
         if any(DECLARED.contains(f"3.{minor}.{patch}") for patch in range(100))
     }
     assert {version.rpartition(".")[0] for version in tested} == declared
+    named = [str(name).rpartition(" :: ") for name in PROJECT["project"]["classifiers"]]
+    assert {
+        last for first, _, last in named if first == "Programming Language :: Python"
+    } == declared
+
+
+def test_the_next_interpreter_is_tested_before_its_release_and_not_declared() -> None:
+    """The weekly pre-release is the one after the range; its release calls for a decision here."""
+    newest = max(Version(version) for version in _tested())
+    following = Version(PRERELEASE_PYTHON)
+    assert following.is_prerelease and not DECLARED.contains(PRERELEASE_PYTHON, prereleases=True)
+    assert (following.major, following.minor) == (newest.major, newest.minor + 1)
 
 
 def test_the_static_tools_check_the_oldest_declared_version() -> None:
@@ -54,16 +67,17 @@ def test_the_static_tools_check_the_oldest_declared_version() -> None:
 
 
 def test_the_lowest_lane_runs_the_oldest_declared_release() -> None:
-    """The lane with the lowest versions starts at the first release of the range, every other job at the selected one."""
-    lanes = {lane["lane"]: lane["python-version"] for lane in LANES}
+    """The lane with the lowest versions starts at the first release of the range, and one lane runs the selected one."""
+    lanes = [(lane["lane"], lane["python-version"]) for lane in LANES]
     oldest = next(
         f"3.{n}.{patch}"
         for n in range(100)
         for patch in range(100)
         if DECLARED.contains(f"3.{n}.{patch}")
     )
-    assert lanes == {"lowest": oldest, "locked": SETUP_UV_INPUTS["python-version"]}
-    assert _tested() == set(lanes.values())
+    assert [version for lane, version in lanes if lane == "lowest"] == [oldest]
+    assert ("locked", SETUP_UV_INPUTS["python-version"]) in lanes
+    assert _tested() == {version for _, version in lanes}
 
 
 def test_the_rejection_runtime_is_outside_the_declared_range() -> None:

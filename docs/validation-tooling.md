@@ -390,9 +390,9 @@ Every page repeats the reservation of text and data mining from `NOTICE.md` as a
 
 ## Package compatibility
 
-`make package-tests` builds the wheel, installs it into an environment of its own and runs the package's tests there, so they meet the installed files and not the checkout. `PACKAGE_LANE` chooses the versions installed beside it: `locked` takes those of the development lock, `lowest` the lowest ones the package admits, and `newest` the newest released ones. The package has no dependencies today, so the lowest lane shows that it needs nothing but the interpreter and will matter with the first dependency.
+`make package-tests` builds the wheel, installs it into an environment of its own and runs the package's tests there, so they meet the installed files and not the checkout. Every test file that needs only the package and the test tools installed beside it belongs to them, and a test refuses a list that leaves one out. `PACKAGE_PYTHON` chooses the interpreter, by default the one of the checkout's environment. `PACKAGE_LANE` chooses the versions installed beside it: `locked` takes those of the development lock, `lowest` the lowest ones the package admits, and `newest` the newest released ones. The package has no dependencies today, so the lowest lane shows that it needs nothing but the interpreter and will matter with the first dependency.
 
-The workflow `compatibility.yml` runs the lowest lane on x86-64 and the locked lane on ARM64 for every push to main. Once a week it also runs the newest lane. That lane is outside the lock on purpose: a failure there announces a coming incompatibility and says nothing about the pinned state.
+For every push to main the workflow `compatibility.yml` runs the lowest lane on the oldest supported CPython, and the locked lane on ARM64 and on CPython 3.14.11 and 3.15.3. Once a week it also runs the newest lane, on the selected CPython and on the next one while that is in pre-release, today 3.16.0a3. These weekly runs are outside the lock on purpose: a failure there announces a coming incompatibility and says nothing about the pinned state.
 
 ## Timing report
 
@@ -427,7 +427,9 @@ The check is `tools/fuzz_checks.py`. The tests run it on the documents worth kee
 
 ## Supported Python versions
 
-The package supports exactly the CPython versions its workflows run, and its `requires-python` states them. Today that is CPython 3.13 from 3.13.16: the compatibility lane with the lowest versions runs the package's tests on 3.13.16, and every other job runs on 3.13.18, the release selected for development. A version is added to the range together with the workflow that runs the whole suite on it, never before, and `tests/test_python_support.py` refuses a range and workflows that disagree. The runtime of the rejection tests is outside the range on purpose.
+The package supports exactly the CPython versions its workflows run, and its `requires-python` and its classifiers state them. Today these are CPython 3.13 from 3.13.16, 3.14 and 3.15: compatibility lanes run the package's tests on 3.13.16, 3.14.11 and 3.15.3, and every other job runs on 3.13.18, the release selected for development. The repository's own programs are checked on that release only. A version is added to the range together with the lane that runs all tests of the installed package on it, never before, and `tests/test_python_support.py` refuses a range, classifiers and workflows that disagree. The next CPython is tested once a week while it is in pre-release and is not supported before its release; pip refuses the package there. The runtime of the rejection tests is outside the range on purpose.
+
+The range follows [SPEC 0](https://scientific-python.org/specs/spec-0000/) of the Scientific Python project, which recommends dropping a CPython three years after its first release. CPython 3.13 came out on 7 October 2024 and stays in the range until October 2027; 3.12 came out on 2 October 2023 and is past that time. The lower bound inside 3.13, 3.13.16, is this project's own choice, because SPEC 0 speaks of feature releases only. For the core scientific packages SPEC 0 recommends two years; that part applies from the first such dependency, and today the package has none.
 
 ## Workflow policy API
 

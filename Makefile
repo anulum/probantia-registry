@@ -154,12 +154,13 @@ packaging: $(PROJECT_ENVIRONMENT)/bin/python
 .PHONY: package-tests package-lane benchmarks
 
 # The package's own tests against the built and installed wheel, in an environment of its own without the checkout's
-# sources. PACKAGE_LANE chooses the versions of what is installed beside it.
+# sources. PACKAGE_LANE chooses the versions of what is installed beside it, PACKAGE_PYTHON the interpreter.
 PACKAGE_LANE ?= locked
+PACKAGE_PYTHON ?= $(PROJECT_ENVIRONMENT)/bin/python
 PACKAGE_OPTIONS_locked := --constraints requirements-dev.txt
 PACKAGE_OPTIONS_lowest := --resolution lowest-direct --constraints requirements-dev.txt
 PACKAGE_OPTIONS_newest := --resolution highest --refresh
-PACKAGE_TESTS := test_command.py test_properties.py test_report_snapshots.py test_strict_json.py
+PACKAGE_TESTS := test_command.py test_describe.py test_properties.py test_report_snapshots.py test_strict_json.py
 PACKAGE_ROOT := .tool-cache/package-tests
 
 package-lane:
@@ -171,7 +172,8 @@ package-tests: package-lane packaging
 	cp $(addprefix tests/,$(PACKAGE_TESTS)) $(PACKAGE_ROOT)/tests/
 	cp -R tests/__snapshots__ $(PACKAGE_ROOT)/tests/
 	printf '[pytest]\naddopts = --strict-config --strict-markers --typeguard-packages=probantia_registry\nfilterwarnings = error\n' > $(PACKAGE_ROOT)/pytest.ini
-	$(PROJECT_ENVIRONMENT)/bin/uv venv --quiet --no-project --python $(PROJECT_ENVIRONMENT)/bin/python $(PACKAGE_ROOT)/environment
+	$(PROJECT_ENVIRONMENT)/bin/uv venv --quiet --no-project --python $(PACKAGE_PYTHON) $(PACKAGE_ROOT)/environment
+	$(PACKAGE_ROOT)/environment/bin/python -VV
 	$(PROJECT_ENVIRONMENT)/bin/uv pip install --quiet --no-config --python $(PACKAGE_ROOT)/environment/bin/python $(PACKAGE_OPTIONS_$(PACKAGE_LANE)) hypothesis pytest syrupy typeguard .tool-cache/packaging/dist/*.whl
 	$(PROJECT_ENVIRONMENT)/bin/uv pip list --python $(PACKAGE_ROOT)/environment/bin/python
 	cd $(PACKAGE_ROOT) && TMPDIR=$(CURDIR)/$(PACKAGE_ROOT)/tmp environment/bin/python -I -c 'import pathlib, sysconfig, probantia_registry as package; site = pathlib.Path(sysconfig.get_path("purelib")); raise SystemExit(not pathlib.Path(package.__file__).is_relative_to(site))'

@@ -15,10 +15,15 @@ name = "probantia-registry"
 version = "0.0.2"
 description = "The declared design of an append-only, content-addressed scientific record graph; architecture only, with a describe command."
 readme = "docs/package.md"
-requires-python = ">=3.13.16,<3.14"
+requires-python = ">=3.13.16,<3.16"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSES/AGPL-3.0-or-later.txt"]
 authors = [{ name = "Miroslav Šotek", email = "protoscience@anulum.li" }]
+classifiers = [
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
 dependencies = []
 
 [project.urls]

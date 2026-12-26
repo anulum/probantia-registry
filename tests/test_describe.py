@@ -11,33 +11,21 @@ from __future__ import annotations
 
 import io
 import json
-import tomllib
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from documentation_policy import CONCEPT_DOI as DOCUMENTED_DOI
-from probantia_registry import __version__, describe
-from probantia_registry.describe import CONCEPT_DOI, DISTRIBUTION, REPOSITORY, DescriptorError, main
+from probantia_registry import describe
+from probantia_registry.describe import CONCEPT_DOI, DescriptorError, main
 
-ROOT = Path(__file__).resolve().parents[1]
-PACKAGED = ROOT / "src/probantia_registry/descriptor.json"
+PACKAGED = Path(describe.__file__).with_name("descriptor.json")
 
 
 def _descriptor(**change: object) -> bytes:
     value: dict[str, Any] = json.loads(PACKAGED.read_text(encoding="utf-8"))
     value.update(change)
     return json.dumps(value).encode("utf-8")
-
-
-def test_the_packaged_descriptor_is_the_repository_descriptor() -> None:
-    """Ship the repository descriptor byte for byte, under the names the repository declares."""
-    assert PACKAGED.read_bytes() == (ROOT / "repository-domain.json").read_bytes()
-    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    assert (DISTRIBUTION, __version__) == (project["name"], project["version"])
-    assert REPOSITORY == json.loads(PACKAGED.read_text(encoding="utf-8"))["repository_name"]
-    assert CONCEPT_DOI == DOCUMENTED_DOI
 
 
 def test_the_description_names_the_design_and_claims_nothing() -> None:

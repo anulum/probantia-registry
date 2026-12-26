@@ -155,7 +155,7 @@
           "const": "2eec2a44fcca68bea80efd036a338a2542b3ebbcd4dbb2ff6ed2a0d0377637e5"
         },
         "supported_range": {
-          "const": ">=3.13.16,<3.14"
+          "const": ">=3.13.16,<3.16"
         }
       },
       "required": [

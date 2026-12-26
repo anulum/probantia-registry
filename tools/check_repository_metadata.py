@@ -168,7 +168,7 @@ def repository_schema() -> dict[str, object]:
     python = {
         "actual_version": {"const": "3.13.18"},
         "design_baseline": {"const": "3.13"},
-        "supported_range": {"const": ">=3.13.16,<3.14"},
+        "supported_range": {"const": ">=3.13.16,<3.16"},
         "development_lock_sha256": {"const": LOCK_SHA256},
     }
     properties = {
@@ -227,7 +227,7 @@ def _selected_metadata() -> dict[str, object]:
         "tooling_python": {
             "actual_version": "3.13.18",
             "design_baseline": "3.13",
-            "supported_range": ">=3.13.16,<3.14",
+            "supported_range": ">=3.13.16,<3.16",
             "development_lock_sha256": LOCK_SHA256,
         },
     }

@@ -30,7 +30,7 @@ env:
   PYTHONDONTWRITEBYTECODE: '1'
 jobs:
   lanes:
-    name: Package tests, ${{ matrix.lane }} versions on ${{ matrix.architecture }}
+    name: Package tests, ${{ matrix.lane }} versions on CPython ${{ matrix.python-version }}, ${{ matrix.architecture }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     strategy:
@@ -47,6 +47,16 @@ jobs:
           architecture: aarch64
           python-version: 3.13.18
           uv-checksum: 8c02faed8eca1fba99194a9ee56c4795ff78d894bb28559cc2898257d7a88fef
+        - lane: locked
+          runner: ubuntu-24.04
+          architecture: x86_64
+          python-version: 3.14.11
+          uv-checksum: 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
+        - lane: locked
+          runner: ubuntu-24.04
+          architecture: x86_64
+          python-version: 3.15.3
+          uv-checksum: 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
     env:
       CI_JOB_CLASS: package-compatibility
       CI_SOURCE_SCOPE: installed-package
@@ -101,6 +111,56 @@ jobs:
       CI_JOB_CLASS: package-compatibility
       CI_SOURCE_SCOPE: installed-package
       PACKAGE_LANE: newest
+    steps:
+    - name: Block the runner's network egress outside the recorded endpoints
+      uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
+      with:
+        egress-policy: block
+        allowed-endpoints: >-
+          files.pythonhosted.org:443
+          github.com:443
+          pypi.org:443
+          raw.githubusercontent.com:443
+          release-assets.githubusercontent.com:443
+          releases.astral.sh:443
+    - name: Read the exact source
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Prepare local cache directories
+      run: mkdir -p .tool-cache/tmp .tool-cache/uv-cache .tool-cache/pre-commit .tool-cache/reports
+    - name: Select the verified uv release
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+      with:
+        version: 0.14.0
+        checksum: 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
+        python-version: 3.13.18
+        python-arch: x86_64
+        enable-cache: true
+        save-cache: false
+        cache-local-path: .tool-cache/uv-cache
+        cache-dependency-glob: |-
+          requirements-dev.txt
+          requirements-rejection.txt
+          pyproject.toml
+        download-from-astral-mirror: false
+    - name: Create the actual tooling environment
+      run: |-
+        uv venv --python 3.13.18 .venv
+        uv pip sync --require-hashes --build-constraints requirements-dev.txt --python .venv/bin/python requirements-dev.txt
+    - name: Test the installed package
+      run: make package-tests
+  prerelease:
+    name: Package tests, newest versions on the next CPython
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    if: ${{ github.event_name != 'push' }}
+    env:
+      CI_JOB_CLASS: package-compatibility
+      CI_SOURCE_SCOPE: installed-package
+      PACKAGE_LANE: newest
+      PACKAGE_PYTHON: 3.16.0a3
     steps:
     - name: Block the runner's network egress outside the recorded endpoints
       uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c

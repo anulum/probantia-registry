@@ -15,6 +15,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -28,6 +29,9 @@ from check_repository_metadata import (
     repository_schema,
     validate_repository_metadata,
 )
+from documentation_policy import CONCEPT_DOI as DOCUMENTED_DOI
+from probantia_registry import __version__
+from probantia_registry.describe import CONCEPT_DOI, DISTRIBUTION, REPOSITORY
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "tools" / "check_repository_metadata.py"
@@ -469,3 +473,13 @@ def test_codemeta_must_be_the_selection_from_its_inputs(candidate: Path) -> None
     assert _api_report(candidate, 2)["reasons"] == [
         {"path": "pyproject.toml", "code": "runtime_dependencies_not_described"}
     ]
+
+
+def test_the_packaged_descriptor_is_the_repository_descriptor() -> None:
+    """Ship the repository descriptor byte for byte, under the names the repository declares."""
+    packaged = ROOT / "src/probantia_registry/descriptor.json"
+    assert packaged.read_bytes() == (ROOT / "repository-domain.json").read_bytes()
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert (DISTRIBUTION, __version__) == (project["name"], project["version"])
+    assert REPOSITORY == json.loads(packaged.read_text(encoding="utf-8"))["repository_name"]
+    assert CONCEPT_DOI == DOCUMENTED_DOI

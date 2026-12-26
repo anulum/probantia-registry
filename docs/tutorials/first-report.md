@@ -14,7 +14,7 @@ This page takes a few minutes. It prints the repository's declared design, reads
 
 ## Install the package
 
-From a checkout of the repository, with CPython 3.13.16 or a later 3.13 release:
+From a checkout of the repository, with CPython 3.13.16 or later, up to 3.15:
 
 ```text
 python -m pip install .

@@ -8,10 +8,10 @@
 """Exact contracts of the workflows that test the installed package elsewhere, time it and fuzz it.
 
 The compatibility workflow installs the built wheel into an environment of its own and runs the package's tests there:
-with the lowest versions the package admits, CPython among them, and on ARM64 for every push to main, and with the
-newest released versions once a week. The benchmark workflow writes one timing report a week, and the fuzzing workflow
-gives the strict JSON reader documents of the engine's making for twenty minutes a week. All three only read the
-repository.
+with the lowest versions the package admits, CPython among them, on ARM64 and on every newer CPython it supports for
+every push to main, and with the newest released versions once a week, also on the next CPython while that is in
+pre-release. The benchmark workflow writes one timing report a week, and the fuzzing workflow gives the strict JSON
+reader documents of the engine's making for twenty minutes a week. All three only read the repository.
 """
 
 from __future__ import annotations
@@ -79,7 +79,23 @@ LANES: list[dict[str, str]] = [
         "python-version": "3.13.18",
         "uv-checksum": UV_CHECKSUM_ARM64,
     },
+    {
+        "lane": "locked",
+        "runner": "ubuntu-24.04",
+        "architecture": "x86_64",
+        "python-version": "3.14.11",
+        "uv-checksum": UV_CHECKSUM,
+    },
+    {
+        "lane": "locked",
+        "runner": "ubuntu-24.04",
+        "architecture": "x86_64",
+        "python-version": "3.15.3",
+        "uv-checksum": UV_CHECKSUM,
+    },
 ]
+#: The next CPython, tested once a week while it is in pre-release and not supported before its release.
+PRERELEASE_PYTHON = "3.16.0a3"
 SCHEDULED_TRIGGERS: dict[str, dict[str, object]] = {
     "compatibility.yml": {
         "push": {"branches": ["main"]},
@@ -94,7 +110,9 @@ SCHEDULED_JOBS: dict[str, dict[str, dict[str, object]]] = {
         "lanes": {
             "name": "Package tests, "
             + expression("matrix.lane")
-            + " versions on "
+            + " versions on CPython "
+            + expression("matrix.python-version")
+            + ", "
             + expression("matrix.architecture"),
             "runs-on": expression("matrix.runner"),
             "timeout-minutes": 20,
@@ -120,6 +138,23 @@ SCHEDULED_JOBS: dict[str, dict[str, dict[str, object]]] = {
                 "CI_JOB_CLASS": "package-compatibility",
                 "CI_SOURCE_SCOPE": "installed-package",
                 "PACKAGE_LANE": "newest",
+            },
+            "steps": [
+                HARDEN_STEPS["tooling"],
+                *build_steps(),
+                {"name": "Test the installed package", "run": "make package-tests"},
+            ],
+        },
+        "prerelease": {
+            "name": "Package tests, newest versions on the next CPython",
+            "runs-on": "ubuntu-24.04",
+            "timeout-minutes": 20,
+            "if": expression("github.event_name != 'push'"),
+            "env": {
+                "CI_JOB_CLASS": "package-compatibility",
+                "CI_SOURCE_SCOPE": "installed-package",
+                "PACKAGE_LANE": "newest",
+                "PACKAGE_PYTHON": PRERELEASE_PYTHON,
             },
             "steps": [
                 HARDEN_STEPS["tooling"],

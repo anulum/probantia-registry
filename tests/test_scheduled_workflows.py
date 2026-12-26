@@ -9,8 +9,10 @@
 
 from __future__ import annotations
 
+import ast
 import re
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -91,6 +93,34 @@ def test_the_fuzzing_job_takes_no_directory_of_the_runner_and_only_pinned_images
     assert [issue.code for issue in check_scheduled_jobs(FUZZING, document["jobs"])] == [
         "validation_job_contract_changed"
     ]
+
+
+def _imports(path: Path) -> set[str]:
+    """Return the first name of every module a test file imports, outside the standard library."""
+    found: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            found |= {name.name.partition(".")[0] for name in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module is not None:
+            found.add(node.module.partition(".")[0])
+    return found - sys.stdlib_module_names
+
+
+def test_the_lanes_run_every_test_that_needs_only_the_package() -> None:
+    """Leave out no test file that imports the package and neither a program of the repository nor another tool."""
+    [package] = [path.name for path in (ROOT / "src").iterdir() if path.is_dir()]
+    [selected] = re.findall(r"^PACKAGE_TESTS := (.+)$", MAKEFILE, re.MULTILINE)
+    [installed] = re.findall(
+        r"\$\(PACKAGE_OPTIONS_\$\(PACKAGE_LANE\)\) ([a-z ]+) \.tool-cache", MAKEFILE
+    )
+    helpers = {name for name in selected.split() if not name.startswith("test_")}
+    offered = {package, *installed.split(), *(name.removesuffix(".py") for name in helpers)}
+    fitting = {
+        path.name
+        for path in (ROOT / "tests").glob("test_*.py")
+        if (needed := _imports(path)) <= offered and needed & offered - set(installed.split())
+    }
+    assert fitting and set(selected.split()) == fitting | helpers
 
 
 def test_every_lane_is_defined_in_the_makefile() -> None:
