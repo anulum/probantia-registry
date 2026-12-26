@@ -27,7 +27,7 @@ ARCHIVES = (
     "actionlint_1.7.12_linux_amd64.tar.gz",
     "gitleaks_8.30.1_linux_x64.tar.gz",
     "shellcheck-v0.12.0.linux.x86_64.tar.gz",
-    "vale_3.33.1_Linux_64-bit.tar.gz",
+    "vale_3.33.2_Linux_64-bit.tar.gz",
 )
 DOWNLOADS = ("osv-scanner_2.8.1_linux_amd64", "osv-scanner_2.8.1_LICENSE")
 DIRECT_BINARY = ".tool-cache/native/bin/osv-scanner"
@@ -106,9 +106,9 @@ def test_real_installation_matches_official_bytes_and_runs_native_versions(insta
             "ShellCheck - shell script analysis tool",
         ),
         "vale": (
-            "5d0bdcb875d7e50d332ac533ee0140c1a7a498a6673646196951f9c343f7746b",
+            "665a304ef98919f7c56efa8039607e57244e8ec2ee2fba4874a51ea5ce8aa89f",
             "--version",
-            "vale version 3.33.1",
+            "vale version 3.33.2",
         ),
         "osv-scanner": (
             "57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f",
