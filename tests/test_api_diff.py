@@ -350,15 +350,25 @@ def test_an_unloadable_package_is_unavailable(release: Path) -> None:
     assert _codes(release) == (3, {"package_not_loadable"})
 
 
-def test_a_release_with_a_syntax_error_is_unavailable(release: Path) -> None:
-    """Report a released package that Python cannot parse instead of ending with an interpreter error."""
+def test_the_newest_release_is_the_highest_version(release: Path) -> None:
+    """Order the tags by their numbers; as text, 98.10.0 comes before 98.9.0."""
+    for tag in ("v98.9.0", "v98.10.0", "v98.9.1"):
+        _git(release, "tag", tag)
+    assert newest_release(release) == "98.10.0"
+
+
+def test_a_package_with_a_syntax_error_is_unavailable(release: Path) -> None:
+    """Name the tree that Python cannot parse, the present one or the released one."""
     source = release / "src/probantia_registry/__init__.py"
     good = source.read_text(encoding="utf-8")
     source.write_text(good + "\ndef broken(:\n", encoding="utf-8")
+    [present] = diff(release).reasons
+    assert (present.path, present.code, present.exit_code) == ("src", "package_not_loadable", 3)
     _git(release, "commit", "-q", "-a", "-m", "a release that does not parse")
     _git(release, "tag", "-f", "v" + check_version(release))
     source.write_text(good, encoding="utf-8")
-    assert _codes(release) == (3, {"package_not_loadable"})
+    [released] = diff(release).reasons
+    assert (released.path, released.code) == ("release", "package_not_loadable")
 
 
 def test_the_command_line_entry_point_reports_through_the_process_status(release: Path) -> None:

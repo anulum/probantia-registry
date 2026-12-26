@@ -378,7 +378,7 @@ def test_manifest_records_exactly_the_two_release_files(release: Path, tmp_path:
 
 
 def test_verify_refuses_changed_missing_extra_and_malformed(release: Path, tmp_path: Path) -> None:
-    """Refuse a changed file, an extra file, a malformed manifest and unavailable inputs."""
+    """Refuse a changed, missing or extra file, a malformed manifest and unavailable inputs."""
     names = expected_files(check_version(release))
     dist = _dist(tmp_path / "dist", names)
     manifest = tmp_path / "manifest/SHA256SUMS"
@@ -387,6 +387,10 @@ def test_verify_refuses_changed_missing_extra_and_malformed(release: Path, tmp_p
     with pytest.raises(ReleaseRefusal) as changed:
         verify_manifest(dist, manifest)
     assert changed.value.code == "distribution_differs_from_manifest"
+    for label, present in (("missing", names[1:]), ("extra", [*names, "extra.txt"])):
+        with pytest.raises(ReleaseRefusal) as population:
+            verify_manifest(_dist(tmp_path / label, present), manifest)
+        assert population.value.code == "distribution_differs_from_manifest"
     for text in ("not a manifest\n", manifest.read_text() * 2):
         bad = tmp_path / "bad"
         bad.write_text(text)

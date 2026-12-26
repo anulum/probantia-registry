@@ -48,11 +48,14 @@ def _main(root: Path) -> tuple[int, dict[str, object]]:
     return code, document
 
 
-def test_a_planted_unused_function_is_reported_and_does_not_fail(checkout: Path) -> None:
+@pytest.mark.parametrize("folder", ["src", "tools", "tests", "benchmarks"])
+def test_a_planted_unused_function_is_reported_and_does_not_fail(
+    checkout: Path, folder: str
+) -> None:
     """Name an unused function with its path, line and confidence, and still exit zero."""
-    (checkout / "src/planted.py").write_bytes(PLANTED.encode())
+    (checkout / folder / "planted.py").write_bytes(PLANTED.encode())
     finding = {
-        "path": "src/planted.py",
+        "path": f"{folder}/planted.py",
         "line": 5,
         "message": "unused function 'never_called'",
         "confidence": MIN_CONFIDENCE,

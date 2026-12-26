@@ -57,14 +57,14 @@ def test_the_container_is_the_runner_os_pinned_by_digest_without_privilege() -> 
 
 
 def test_setup_exports_the_container_environment() -> None:
-    """Export, while setting up, the values the container gives every later command."""
+    """Export, while setting up, the container's values except the two that only the tests read."""
     document = json.loads(CONTAINER.read_text(encoding="utf-8"))
-    code = _code()
-    for key, value in document["remoteEnv"].items():
-        if key.endswith("_REJECTION_PYTHON") or key == "RUNNER_TEMP":
-            continue
-        local = str(value).replace("${containerWorkspaceFolder}", "${PWD}")
-        assert f'export {key}="{local}"' in code
+    exported = {line for line in _code() if line.startswith("export ")}
+    assert exported == {'export PATH="${TOOLS}:${PATH}"'} | {
+        f'export {key}="{value}"'.replace("${containerWorkspaceFolder}", "${PWD}")
+        for key, value in document["remoteEnv"].items()
+        if key != "RUNNER_TEMP" and not key.endswith("_REJECTION_PYTHON")
+    }
 
 
 def test_setup_selects_the_ci_uv_release_and_checks_it_before_unpacking() -> None:

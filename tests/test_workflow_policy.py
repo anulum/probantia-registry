@@ -278,7 +278,7 @@ def test_actual_caches_and_private_sources_do_not_enter_the_analysis_scope(candi
     for relative in [
         ".tool-cache/environment/module.py",
         "docs/internal/review.py",
-        "tools/__pycache__/ignored.py",
+        "docs/__pycache__/ignored.py",
     ]:
         path = candidate / relative
         path.parent.mkdir(parents=True, exist_ok=True)

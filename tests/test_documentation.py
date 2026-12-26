@@ -263,7 +263,14 @@ def test_existing_output_must_match_new_source_and_a_fresh_build_repairs_it(
     """Reject stale native HTML, then exercise the real updated source-to-artifact path."""
     path = candidate / "docs/index.md"
     path.write_text(path.read_text() + "\n## Additional explanation\n\nCurrent source paragraph.\n")
-    assert {"rendered_headings_differ", "rendered_text_differs"} <= _codes(candidate)[1]
+    reference = candidate / "docs/validation-tooling.md"  # its page holds more than its source
+    reference.write_text(reference.read_text() + "\nCurrent source paragraph.\n")
+    issues = {(issue.path, issue.code) for issue in validate_documentation(candidate).reasons}
+    assert issues == {
+        ("docs/index.md", "rendered_headings_differ"),
+        ("docs/index.md", "rendered_text_differs"),
+        ("docs/validation-tooling.md", "rendered_text_differs"),
+    }
     built = subprocess.run(
         ["make", "docs"],
         cwd=candidate,
@@ -466,9 +473,9 @@ def test_the_link_check_asks_for_every_other_address_itself(address: str) -> Non
     assert _checked_address(address) == address
 
 
-@pytest.mark.parametrize("change", ["missing_unreleased", "fake_release"])
-def test_changelog_does_not_invent_a_release(candidate: Path, change: str) -> None:
-    """Keep initial changelog semantics aligned with the actual unreleased repository."""
+@pytest.mark.parametrize("change", ["missing_unreleased", "undated_release"])
+def test_a_changelog_of_another_form_is_refused(candidate: Path, change: str) -> None:
+    """Refuse a changelog without its open section, and one with a release that has no date."""
     path = candidate / "CHANGELOG.md"
     text = path.read_text()
     if change == "missing_unreleased":
@@ -584,15 +591,20 @@ def test_linked_document_directories_refuse(candidate: Path, where: str) -> None
     retained = path.with_name(path.name + "-retained")
     path.rename(retained)
     path.symlink_to(retained, target_is_directory=True)
-    assert "documentation_link_refused" in _codes(candidate)[1]
+    refused = {
+        issue.path
+        for issue in validate_documentation(candidate).reasons
+        if issue.code == "documentation_link_refused"
+    }
+    assert path.relative_to(candidate).as_posix() in refused
 
 
 def test_link_target_and_linked_api_source_refuse(candidate: Path) -> None:
     """Keep local assets and native API sources inside the maintained regular-file tree."""
-    path = candidate / "linked.md"
+    path = candidate / "linked.txt"  # no page, so only the link to it can be refused
     path.symlink_to(SOURCE / "README.md")
     readme = candidate / "README.md"
-    readme.write_text(readme.read_text() + "\n[linked](linked.md)\n")
+    readme.write_text(readme.read_text() + "\n[linked](linked.txt)\n")
     assert "documentation_link_refused" in _codes(candidate)[1]
     api = candidate / "tools/check_dependency_alignment.py"
     api.unlink()

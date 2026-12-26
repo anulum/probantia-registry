@@ -68,8 +68,10 @@ def test_unaccounted_generated_state_links_and_large_inputs_refuse(candidate: Pa
     (candidate / ".coordination").mkdir()
     (candidate / "linked.md").symlink_to(ROOT / "README.md")
     (candidate / "oversized.bin").write_bytes(b"x" * (MAX_FILE_BYTES + 1))
-    codes = {x.code for x in inspect_repository_tree(candidate)}
-    assert codes >= {
+    reasons = inspect_repository_tree(candidate)
+    forbidden = {x.path for x in reasons if x.code == "forbidden_actual_state"}
+    assert forbidden == {"extra/.env", ".coordination"}
+    assert {x.code for x in reasons} >= {
         "unaccounted_public_file",
         "unaccounted_directory",
         "forbidden_actual_state",

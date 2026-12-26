@@ -17,6 +17,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import tomllib
 import zipfile
@@ -117,8 +118,11 @@ def _report(arguments: list[str]) -> tuple[int, dict[str, Any]]:
     return code, json.loads(stream.getvalue())
 
 
-def test_actual_boundary_passes() -> None:
-    """Build, install and exercise the actual wheel outside the checkout."""
+def test_actual_boundary_passes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Build, install and exercise the actual wheel outside the checkout, also with a search path that hides it."""
+    hiding = f"{SELECTED['name'].replace('-', '_')}.py"
+    (tmp_path / hiding).write_text("raise SystemExit(9)\n", encoding="utf-8")
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
     code, report = _report(["--root", str(ROOT), "--json"])
     assert code == 0, report
     assert report["gate"] == "wheel_boundary"
@@ -189,8 +193,30 @@ def test_wheel_member_and_metadata_refusals(tmp_path: Path) -> None:
         "metadata_requires_python",
         "metadata_license_expression",
     } <= codes
-    missing = make_wheel(tmp_path / "b.whl", {"example_pkg/__init__.py": b""})
-    assert "metadata_missing" in _codes(inspect_wheel(missing, PROJECT, PACKAGE))
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("example_pkg/py.typed", "required_member_missing"),
+        (DIST + "licenses/LICENSES/AGPL-3.0-or-later.txt", "required_member_missing"),
+        (DIST + "METADATA", "metadata_missing"),
+        (DIST + "RECORD", "metadata_missing"),
+    ],
+)
+def test_a_wheel_without_one_of_its_files_is_refused(
+    tmp_path: Path, name: str, expected: str
+) -> None:
+    """Refuse a wheel from which one file that every wheel here holds is missing."""
+    wheel = tmp_path / "less.whl"
+    with (
+        zipfile.ZipFile(make_wheel(tmp_path / "ok.whl")) as whole,
+        zipfile.ZipFile(wheel, "w") as less,
+    ):
+        for member in sorted(set(whole.namelist()) - {name}):
+            less.writestr(member, whole.read(member))
+    place = DIST if expected == "metadata_missing" else name
+    assert BoundaryIssue(place, expected) in inspect_wheel(wheel, PROJECT, PACKAGE)
 
 
 @pytest.mark.parametrize(
@@ -298,6 +324,17 @@ def test_record_refusals(tmp_path: Path) -> None:
         inspect_wheel(make_wheel(tmp_path / "r.whl", members, rows=rows), PROJECT, PACKAGE)
     )
     assert {"record_incomplete", "record_malformed", "record_digest_mismatch"} <= codes
+    whole = {**members, **PACKAGE}
+    digests = {
+        name: base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b"=").decode()
+        for name, data in whole.items()
+    }
+    rows = [[name, "sha256=" + digests[name], str(len(whole[name]))] for name in whole]
+    rows[0][2] = "7"
+    sized = make_wheel(tmp_path / "s.whl", whole, rows=[*rows, [DIST + "RECORD", "", ""]])
+    assert inspect_wheel(sized, PROJECT, PACKAGE) == (
+        BoundaryIssue(rows[0][0], "record_digest_mismatch"),
+    )
 
 
 def test_boundary_refusals_before_building(
@@ -689,6 +726,23 @@ def test_the_release_artefacts_install_and_work(
     assert report["cases"] == len(json.loads((ROOT / CASES).read_text())["cases"])
 
 
+def test_a_release_wheel_that_does_not_work_is_refused(release_dist: Path, tmp_path: Path) -> None:
+    """Inspect, install and exercise the release wheel itself, not only the one built from its source archive."""
+    copy = tmp_path / "dist"
+    shutil.copytree(release_dist, copy)
+    [wheel] = copy.glob("*.whl")
+    module = f"{SELECTED['name'].replace('-', '_')}/__init__.py"
+    with zipfile.ZipFile(wheel) as archive:
+        members = {name: archive.read(name) for name in archive.namelist()}
+    with zipfile.ZipFile(wheel, "w") as archive:
+        for name, data in members.items():
+            archive.writestr(name, b"raise SystemExit(9)\n" if name == module else data)
+    issues, _ = check_boundary(ROOT, copy)
+    cases = {case["name"] for case in json.loads((ROOT / CASES).read_text())["cases"]}
+    assert {issue.path for issue in issues if issue.code == "case_exit_differs"} == cases
+    assert {"package_content_differs", "record_digest_mismatch"} <= _codes(issues)
+
+
 def test_a_release_wheel_that_cannot_be_read_is_unavailable(
     release_dist: Path, tmp_path: Path
 ) -> None:
@@ -731,8 +785,6 @@ def test_the_release_directory_must_hold_one_wheel_and_one_archive(tmp_path: Pat
 
 
 def _archive(path: Path, members: dict[str, bytes]) -> Path:
-    import tarfile
-
     with tarfile.open(path, "w:gz") as archive:
         for name, data in members.items():
             info = tarfile.TarInfo(name)
@@ -742,24 +794,30 @@ def _archive(path: Path, members: dict[str, bytes]) -> Path:
 
 
 def test_the_source_archive_is_unpacked_safely(tmp_path: Path) -> None:
-    """Refuse a corrupt archive, a member leaving the target and any layout but one project directory."""
+    """Refuse a corrupt archive, a member or link that leaves the target and any layout but one project directory."""
     corrupt = tmp_path / "corrupt.tar.gz"
     corrupt.write_bytes(b"not a gzip stream")
     escape = _archive(tmp_path / "escape.tar.gz", {"../evil.txt": b"x"})
+    outward = tmp_path / "outward.tar.gz"
+    with tarfile.open(outward, "w:gz") as archive:
+        link = tarfile.TarInfo("project/x.txt")
+        link.type, link.linkname = tarfile.SYMTYPE, "../../evil.txt"
+        archive.addfile(link)
     two = _archive(tmp_path / "two.tar.gz", {"a/x.txt": b"x", "b/y.txt": b"y"})
     flat = _archive(tmp_path / "flat.tar.gz", {"x.txt": b"x"})
     good = _archive(tmp_path / "good.tar.gz", {"project/x.txt": b"x"})
-    for index, (archive, expected) in enumerate(
+    for index, (refused, expected) in enumerate(
         [
             (corrupt, "source_archive_unreadable"),
             (escape, "source_archive_unreadable"),
+            (outward, "source_archive_unreadable"),
             (two, "source_archive_layout"),
             (flat, "source_archive_layout"),
         ]
     ):
         target = tmp_path / f"target-{index}"
         target.mkdir()
-        result = unpack_source_archive(archive, target)
+        result = unpack_source_archive(refused, target)
         assert isinstance(result, BoundaryIssue) and result.code == expected
     (tmp_path / "target-good").mkdir()
     assert unpack_source_archive(good, tmp_path / "target-good") == tmp_path / "target-good/project"

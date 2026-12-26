@@ -221,7 +221,9 @@ def test_an_invalid_invocation_and_a_refused_output(analysed: Path) -> None:
     )
     closed = io.StringIO()
     closed.close()
-    assert main(["--root", str(analysed), "--reports", str(analysed)], output=closed) == 3
+    places = ["--root", str(analysed), "--reports", str(analysed / "reports")]
+    assert main(places, output=io.StringIO()) == 0
+    assert main(places, output=closed) == 3
 
 
 def test_the_command_runs_as_the_workflow_runs_it(analysed: Path) -> None:

@@ -11,7 +11,9 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
+from types import CodeType, FrameType
 
 import pytest
 
@@ -22,6 +24,23 @@ from workflow_rules import SETUP_UV_INPUTS
 ROOT = Path(__file__).resolve().parents[1]
 DOCKERFILE = (ROOT / ".clusterfuzzlite/Dockerfile").read_text(encoding="utf-8")
 BUILD = (ROOT / ".clusterfuzzlite/build.sh").read_text(encoding="utf-8")
+
+
+def _compared(data: bytes) -> bool:
+    """Run the check and return whether it held the document's canonical form to the independent encoder."""
+    entered: list[CodeType] = []
+
+    def note(frame: FrameType, event: str, _argument: object) -> None:
+        if event == "call":
+            entered.append(frame.f_code)
+
+    before = sys.getprofile()
+    sys.setprofile(note)
+    try:
+        check_strict_json(data)
+    finally:
+        sys.setprofile(before)
+    return require_canonical_form.__code__ in entered
 
 
 @pytest.mark.parametrize(
@@ -35,8 +54,8 @@ BUILD = (ROOT / ".clusterfuzzlite/build.sh").read_text(encoding="utf-8")
     ],
 )
 def test_accepted_documents_keep_their_canonical_form(data: bytes) -> None:
-    """Accept values of every kind, inside and outside the range of the independent encoder."""
-    check_strict_json(data)
+    """Accept and compare values of every kind, inside and outside the range of the independent encoder."""
+    assert _compared(data)
 
 
 @pytest.mark.parametrize(
@@ -54,8 +73,8 @@ def test_accepted_documents_keep_their_canonical_form(data: bytes) -> None:
     ],
 )
 def test_refused_documents_end_the_check(data: bytes) -> None:
-    """Treat a named refusal as an answer, never as a finding."""
-    check_strict_json(data)
+    """Treat a named refusal as an answer, never as a finding, and compare nothing."""
+    assert not _compared(data)
 
 
 @pytest.mark.parametrize(

@@ -217,13 +217,17 @@ def test_every_input_is_independently_source_selected(candidate: Path, name: str
     assert any(x.path == name and x.code == "tooling_input_not_selected" for x in report.reasons)
 
 
-@pytest.mark.parametrize(
-    "mutation,expected",
-    [("missing", 3), ("directory", 2), ("linked", 2), ("oversized", 2)],
-)
-def test_source_input_availability_and_bounds(
-    candidate: Path, mutation: str, expected: int
-) -> None:
+#: What the check says of an input that is no file of the selected size.
+UNREAD = {
+    "missing": (3, "input_unavailable"),
+    "directory": (2, "input_not_regular"),
+    "linked": (2, "input_link_refused"),
+    "oversized": (2, "input_limit_exceeded"),
+}
+
+
+@pytest.mark.parametrize("mutation", UNREAD)
+def test_source_input_availability_and_bounds(candidate: Path, mutation: str) -> None:
     """Distinguish unavailable input from nonregular, linked and oversized files."""
     path = candidate / "requirements-dev.in"
     path.unlink()
@@ -233,7 +237,8 @@ def test_source_input_availability_and_bounds(
         path.symlink_to(SOURCE / "requirements-dev.in")
     elif mutation == "oversized":
         path.write_bytes(b"x" * 2_097_153)
-    assert _codes(candidate)[0] == expected
+    exit_code, code = UNREAD[mutation]
+    assert _codes(candidate) == (exit_code, {code})
 
 
 @pytest.mark.parametrize("field", ["licence_label", "requires_dist", "purpose", "version"])
@@ -250,8 +255,8 @@ def test_metadata_projection_cannot_be_forged_in_received_receipt(
     assert "RECEIVED_TEXT" not in actual.stdout + actual.stderr
 
 
-def test_missing_receipt_is_unavailable_and_other_errors_remain_visible(candidate: Path) -> None:
-    """Retain controlled receipt availability without trusting a substituted receipt."""
+def test_a_missing_receipt_is_unavailable(candidate: Path) -> None:
+    """Report the absent receipt."""
     (candidate / "dependency-provenance.json").unlink()
     assert _codes(candidate) == (3, {"input_unavailable"})
 
@@ -267,12 +272,9 @@ def test_linked_checkout_and_linked_input_ancestor_refuse(candidate: Path, tmp_p
     assert "input_link_refused" in _codes(candidate)[1]
 
 
-@pytest.mark.parametrize(
-    "mutation,expected",
-    [("missing", 3), ("changed", 2), ("directory", 2), ("linked", 2), ("long", 2)],
-)
+@pytest.mark.parametrize("mutation", [*UNREAD, "changed"])
 def test_actual_installed_metadata_changes_refuse(
-    candidate: Path, isolated_environment: Path, mutation: str, expected: int
+    candidate: Path, isolated_environment: Path, mutation: str
 ) -> None:
     """Change only disposable copied metadata in a real separately installed environment."""
     site = isolated_environment / "lib/python3.13/site-packages"
@@ -292,11 +294,12 @@ def test_actual_installed_metadata_changes_refuse(
                 / "lib/python3.13/site-packages"
                 / name
             )
-        elif mutation == "long":
+        elif mutation == "oversized":
             path.write_bytes(b"x" * 2_097_153)
         actual = _invoke(candidate, "--json", python=isolated_environment / "bin/python")
-        assert actual.returncode == expected, actual.stdout + actual.stderr
-        assert name in actual.stdout
+        exit_code, code = UNREAD.get(mutation, (2, "installed_metadata_not_selected"))
+        assert actual.returncode == exit_code, actual.stdout + actual.stderr
+        assert json.loads(actual.stdout)["reasons"] == [{"path": name, "code": code}]
     finally:
         if path.is_dir() and not path.is_symlink():
             path.rmdir()
@@ -356,8 +359,13 @@ def test_wrong_actual_interpreter_refuses(candidate: Path) -> None:
     assert "interpreter_not_selected" in actual.stdout
 
 
-def test_selected_base_interpreter_requires_a_virtual_environment(candidate: Path) -> None:
-    """Refuse a genuine supported interpreter running outside a virtual environment."""
+@pytest.mark.parametrize("receipt", ["present", "missing"])
+def test_selected_base_interpreter_requires_a_virtual_environment(
+    candidate: Path, receipt: str
+) -> None:
+    """Refuse a genuine supported interpreter outside a virtual environment, also beside a missing receipt."""
+    if receipt == "missing":
+        (candidate / "dependency-provenance.json").unlink()
     executable = Path(sys.base_prefix) / "bin/python3.13"
     environment = dict(
         os.environ,
@@ -393,6 +401,7 @@ def test_selected_base_interpreter_requires_a_virtual_environment(candidate: Pat
     codes = {reason["code"] for reason in report["reasons"]}
     assert "virtual_environment_required" in codes
     assert "interpreter_not_selected" not in codes
+    assert ("input_unavailable" in codes) is (receipt == "missing")
 
 
 @pytest.mark.parametrize("args", [("--root",), ("--json=received",), ("--unknown",)])

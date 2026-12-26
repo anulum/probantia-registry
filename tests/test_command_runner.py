@@ -21,12 +21,15 @@ ROOT = Path(__file__).resolve().parents[1]
 ECHO = "import sys; sys.stdout.buffer.write(sys.stdin.buffer.read()); sys.stderr.write('noise')"
 
 
-def test_captured_output_and_status_are_returned(tmp_path: Path) -> None:
+def test_captured_output_and_status_are_returned(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
     """Standard input reaches the child; captured output and status come back; stderr is dropped."""
     code, out = run_child(
         [sys.executable, "-c", ECHO], cwd=tmp_path, timeout=300, input_bytes=b"a\0b"
     )
     assert (code, out) == (0, b"a\0b")
+    assert capfd.readouterr() == ("", "")
     code, out = run_child([sys.executable, "-c", "raise SystemExit(5)"], cwd=tmp_path, timeout=300)
     assert (code, out) == (5, b"")
 

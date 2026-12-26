@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 from pathlib import Path
 
@@ -16,9 +17,36 @@ import pytest
 
 from preflight_checks import outside_temporary_directory, run_check
 from project_environment import SETTING, environment_executable
+from repository_policy import DIRECTORIES, PUBLIC_PATHS
 from temporary_directory import use_temporary_directory
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def _whole_checkout(root: Path) -> None:
+    """Copy the public files; link the installed native tools and the tool environment."""
+    for name in PUBLIC_PATHS - DIRECTORIES:
+        destination = root / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, destination)
+    for name in (
+        ".tool-cache/native/bin/actionlint",
+        ".tool-cache/native/bin/gitleaks",
+        ".tool-cache/native/licences/actionlint/LICENSE.txt",
+        ".tool-cache/native/licences/gitleaks/LICENSE",
+        ".tool-cache/native/bin/osv-scanner",
+        ".tool-cache/native/licences/osv-scanner/LICENSE",
+        ".tool-cache/native/bin/shellcheck",
+        ".tool-cache/native/licences/shellcheck/LICENSE.txt",
+        ".tool-cache/native/bin/vale",
+        ".tool-cache/native/licences/vale/LICENSE",
+    ):
+        destination = root / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        os.link(ROOT / name, destination)
+    (root / ".venv").symlink_to(
+        ROOT / environment_executable("python").parents[1], target_is_directory=True
+    )
 
 
 def test_actual_native_and_json_checks_report_their_real_exit() -> None:
@@ -50,14 +78,23 @@ def test_real_guard_refusal_is_retained(tmp_path: Path, monkeypatch: pytest.Monk
     assert result.code == "check_failed"
 
 
-@pytest.mark.parametrize("setting", ["MAKEFLAGS", "GNUMAKEFLAGS"])
-@pytest.mark.parametrize("value", ["n", "i"])
+@pytest.mark.parametrize(
+    ("setting", "value"),
+    [
+        ("MAKEFLAGS", "n"),
+        ("MAKEFLAGS", "i"),
+        ("GNUMAKEFLAGS", "-n"),
+        ("GNUMAKEFLAGS", "-i"),
+        ("MAKEFILES", "ignoring.mk"),
+    ],
+)
 def test_settings_of_make_cannot_turn_a_failing_check_into_a_pass(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, setting: str, value: str
 ) -> None:
     """Run the recipe and take its failure, although the caller's make only prints or ignores errors."""
     (tmp_path / "Makefile").write_text("discipline:\n\tfalse\n", encoding="utf-8")
-    monkeypatch.setenv(setting, value if setting == "MAKEFLAGS" else "-" + value)
+    (tmp_path / "ignoring.mk").write_text(".IGNORE:\n", encoding="utf-8")
+    monkeypatch.setenv(setting, value)
     result = run_check(tmp_path, "discipline")
     assert (result.status, result.code) == ("refused", "check_failed")
 
@@ -108,8 +145,20 @@ def test_real_broken_source_cannot_forge_a_successful_child_report(
     assert run_check(tmp_path, "repository-metadata").code == "invalid_child_report"
 
 
-def test_real_wrong_gate_report_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Detect an actual copied guard after a source-level report-identity mutation."""
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ('"gate": "repository_metadata"', '"gate": "wrong_gate"'),
+        ('"status": status', '"status": "pass"'),
+        ('"reasons": [', '"reasons": [] and ['),
+        ('"reasons": [', '"reasons": None and ['),
+    ],
+    ids=["gate", "status", "no-reasons", "no-list"],
+)
+def test_a_report_that_contradicts_its_exit_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, old: str, new: str
+) -> None:
+    """Refuse the real guard's report with another gate, a status or reasons that its exit code denies."""
     (tmp_path / ".venv/bin").mkdir(parents=True)
     (tmp_path / ".venv/bin/python").symlink_to(ROOT / environment_executable("python"))
     monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
@@ -117,7 +166,8 @@ def test_real_wrong_gate_report_is_refused(tmp_path: Path, monkeypatch: pytest.M
     for name in ("repository_policy.py", "codemeta.py", "process_exit.py"):
         shutil.copyfile(ROOT / "tools" / name, tmp_path / "tools" / name)
     source = (ROOT / "tools/check_repository_metadata.py").read_text()
-    source = source.replace('"gate": "repository_metadata"', '"gate": "wrong_gate"')
+    assert source.count(old) == 1
+    source = source.replace(old, new)
     (tmp_path / "tools/check_repository_metadata.py").write_text(source)
     assert run_check(tmp_path, "repository-metadata").code == "invalid_child_report"
 
@@ -149,11 +199,26 @@ def test_actual_secret_scanner_uses_only_public_projection(tmp_path: Path) -> No
     assert result.exit_code == 3
 
 
+@pytest.mark.parametrize("setting", ["UNRELATED", "GITLEAKS_CONFIG", "GITLEAKS_CONFIG_TOML"])
+def test_a_planted_secret_is_found_whatever_the_caller_configures(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, setting: str
+) -> None:
+    """Fail for a key in a public file, although the caller names a configuration without rules."""
+    _whole_checkout(tmp_path)
+    configuration = tmp_path / "none.toml"
+    configuration.write_text('title = "no rules"\n', encoding="utf-8")
+    value = str(configuration) if setting == "GITLEAKS_CONFIG" else configuration.read_text("utf-8")
+    monkeypatch.setenv(setting, value)
+    with (tmp_path / "README.md").open("a", encoding="utf-8") as stream:
+        stream.write("AKIA" + "QYLPMN5HHHFPZAM2\n")  # no key of anyone, in the form of one
+    result = run_check(tmp_path, "gitleaks")
+    assert (result.status, result.code) == ("refused", "check_failed")
+
+
 def test_single_named_check_cli_and_destination_failures(tmp_path: Path) -> None:
     """Exercise actual scoped child CLI and fixed invocation/output diagnostics."""
     import io
     import json
-    import os
     import subprocess
     import sys
 
@@ -201,36 +266,12 @@ def test_real_software_inventories_match_source_bytes_and_installed_versions(
     """Exercise actual Make/native SBOM producers and compare independent source facts."""
     import hashlib
     import json
-    import os
     import subprocess
     from importlib.metadata import distributions
 
     from packaging.utils import canonicalize_name
 
-    from repository_policy import DIRECTORIES, PUBLIC_PATHS
-
-    for name in PUBLIC_PATHS - DIRECTORIES:
-        destination = tmp_path / name
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / name, destination)
-    for name in (
-        ".tool-cache/native/bin/actionlint",
-        ".tool-cache/native/bin/gitleaks",
-        ".tool-cache/native/licences/actionlint/LICENSE.txt",
-        ".tool-cache/native/licences/gitleaks/LICENSE",
-        ".tool-cache/native/bin/osv-scanner",
-        ".tool-cache/native/licences/osv-scanner/LICENSE",
-        ".tool-cache/native/bin/shellcheck",
-        ".tool-cache/native/licences/shellcheck/LICENSE.txt",
-        ".tool-cache/native/bin/vale",
-        ".tool-cache/native/licences/vale/LICENSE",
-    ):
-        destination = tmp_path / name
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        os.link(ROOT / name, destination)
-    (tmp_path / ".venv").symlink_to(
-        ROOT / environment_executable("python").parents[1], target_is_directory=True
-    )
+    _whole_checkout(tmp_path)
     monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     subprocess.run(
         ["git", "init", "-q", "--initial-branch=main"], cwd=tmp_path, check=True, timeout=300

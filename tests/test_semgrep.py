@@ -99,6 +99,11 @@ def test_every_rule_has_a_planted_violation_that_runs_first() -> None:
     assert SCRIPT.index("semgrep scan --test") < SCRIPT.index("semgrep scan --oss-only")
 
 
+def test_every_tracked_python_file_is_scanned() -> None:
+    """The scan takes its files from Git, wherever they lie; the judgement above counts the same list."""
+    assert re.findall(r"(?m)^git ls-files (.+)$", SCRIPT) == ["-z -- '*.py' > \"$WORK/files\""]
+
+
 def test_the_workflow_runs_the_make_target_before_the_recipe_check() -> None:
     """The Semgrep workflow runs this target first and one other; the target runs this script and nothing else."""
     document = yaml.safe_load((ROOT / ".github/workflows/semgrep.yml").read_text(encoding="utf-8"))

@@ -8,8 +8,9 @@
 """Exercise the OSV audit with the installed scanner, on reports the scanner wrote, and through its command.
 
 The scanner runs without network on a small local database that holds one published advisory, so its answer does not
-change with the OSV service. An audit that passes needs that service: ``make dependency-audits`` runs it in every
-workflow that qualifies the locks, and here the same judgement is made on the scanner's own reports.
+change with the OSV service. An audit that passes, or that lists a finding, needs that service: ``make
+dependency-audits`` runs it in every workflow that qualifies the locks, and here the same judgement is made on the
+scanner's own reports.
 """
 
 from __future__ import annotations
@@ -283,7 +284,11 @@ def test_an_audit_reads_every_lock_and_needs_the_installed_scanner(checkout: Pat
 def test_the_scan_command_and_environment_leave_nothing_to_choose(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Replace the scanner's configuration by an empty one and withhold its own variables, and only those."""
+    """Replace the scanner's configuration by an empty one and withhold its own variables, and only those.
+
+    The one variable the scanner has names the database of a scan without the service, which an audit never makes, so
+    no result of an audit could show that it was withheld.
+    """
     monkeypatch.setenv("OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY", "/elsewhere")
     assert scanner_environment() == {
         key: value

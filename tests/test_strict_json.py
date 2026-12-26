@@ -95,7 +95,8 @@ def _random_value(rng: random.Random, depth: int) -> JsonValue:
         return "".join(rng.choice(alphabet) for _ in range(rng.randrange(6)))
     if kind in (4, 5):
         return [_random_value(rng, depth + 1) for _ in range(rng.randrange(4))]
-    keys = {str(_random_value(rng, 4)) for _ in range(rng.randrange(5))}
+    # A set would order the keys by their hash, which every process salts anew.
+    keys = dict.fromkeys(str(_random_value(rng, 4)) for _ in range(rng.randrange(5)))
     return {key: _random_value(rng, depth + 1) for key in keys}
 
 

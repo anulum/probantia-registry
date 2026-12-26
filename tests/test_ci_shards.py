@@ -138,14 +138,19 @@ def test_measured_plan_uses_the_record_and_the_median_for_new_modules(
     root = _repository(pytester)
     timings = _timings(
         tmp_path / "timings.json",
-        {"tests/test_alpha.py": 30, "tests/test_beta.py": 10.0, "tests/removed.py": 99.0},
+        {
+            "tests/test_alpha.py": 30,
+            "tests/test_beta.py": 10.0,
+            "tests/nested/test_delta.py": 11.0,
+            "tests/removed.py": 99.0,
+        },
     )
     document = plan(root, 2, timings, tmp_path / "plan")
     assert document["mode"] == "measured"
-    assert document["projected_seconds"] == [40.0, 40.0]
+    assert document["projected_seconds"] == [30.0, 32.0]
     assert document["shards"] == [
-        ["tests/test_alpha.py", "tests/test_beta.py"],
-        ["tests/nested/test_delta.py", "tests/test_gamma.py"],
+        ["tests/test_alpha.py"],
+        ["tests/nested/test_delta.py", "tests/test_beta.py", "tests/test_gamma.py"],
     ]
     assert document["warnings"] == []
 
@@ -318,10 +323,16 @@ def test_real_shards_combine_and_record(pytester: pytest.Pytester, tmp_path: Pat
     assert combined == {"shards": 2, "modules": 4, "tests": 5}
     assert isinstance(profile, dict) and profile["python_optimize"] == 0
     assert profile["assert_mode"] == "rewrite" and profile["pytest"] == pytest.__version__
+    # The small tests end in less than the record's millisecond, so every phase gets a time that adds up.
+    for observations in reports.glob("*/observations.jsonl"):
+        lines = [json.loads(line) for line in observations.read_text().splitlines()]
+        rows = [{**row, "duration": 1.25} if "duration" in row else row for row in lines]
+        observations.write_text("".join(json.dumps(row) + "\n" for row in rows))
     output = tmp_path / "timings/coverage.json"
     record(root, plan_dir, reports, RUN_ID, 1, output)
-    recorded = load_timings(output)
-    assert recorded is not None and sorted(recorded) == collected_modules(root)
+    assert load_timings(output) == {
+        name: 3.75 * (2 if name == "tests/test_alpha.py" else 1) for name in collected_modules(root)
+    }
     blocked = tmp_path / "blocked"
     blocked.write_text("a file, not a directory")
     with pytest.raises(ShardRefusal) as unavailable:
@@ -330,7 +341,7 @@ def test_real_shards_combine_and_record(pytester: pytest.Pytester, tmp_path: Pat
 
 
 def test_shard_evidence_identity_is_verified(pytester: pytest.Pytester, tmp_path: Path) -> None:
-    """Refuse missing reports, other attempts, foreign, failed, skipped or duplicate observations."""
+    """Refuse missing or surplus reports, other attempts, foreign, failed, skipped or duplicate observations."""
     root = _repository(pytester)
     plan_dir = tmp_path / "plan"
     reports = tmp_path / "reports"
@@ -345,6 +356,12 @@ def test_shard_evidence_identity_is_verified(pytester: pytest.Pytester, tmp_path
     with pytest.raises(ShardRefusal) as other_run:
         verify_shards(root, plan_dir, reports, RUN_ID + 1, 1)
     assert other_run.value.code == "shard_report_set_not_planned"
+    surplus = reports / f"shard-report-{RUN_ID}-1-2"
+    surplus.mkdir()
+    with pytest.raises(ShardRefusal) as one_more:
+        verify_shards(root, plan_dir, reports, RUN_ID, 1)
+    assert one_more.value.code == "shard_report_set_not_planned"
+    surplus.rmdir()
     first = reports / f"shard-report-{RUN_ID}-1-0/observations.jsonl"
     second = reports / f"shard-report-{RUN_ID}-1-1/observations.jsonl"
     original = first.read_text()
@@ -453,6 +470,8 @@ def test_checks_report_must_be_the_sharded_scope_with_every_check_passed(tmp_pat
     full = json.loads((tmp_path / "pass.json").read_text())
     variants: list[object] = [
         {**full, "scope": "local_scaffold"},
+        {**full, "gate": "accessibility"},
+        {**full, "status": "refused"},
         {**full, "checks": full["checks"][1:]},
         {**full, "checks": ["not an object", *full["checks"][1:]]},
         [],

@@ -53,9 +53,10 @@ def test_shift_mtimes(tmp_path: Path) -> None:
     (tmp_path / "b").mkdir()
     (tmp_path / "b" / "c").write_text("c")
     (tmp_path / "link").symlink_to(tmp_path / "a")
-    before = (tmp_path / "a").stat().st_mtime_ns
+    files = [tmp_path / "a", tmp_path / "b" / "c"]
+    before = [path.stat().st_mtime_ns for path in files]
     assert shift_mtimes(tmp_path, 3600) == 2
-    assert (tmp_path / "a").stat().st_mtime_ns == before + 3_600_000_000_000
+    assert [path.stat().st_mtime_ns - 3_600_000_000_000 for path in files] == before
     assert shift_mtimes(tmp_path / "b" / "missing-dir", 1) == 0
 
 

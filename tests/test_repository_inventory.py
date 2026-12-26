@@ -170,7 +170,7 @@ def test_invalid_mode_output_combinations_refuse(
 
 
 def test_metadata_and_linked_input_fail_before_output(candidate: Path) -> None:
-    """Refuse actual changed source identity, schema and linked input dependencies."""
+    """Refuse a changed source identity and a linked input before anything is written."""
     metadata = candidate / INPUTS[0]
     original = metadata.read_bytes()
     metadata.write_bytes(original.replace(b"PROBANTIA-REGISTRY", b"wrong-owner"))
@@ -187,28 +187,29 @@ def test_metadata_and_linked_input_fail_before_output(candidate: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "raw",
+    ("raw", "code"),
     [
-        b'{"claims":[],"claims":[]}',
-        b'{"claims":NaN}',
-        b'{"claims":Infinity}',
-        b'"\\ud800"',
-        b"\xff",
-        b"{",
-        b"[" * 1200 + b"]" * 1200,
-        b'{"claims":["not implemented"]}',
-        b"null",
+        (b'{"claims":[],"claims":[]}', "invalid_inventory_json"),
+        (b'{"claims":NaN}', "invalid_inventory_json"),
+        (b'{"claims":Infinity}', "invalid_inventory_json"),
+        (b'"\\ud800"', "invalid_inventory_json"),
+        (b"\xff", "invalid_inventory_json"),
+        (b"{", "invalid_inventory_json"),
+        (b"[" * 100_000 + b"]" * 100_000, "invalid_inventory_json"),
+        (b'{"claims":["not implemented"]}', "inventory_not_selected"),
+        (b"null", "inventory_not_selected"),
     ],
 )
 def test_malformed_unqualified_or_unknown_inventory_never_qualifies(
-    candidate: Path, raw: bytes
+    candidate: Path, raw: bytes, code: str
 ) -> None:
-    """Reject strict JSON failures and mismatched initial populations."""
+    """Reject strict JSON failures and mismatched initial populations, each by its own name."""
     (candidate / "capability-inventory.json").write_bytes(raw)
     report = inventory_operation(candidate)
-    assert any(
-        x.code in {"invalid_inventory_json", "inventory_not_selected"} for x in report.reasons
-    )
+    found = {x.code for x in report.reasons if x.path == "capability-inventory.json"}
+    assert code in found and not found & {"invalid_inventory_json", "inventory_not_selected"} - {
+        code
+    }
     assert report.exit_code != 0
 
 

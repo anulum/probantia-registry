@@ -191,11 +191,20 @@ def test_the_years_of_one_file_agree(candidate: Path) -> None:
     assert _api(candidate, 2, now) == [records]
 
 
-@pytest.mark.parametrize("data", [b"", b"# short\n", b"\xff"])
-def test_empty_truncated_and_non_utf8_native_source_refuses(candidate: Path, data: bytes) -> None:
+@pytest.mark.parametrize(
+    ("data", "codes"),
+    [
+        (b"", ["licence_declaration_conflict", "native_header_invalid"]),
+        (b"# short\n", ["licence_declaration_conflict", "native_header_invalid"]),
+        (b"\xff", ["invalid_source_utf8"]),
+    ],
+)
+def test_empty_truncated_and_non_utf8_native_source_refuses(
+    candidate: Path, data: bytes, codes: list[str]
+) -> None:
     """Reject actual source byte inputs rather than accepting an extension as provenance."""
     (candidate / "README.md").write_bytes(data)
-    assert _api(candidate, 2)
+    assert _api(candidate, 2) == [{"path": "README.md", "code": code} for code in codes]
 
 
 @pytest.mark.parametrize("before", ["", "LIMIT = 1  "])

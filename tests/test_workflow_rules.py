@@ -317,19 +317,20 @@ def test_publication_job_cannot_gain_or_lose_a_step() -> None:
     assert "publication_steps_not_selected" in _publication_codes(job)
 
 
-def test_publication_action_and_identity_token_are_refused_in_read_only_jobs() -> None:
-    """Keep the publishing action and its identity token out of the six read-only workflows."""
+@pytest.mark.parametrize("filename", sorted(APPROVED_OPERATIONS))
+def test_publication_action_and_identity_token_are_refused_in_read_only_jobs(filename: str) -> None:
+    """Keep the publishing action and its identity token out of every read-only workflow."""
     publication_steps = _publication()["steps"]
     assert isinstance(publication_steps, list)
-    job = _job("docs.yml")
+    job = _job(filename)
     steps = job["steps"]
     assert isinstance(steps, list)
     steps.append(copy.deepcopy(publication_steps[2]))
-    codes = {x.code for x in check_job_policy(".github/workflows/docs.yml", job)}
+    codes = {x.code for x in check_job_policy(".github/workflows/" + filename, job)}
     assert "action_or_inputs_not_selected" in codes
-    job = _job("docs.yml")
+    job = _job(filename)
     job["permissions"] = {"contents": "read", "id-token": "write"}
-    codes = {x.code for x in check_job_policy(".github/workflows/docs.yml", job)}
+    codes = {x.code for x in check_job_policy(".github/workflows/" + filename, job)}
     assert "job_permissions_not_read_only" in codes
 
 

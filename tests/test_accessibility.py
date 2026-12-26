@@ -17,6 +17,7 @@ from __future__ import annotations
 import http.client
 import io
 import json
+import re
 import resource
 import shutil
 import subprocess
@@ -245,20 +246,26 @@ def test_an_unusable_page_is_refused_before_the_browser(tmp_path: Path) -> None:
     """Refuse a linked page, one without a single head or body end, and one above the size bound."""
     (tmp_path / "page.html").write_text(_page(), encoding="utf-8")
     (tmp_path / "linked.html").symlink_to(tmp_path / "page.html")
-    (tmp_path / "bodiless.html").write_text("<html><head></head></html>", encoding="utf-8")
+    for name, text in {
+        "bodiless.html": "<html><head></head></html>",
+        "two-bodies.html": _page() + "</body>",
+        "two-heads.html": "<head></head>" + _page(),
+    }.items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
     sound = _page().encode()
     for size, name in ((MAX_PAGE_BYTES, "largest.html"), (MAX_PAGE_BYTES + 1, "large.html")):
         (tmp_path / name).write_bytes(sound + b"\n" * (size - len(sound)))
     codes = {
-        name: instrument(tmp_path, name, tmp_path / "axe.min.js", MARK)
-        for name in ("linked.html", "bodiless.html", "largest.html", "large.html")
+        "linked.html": "page_link_refused",
+        "bodiless.html": "page_without_single_body_end",
+        "two-bodies.html": "page_without_single_body_end",
+        "two-heads.html": "page_without_single_head_start",
+        "large.html": "page_too_large",
     }
-    assert codes == {
-        "linked.html": AccessibilityIssue("linked.html", "page_link_refused"),
-        "bodiless.html": AccessibilityIssue("bodiless.html", "page_without_single_body_end"),
-        "largest.html": None,
-        "large.html": AccessibilityIssue("large.html", "page_too_large"),
-    }
+    for name, code in codes.items():
+        issue = instrument(tmp_path, name, tmp_path / "axe.min.js", MARK)
+        assert issue == AccessibilityIssue(name, code)
+    assert instrument(tmp_path, "largest.html", tmp_path / "axe.min.js", MARK) is None
 
 
 @pytest.mark.parametrize(
@@ -296,7 +303,8 @@ def test_a_failing_browser_reports_its_status_and_the_end_of_its_error(
     """Write the status and the last bytes of the standard error of a browser that aborted, never all of it.
 
     Chrome aborts when the path of its socket is too long; the dynamic loader's own report, which it writes to the
-    standard error of every program, makes that error far longer than the reported end.
+    standard error of every program, makes that error far longer than the reported end. It starts with the search for
+    the first library.
     """
     deep = tmp_path / ("d" * 60) / ("e" * 60)
     deep.mkdir(parents=True)
@@ -307,6 +315,7 @@ def test_a_failing_browser_reports_its_status_and_the_end_of_its_error(
     first, tail = capsys.readouterr().err.split("; end of its standard error:\n")
     assert first.startswith("index.html: the browser exited with status -")
     assert len(tail.encode()) == DIAGNOSTIC_BYTES + 1
+    assert re.match(r"\s*\d+:\tfind library=", tail) is None
 
 
 @pytest.mark.parametrize(

@@ -174,6 +174,27 @@ class Box:
     assert "key < 2" in mutants["compare0.0:LtE->Lt12"]
 
 
+@pytest.mark.parametrize(
+    ("symbol", "swap", "changed"),
+    [
+        ("<", "Lt->LtE", "<="),
+        ("<=", "LtE->Lt", "<"),
+        (">", "Gt->GtE", ">="),
+        (">=", "GtE->Gt", ">"),
+        ("==", "Eq->NotEq", "!="),
+        ("!=", "NotEq->Eq", "=="),
+        ("in", "In->NotIn", "not in"),
+        ("not in", "NotIn->In", "in"),
+    ],
+)
+def test_every_comparison_has_its_opposite(symbol: str, swap: str, changed: str) -> None:
+    """Swap each of the eight comparisons for the other one of its pair."""
+    source = f"def f(a: int, b: int) -> None:\n    if a {symbol} b:\n        return\n"
+    removed, swapped = generate_mutants("m.py", source)
+    assert (removed.operator, swapped.operator) == ("remove", f"compare0.0:{swap}")
+    assert f"if a {changed} b:" in swapped.source
+
+
 def test_strong_tests_kill_every_mutant(outside: Path) -> None:
     """Pass when every mutant is killed, with the default worker count."""
     issues, facts = run_mutation(make_repository(outside), python=PYTHON)

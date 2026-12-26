@@ -213,6 +213,13 @@ def test_the_sbom_refuses_a_distribution_other_than_the_release(
     with pytest.raises(ReleaseRefusal) as selected:
         package_sbom(release, other, tmp_path / "SHA256SUMS")
     assert selected.value.code == "distribution_files_not_selected"
+    (other / "probantia_registry-9.9.9-py3-none-any.whl").write_bytes(b"x")
+    line = (tmp_path / "SHA256SUMS").read_text()
+    both = line.replace("-9.9.9.tar.gz", "-9.9.9-py3-none-any.whl") + line
+    (tmp_path / "SHA256SUMS").write_text(both)
+    with pytest.raises(ReleaseRefusal) as another:
+        package_sbom(release, other, tmp_path / "SHA256SUMS")
+    assert another.value.code == "distribution_files_not_selected"
 
 
 def test_an_invalid_sbom_is_refused() -> None:
@@ -232,13 +239,18 @@ Mutation = Callable[[dict[str, Any], str], dict[str, Any]]
 
 
 def _rewrite(bundles: Path, mutate: Mutation) -> None:
-    path = sorted(bundles.iterdir())[0]
+    path = sorted(bundles.iterdir())[-1]  # the first one is damaged in the test of strict reading
     document = json.loads(path.read_text())
     path.write_text(json.dumps(mutate(document, path.name.removesuffix(".provenance.json"))))
 
 
 def _other_publisher(document: dict[str, Any], _name: str) -> dict[str, Any]:
     document["attestation_bundles"][0]["publisher"]["workflow"] = "other.yml"
+    return document
+
+
+def _other_repository(document: dict[str, Any], _name: str) -> dict[str, Any]:
+    document["attestation_bundles"][0]["publisher"]["repository"] = "another/project"
     return document
 
 
@@ -275,7 +287,8 @@ def _other_predicate(document: dict[str, Any], name: str) -> dict[str, Any]:
 
 
 def _not_base64(document: dict[str, Any], _name: str) -> dict[str, Any]:
-    document["attestation_bundles"][0]["attestations"][0]["envelope"]["statement"] = "!"
+    envelope = document["attestation_bundles"][0]["attestations"][0]["envelope"]
+    envelope["statement"] = "!" + envelope["statement"]  # faithful to a reader that skips the sign
     return document
 
 
@@ -314,6 +327,7 @@ def _bundle_not_object(document: dict[str, Any], _name: str) -> dict[str, Any]:
     ("mutate", "code"),
     [
         (_other_publisher, "provenance_publisher_not_selected"),
+        (_other_repository, "provenance_publisher_not_selected"),
         (_two_bundles, "provenance_bundles_not_one"),
         (_bundle_not_object, "provenance_bundles_not_one"),
         (_no_attestations, "provenance_attestations_missing"),
@@ -339,15 +353,23 @@ def test_unfaithful_provenance_is_refused(
 
 
 @pytest.mark.parametrize(
-    "text", ['{"version": 1, "version": 1}', '{"version": NaN}', "[" * 100_000, "[]"]
+    ("text", "code"),
+    [
+        ('{"version": 1, "version": 1}', "provenance_not_json"),
+        ('{"version": NaN}', "provenance_not_json"),
+        ("[" * 100_000, "provenance_not_json"),
+        ("[]", "provenance_not_selected"),
+    ],
 )
-def test_bundle_files_are_read_strictly(built: tuple[Path, Path], bundles: Path, text: str) -> None:
+def test_bundle_files_are_read_strictly(
+    built: tuple[Path, Path], bundles: Path, text: str, code: str
+) -> None:
     """Refuse duplicate members, non-finite numbers, unbounded nesting and a non-object bundle."""
     path = sorted(bundles.iterdir())[0]
     path.write_text(text)
     with pytest.raises(ReleaseRefusal) as refused:
         check_provenance(*built, bundles)
-    assert refused.value.code in {"provenance_not_json", "provenance_not_selected"}
+    assert refused.value.code == code
 
 
 def test_the_bundle_directory_holds_exactly_one_bundle_per_file(

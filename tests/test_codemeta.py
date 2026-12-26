@@ -77,9 +77,12 @@ def test_the_committed_document_is_the_selection(checkout: Path) -> None:
 
 
 def test_write_reproduces_the_committed_bytes(checkout: Path) -> None:
-    """Write the same bytes again from the inputs, and nothing else."""
+    """Write the same bytes again from the inputs, and nothing else, also over a longer document."""
     committed = (checkout / "codemeta.json").read_bytes()
     (checkout / "codemeta.json").unlink()
+    write_codemeta(checkout)
+    assert (checkout / "codemeta.json").read_bytes() == committed
+    (checkout / "codemeta.json").write_bytes(committed + b"{}\n")
     write_codemeta(checkout)
     assert (checkout / "codemeta.json").read_bytes() == committed
     assert sorted(path.name for path in checkout.iterdir()) == sorted(INPUTS)

@@ -188,7 +188,8 @@ def test_every_public_module_documents_an_example() -> None:
 
 
 def test_the_suite_runs_in_random_order(pytestconfig: pytest.Config) -> None:
-    """The suite is shuffled unless a run switches the plugin off by name."""
+    """The suite is shuffled unless one run switches the plugin off by name; the settings never do."""
+    assert "randomly" not in str(TOOL["pytest"])
     selected = [
         *cast("list[str]", pytestconfig.getoption("plugins")),
         os.environ.get("PYTEST_ADDOPTS", ""),

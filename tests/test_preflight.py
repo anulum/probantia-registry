@@ -18,7 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from preflight import main, run_preflight
+from check_repository_metadata import SCOPE
+from preflight import PROFILES, main, run_preflight
 from project_environment import SETTING
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -83,6 +84,11 @@ def test_actual_cli_scoped_json_text_help_and_invocation_errors(
         stream = io.StringIO()
         assert main([*arguments, "--json"], output=stream) == 4
         assert json.loads(stream.getvalue())["status"] == "invalid"
+    for profile in set(PROFILES.values()) - {PROFILES[SCOPE]}:
+        stream = io.StringIO()
+        assert main(["--profile", profile, "--json"], output=stream) == 2
+        [check] = json.loads(stream.getvalue())["checks"]
+        assert check["code"] == "profile_maturity_mismatch"
     stream = io.StringIO()
     monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     assert main(["--root", str(tmp_path)], output=stream) == 3

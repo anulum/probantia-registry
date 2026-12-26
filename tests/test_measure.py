@@ -13,13 +13,14 @@ import json
 import os
 import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from command_runner import run_child
-from measure import RECORDS, first_value, main, operations, revision, summary
+from measure import CPU_INFORMATION, RECORDS, first_value, main, operations, revision, summary
 from probantia_registry import __version__
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,13 +57,17 @@ def test_the_summary_of_known_samples() -> None:
 def test_the_report_names_its_origin(tmp_path: Path) -> None:
     """Write a real report with the command, the commit, the machine, the settings and every row."""
     output = tmp_path / "report.json"
+    started = datetime.now(UTC).replace(microsecond=0)
     assert main(["--output", str(output), *FEW]) == 0
     report: dict[str, Any] = json.loads(output.read_text(encoding="utf-8"))
+    assert {name: report[name] for name in ("commit", "modified")} == revision(ROOT)
+    assert started <= datetime.fromisoformat(report["measured_at"]) <= datetime.now(UTC)
     assert report["command"] == ["benchmarks/measure.py", "--output", str(output), *FEW]
     assert report["package_version"] == __version__
     assert report["settings"] == {"warm_up": 1, "samples": 4, "rounds": 2}
     machine = report["machine"]
     assert machine["isolated"] is False
+    assert machine["cpu_model"] == first_value(CPU_INFORMATION, "model name")
     assert machine["processors"] and machine["platform"] and machine["architecture"]
     assert machine["python"].startswith("CPython 3.")
     assert len(machine["load_before"]) == len(machine["load_after"]) == 3
