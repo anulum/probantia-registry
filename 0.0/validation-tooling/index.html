@@ -3503,6 +3503,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#journeys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Journeys
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#recorded-reports" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7449,6 +7460,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#journeys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Journeys
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#recorded-reports" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7838,7 +7860,7 @@ the preflight boundary.</p>
 <h2 id="local-commit-hooks">Local commit hooks</h2>
 <p>The local pre-commit configuration runs native Ruff and NumPy docstrings, format checking, strict mypy, the metadata and source-provenance commands, REUSE and strict API documentation. It also runs native Bandit on maintained tooling and Gitleaks on the actual staged source. These checks cover the named current source surfaces; they do not qualify absent project controls, hosted automation or domain results.</p>
 <h2 id="style-checks">Style checks</h2>
-<p><code>make style</code> runs typos over every tracked file, yamllint over the YAML files, pymarkdown over the Markdown documents, Vale with the house prose style over the same documents and toml-sort over the TOML files, and builds a draft changelog from the fragments. The preflight runs it, and the same checks run as commit hooks on the changed files. Their configuration is in pyproject.toml, .yamllint.yml and .vale.ini. The house prose style refuses self-praise and American spellings and ignores code.</p>
+<p><code>make style</code> runs ShellCheck over every tracked shell script (<code>make shell-check</code>, with the optional checks that concern behaviour), typos over every tracked file, yamllint over the YAML files, pymarkdown over the Markdown documents, Vale with the house prose style over the same documents and toml-sort over the TOML files, and builds a draft changelog from the fragments. The preflight runs it, and the same checks run as commit hooks on the changed files. Their configuration is in pyproject.toml, .yamllint.yml and .vale.ini. The house prose style refuses self-praise and American spellings and ignores code.</p>
 <h2 id="discipline-checks">Discipline checks</h2>
 <p><code>make discipline</code> holds the package to eight disciplines, and the preflight runs it. No function of the package has a McCabe complexity above 10; the recorded ceiling of the tools and tests is 36 and may only fall. basedpyright checks the package's types in strict mode beside mypy. import-linter holds the modules to one direction of imports, and a module that no layer names is refused. deptry compares the imports with the declared dependencies. pydoclint compares every docstring with its signature; the CI runs it as its own step too. The documented examples of the package and of the tutorial run as tests. The tests that import the package run under typeguard, which checks every annotated call, result and assignment of the package. The settings are in pyproject.toml, and a test holds every lane to a planted violation.</p>
 <p>The test suite runs in random order. pytest prints the seed, and <code>--randomly-seed=&lt;seed&gt;</code> repeats an order. It runs without typeguard, because typeguard rewrites the code and the rewritten lines hide branches from the coverage. A warning in a test is an error. <code>tests/test_properties.py</code> holds the strict JSON reader and its canonical form to generated values, with the standard library's encoder as the oracle.</p>
@@ -8733,6 +8755,7 @@ report could not be judged. Messages of the analysis are not repeated.</p>
 
 </div><h2 id="external-link-report">External link report</h2>
 <p>The funding page <code>buymeacoffee.com/anulum</code> answers readers and refuses some of GitHub's machines with 403, although the link is right. <code>make hosted-link-check</code> therefore asks for every link as <code>make link-check</code> does, writes the answers to a report and judges it: a 403 of exactly that page is named as not verified and does not fail the run. Every other failed link does, and so does any other failure of that page, such as a 404, a server error or a time-out, and a report that is absent, broken or incomplete. <code>make link-check</code> makes no exception.</p>
+<p><code>make hosted-link-check</code> also opens the published documentation as a visitor does. It asks for the start page and for the folder of this version, both taken from <code>pyproject.toml</code>, and for every page their links name. A start page or a version that is not published fails the run.</p>
 
 
 <div class="doc doc-object doc-module">
@@ -10006,8 +10029,8 @@ present one. Which files a change must bring to the present year is not judged h
     </div>
 
 </div><h2 id="selected-native-tool-files">Selected native tool files</h2>
-<p>The native-tools target downloads exact official Linux x86-64 Actionlint, Gitleaks and Vale archives, and the osv-scanner executable with its licence from the release commit, into the repository cache, checks their selected digests, then installs only their named executable and original licence files. The Python bootstrap itself makes no network requests and executes no binary. Its selected receipt and expected sizes/hashes are maintained source; a received receipt cannot select a new policy. Existing changed files and any linked path refuse instead of being overwritten. Default native-tools-check is read-only. Download and file identity are separate from reproducible-build, audit findings or hosted qualification.</p>
-<p>The local commit hook verifies selected native file identity before the native Gitleaks hook uses the repository-local executable. The original upstream licence texts (MIT for Actionlint, Gitleaks and Vale, Apache-2.0 for osv-scanner) are retained next to their installed files. Exact source references and artifact digests are in native-tool-provenance.json. Run make native-tools before the first hook/test invocation in a new checkout; the tool-specific tests use the actual downloads and execute the installed version commands. Missing inputs fail instead of being skipped.</p>
+<p>The native-tools target downloads exact official Linux x86-64 Actionlint, Gitleaks, ShellCheck and Vale archives, and the osv-scanner executable with its licence from the release commit, into the repository cache, checks their selected digests, then installs only their named executable and original licence files. The Python bootstrap itself makes no network requests and executes no binary. Its selected receipt and expected sizes/hashes are maintained source; a received receipt cannot select a new policy. Existing changed files and any linked path refuse instead of being overwritten. Default native-tools-check is read-only. Download and file identity are separate from reproducible-build, audit findings or hosted qualification.</p>
+<p>The local commit hook verifies selected native file identity before the native Gitleaks hook uses the repository-local executable. The original upstream licence texts (MIT for Actionlint, Gitleaks and Vale, GPL-3.0 for ShellCheck, Apache-2.0 for osv-scanner) are retained next to their installed files. Exact source references and artifact digests are in native-tool-provenance.json. Run make native-tools before the first hook/test invocation in a new checkout; the tool-specific tests use the actual downloads and execute the installed version commands. Missing inputs fail instead of being skipped.</p>
 <p>The installer report uses gate native_tools and scope selected_native_files, with operation install or verify, status and all authored reasons. It follows the documented 4&gt;3&gt;2&gt;0 exit precedence. Installation may create missing selected files; it preserves every existing file and reports output failures. Verification writes nothing. Neither operation asserts numerical, hardware, security-audit or hosted CI acceptance.</p>
 
 
@@ -17764,6 +17787,7 @@ the text. Help and an argument the parser refuses end with the parser's code by 
 
 </div><p>The maintained chain includes the seven repository controls, native file identity, lint/format/strict types, REUSE, strict native documentation, the style, discipline and packaging checks, Bandit, Gitleaks, Actionlint, offline Zizmor, both hash-locked vulnerability audits (pip-audit and osv-scanner on each lock), the installed-environment CycloneDX inventory and infrastructure tests. The secret scanner receives a temporary projection of the source-selected public files, excluding private docs and caches; its actual findings remain blocking. The two Python locks are audited in full without resolution or production-only filtering. The software inventories describe the actual installed tooling environment through CycloneDX and the native REUSE source cohort through SPDX, including actual source checksums and declared licences. Both source scanners consume a temporary projection containing only source-selected public inputs, so private documentation is excluded independently of native Git ignore handling. The source-spdx auxiliary command writes only its fixed cache artifact, refuses linked outputs and reports only this native source-inventory operation. The source SPDX excludes attribution sidecars, licence texts and the REUSE annotation recipe; it does not claim to inventory those ancillary bytes. Package source-artifact hashes and licence provenance are separately retained in dependency-provenance.json. The chain also builds the package's wheel, exercises an installed copy and compares two builds; those checks have their own sections above.</p>
 <p>Make ci invokes the full preflight; make hook-check invokes the real configured hooks; make source-audit runs named source/workflow/native/static/lock checks; make sbom generates the actual environment CycloneDX inventory and source SPDX inventory. These commands do not establish hosted execution, all-file SBOM coverage, independent review or domain qualification. Hosted use follows the same inventory policy: branch main or a detached checkout, and either no remote or exactly one remote named origin at the canonical public remote.</p>
+<p>No recipe hands <code>COVERAGE_RCFILE</code>, <code>PYTEST_ADDOPTS</code> or <code>SHELLCHECK_OPTS</code> on to a tool: a value set for other work could leave out a failing test, a line without coverage or a finding.</p>
 
 
 <div class="doc doc-object doc-module">
@@ -25242,7 +25266,7 @@ or leaves <code>src</code>. Nothing outside the destination is written.</p>
     </div>
 
 </div><h2 id="documentation-site">Documentation site</h2>
-<p>The workflow <code>pages.yml</code> runs for every push to main and adds this documentation to the branch <code>gh-pages</code>. <code>make site</code> builds it with mike as the site of the declared minor version on top of the branch <code>gh-pages</code>, so the pages of earlier versions stay, and <code>latest</code> is always a copy of the newest one. The target pushes nothing; it leaves the branch as a git bundle.</p>
+<p>The workflow <code>pages.yml</code> runs for every push to main and adds this documentation to the branch <code>gh-pages</code>, which GitHub Pages serves at <a href="https://anulum.github.io/probantia-registry/">https://anulum.github.io/probantia-registry/</a>. <code>make site</code> builds it with mike as the site of the declared minor version on top of the branch <code>gh-pages</code>, so the pages of earlier versions stay, and <code>latest</code> is always a copy of the newest one. The target pushes nothing; it leaves the branch as a git bundle.</p>
 <p>The build job reads the repository and installs the locked tools. The publish job may write to the repository, so it has no checkout and no tools: it receives the bundle, runs git and pushes <code>gh-pages</code> as a fast-forward, which cannot remove a published version. A test runs that same command against a local remote and sees a branch that would lose a version refused.</p>
 <p>Every page repeats the reservation of text and data mining from <code>NOTICE.md</code> as a <code>meta</code> element.</p>
 
@@ -26486,7 +26510,15 @@ spread of the round means as JCGM 100:2008 describes for a type A evaluation.</p
 
     </div>
 
-</div><h2 id="recorded-reports">Recorded reports</h2>
+</div><h2 id="journeys">Journeys</h2>
+<p><code>tests/test_user_journeys.py</code> follows the repository's own instructions from end to end, in new environments and in clones outside the checkout. Commands are read from the documents and not repeated in the test, so an instruction that no longer works fails it.</p>
+<ul>
+<li><strong>A reader</strong> runs the installation commands of the tutorial, from the checkout and without the network.</li>
+<li><strong>A peer system</strong> receives the report of <code>describe</code>, compares it with the descriptor of the commit and names the field that differs.</li>
+<li><strong>A visitor</strong> opens the documentation site that <code>make site</code> builds, served under its public path, follows the redirect to the newest version and reaches every page of the navigation.</li>
+<li><strong>A contributor</strong> prepares a checkout as CONTRIBUTING.md says, is stopped by the hooks for a spelling fault and for a commit subject of another form, and commits once both are corrected.</li>
+</ul>
+<h2 id="recorded-reports">Recorded reports</h2>
 <p><code>tests/test_report_snapshots.py</code> compares every report of the command with its text in <code>tests/__snapshots__</code>. A deliberate change of a report renews the text with <code>--snapshot-update</code>, and the difference is then reviewed with the change. The snapshot library writes these files as a whole, so they carry no source header; <code>REUSE.toml</code> attributes them, and the source check refuses one the library did not write.</p>
 <h2 id="scheduled-workflow-api">Scheduled workflow API</h2>
 
@@ -26710,7 +26742,7 @@ repository.</p>
 </div><h2 id="supported-python-versions">Supported Python versions</h2>
 <p>The package supports exactly the CPython versions its workflows run, and its <code>requires-python</code> states them. Today that is CPython 3.13 from 3.13.16: the compatibility lane with the lowest versions runs the package's tests on 3.13.16, and every other job runs on 3.13.18, the release selected for development. A version is added to the range together with the workflow that runs the whole suite on it, never before, and <code>tests/test_python_support.py</code> refuses a range and workflows that disagree. The runtime of the rejection tests is outside the range on purpose.</p>
 <h2 id="workflow-policy-api">Workflow policy API</h2>
-<p>Every job starts with Harden-Runner, pinned to one release commit with its action file and licence recorded in the workflow receipt. Each job whose outbound connections were recorded in audit mode now runs in block mode: it may reach only the endpoints its class of job contacted in every recorded run, and every other destination is blocked. The policy holds each hardening step to its exact name, mode and endpoint list, so one workflow cannot pass with another's list, and the job that only compares results may reach no endpoint. The two package publication jobs have no recorded run yet; they stay in audit mode, by exact contract, until a release run records their connections. The Semgrep, dependency-review, site publication, compatibility, timing, release build and fuzzing jobs stay in audit mode for the same reason until their first runs are recorded. A new destination therefore fails the run until a reviewed change admits it.</p>
+<p>Every job starts with Harden-Runner, pinned to one release commit with its action file and licence recorded in the workflow receipt. Each job whose outbound connections were recorded in audit mode now runs in block mode: it may reach only the endpoints its class of job contacted in the recorded runs, and every other destination is blocked. The policy holds each hardening step to its exact name, mode and endpoint list, so one workflow cannot pass with another's list, and the job that only compares results may reach no endpoint. The two package publication jobs have no recorded run yet; they stay in audit mode, by exact contract, until a release run records their connections. The dependency-review, release build and fuzzing jobs stay in audit mode until enough of their runs have recorded their connections. The Semgrep job stays there too, because the registry chooses the delivery host of its images for each pull and the recorded runs do not show them all. A new destination therefore fails the run until a reviewed change admits it.</p>
 <p>Every workflow except the three publications and the release build is read-only. The policy holds each of them to read-only token authority,
 the selected tooling environment and an approved operation sequence. The workflows that check a change run on every
 pull request and on pushes to main; a push to another branch starts nothing, because its pull request does.</p>
