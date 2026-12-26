@@ -60,43 +60,43 @@ native-tools: $(PROJECT_ENVIRONMENT)/bin/python .tool-cache/native-downloads/act
 
 .tool-cache/native-downloads/actionlint_1.7.12_linux_amd64.tar.gz:
 	mkdir -p .tool-cache/native-downloads
-	curl --fail --location --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 2353908 --output $@.part https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz || { rm -f -- $@.part; exit 1; }
+	curl --fail --location --retry 5 --retry-max-time 240 --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 2353908 --output $@.part https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz || { rm -f -- $@.part; exit 1; }
 	printf '%s  %s\n' '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
 	mv $@.part $@
 
 .tool-cache/native-downloads/gitleaks_8.30.1_linux_x64.tar.gz:
 	mkdir -p .tool-cache/native-downloads
-	curl --fail --location --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 8230402 --output $@.part https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz || { rm -f -- $@.part; exit 1; }
+	curl --fail --location --retry 5 --retry-max-time 240 --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 8230402 --output $@.part https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz || { rm -f -- $@.part; exit 1; }
 	printf '%s  %s\n' '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
 	mv $@.part $@
 
 .tool-cache/native-downloads/shellcheck-v0.12.0.linux.x86_64.tar.gz:
 	mkdir -p .tool-cache/native-downloads
-	curl --fail --location --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 2030480 --output $@.part https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.gz || { rm -f -- $@.part; exit 1; }
+	curl --fail --location --retry 5 --retry-max-time 240 --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 2030480 --output $@.part https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.gz || { rm -f -- $@.part; exit 1; }
 	printf '%s  %s\n' '11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
 	mv $@.part $@
 
 .tool-cache/native-downloads/vale_3.33.1_Linux_64-bit.tar.gz:
 	mkdir -p .tool-cache/native-downloads
-	curl --fail --location --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 13979977 --output $@.part https://github.com/vale-cli/vale/releases/download/v3.33.1/vale_3.33.1_Linux_64-bit.tar.gz || { rm -f -- $@.part; exit 1; }
+	curl --fail --location --retry 5 --retry-max-time 240 --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 13979977 --output $@.part https://github.com/vale-cli/vale/releases/download/v3.33.1/vale_3.33.1_Linux_64-bit.tar.gz || { rm -f -- $@.part; exit 1; }
 	printf '%s  %s\n' '72ea3b5b3fd73a06c036e30327feba0d0f90b76bb0921164be389f3feeea6bf1' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
 	mv $@.part $@
 
 .tool-cache/native-downloads/osv-scanner_2.8.1_linux_amd64:
 	mkdir -p .tool-cache/native-downloads
-	curl --fail --location --proto '=https' --tlsv1.2 --max-time 180 --max-filesize 62931104 --output $@.part https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64 || { rm -f -- $@.part; exit 1; }
+	curl --fail --location --retry 5 --retry-max-time 240 --proto '=https' --tlsv1.2 --max-time 180 --max-filesize 62931104 --output $@.part https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64 || { rm -f -- $@.part; exit 1; }
 	printf '%s  %s\n' '57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
 	mv $@.part $@
 
 .tool-cache/native-downloads/osv-scanner_2.8.1_LICENSE:
 	mkdir -p .tool-cache/native-downloads
-	curl --fail --location --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 11358 --output $@.part https://raw.githubusercontent.com/google/osv-scanner/1ee9155198d8701459969e99cf07c9520a7f2111/LICENSE || { rm -f -- $@.part; exit 1; }
+	curl --fail --location --retry 5 --retry-max-time 240 --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 11358 --output $@.part https://raw.githubusercontent.com/google/osv-scanner/1ee9155198d8701459969e99cf07c9520a7f2111/LICENSE || { rm -f -- $@.part; exit 1; }
 	printf '%s  %s\n' 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
 	mv $@.part $@
 
 .tool-cache/native-downloads/lychee-x86_64-unknown-linux-gnu.tar.gz:
 	mkdir -p .tool-cache/native-downloads
-	curl --fail --location --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 7626970 --output $@.part https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-unknown-linux-gnu.tar.gz || { rm -f -- $@.part; exit 1; }
+	curl --fail --location --retry 5 --retry-max-time 240 --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 7626970 --output $@.part https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-unknown-linux-gnu.tar.gz || { rm -f -- $@.part; exit 1; }
 	printf '%s  %s\n' '1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
 	mv $@.part $@
 
@@ -304,7 +304,7 @@ release-tag: $(PROJECT_ENVIRONMENT)/bin/python
 
 .tool-cache/native-downloads/cle-1.0.0.schema.json:
 	mkdir -p .tool-cache/native-downloads
-	curl --fail --location --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 65536 --output $@.part https://tc54.org/schemas/cle/cle-1.0.0.schema.json || { rm -f -- $@.part; exit 1; }
+	curl --fail --location --retry 5 --retry-max-time 240 --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 65536 --output $@.part https://tc54.org/schemas/cle/cle-1.0.0.schema.json || { rm -f -- $@.part; exit 1; }
 	printf '%s  %s\n' '7023b8991005a2af6a4cc8b5eedae63d9c7646fca9dd2e225142a9e5fd6624f9' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
 	mv $@.part $@
 

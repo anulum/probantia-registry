@@ -251,6 +251,7 @@ PUBLIC_PATHS = REQUIRED_PATHS | frozenset(
         "changelog.d/README.md",
         "tests/test_changelog_fragments.py",
         "tests/test_commit_subject.py",
+        "tests/test_download_retries.py",
         "tests/test_security_insights.py",
         "tests/test_outside_settings.py",
         "tests/test_semgrep.py",

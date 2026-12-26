@@ -20,7 +20,7 @@ readonly TOOLS="${PWD}/.tool-cache/devcontainer"
 
 mkdir -p .tool-cache/tmp .tool-cache/uv-cache .tool-cache/pre-commit .tool-cache/reports
 mkdir -p "${TOOLS}"
-curl --fail --location --proto '=https' --tlsv1.2 --max-time 120 --max-filesize "${UV_BYTES}" \
+curl --fail --location --retry 5 --retry-max-time 240 --proto '=https' --tlsv1.2 --max-time 120 --max-filesize "${UV_BYTES}" \
   --output "${TOOLS}/${UV_ARCHIVE}.part" "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/${UV_ARCHIVE}"
 printf '%s  %s\n' "${UV_SHA256}" "${TOOLS}/${UV_ARCHIVE}.part" | sha256sum --check --strict
 mv "${TOOLS}/${UV_ARCHIVE}.part" "${TOOLS}/${UV_ARCHIVE}"

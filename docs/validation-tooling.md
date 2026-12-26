@@ -157,7 +157,7 @@ On a pull request the dependency review compares the dependency graph with that 
 
 ## Selected native tool files
 
-The native-tools target downloads exact official Linux x86-64 Actionlint, Gitleaks, ShellCheck and Vale archives, and the osv-scanner executable with its licence from the release commit, into the repository cache, checks their selected digests, then installs only their named executable and original licence files. The Python bootstrap itself makes no network requests and executes no binary. Its selected receipt and expected sizes/hashes are maintained source; a received receipt cannot select a new policy. Existing changed files and any linked path refuse instead of being overwritten. Default native-tools-check is read-only. Download and file identity are separate from reproducible-build, audit findings or hosted qualification.
+The native-tools target downloads exact official Linux x86-64 Actionlint, Gitleaks, ShellCheck and Vale archives, and the osv-scanner executable with its licence from the release commit, into the repository cache, checks their selected digests, then installs only their named executable and original licence files. A download that meets a short failure of its server (a time-out or one of the statuses 408, 429, 500, 502, 503 and 504) is repeated up to five times, and curl plans no further try once four minutes have passed since the first one began; an absent file and a changed digest fail at once. The Python bootstrap itself makes no network requests and executes no binary. Its selected receipt and expected sizes/hashes are maintained source; a received receipt cannot select a new policy. Existing changed files and any linked path refuse instead of being overwritten. Default native-tools-check is read-only. Download and file identity are separate from reproducible-build, audit findings or hosted qualification.
 
 The local commit hook verifies selected native file identity before the native Gitleaks hook uses the repository-local executable. The original upstream licence texts (MIT for Actionlint, Gitleaks and Vale, GPL-3.0 for ShellCheck, Apache-2.0 for osv-scanner) are retained next to their installed files. Exact source references and artifact digests are in native-tool-provenance.json. Run make native-tools before the first hook/test invocation in a new checkout; the tool-specific tests use the actual downloads and execute the installed version commands. Missing inputs fail instead of being skipped.
 
@@ -329,6 +329,10 @@ sum:
   reported for a case that was not collected; every shard ran under the same normal profile (no optimisation,
   assertion rewriting); and the raw coverage data of all shards combines to 100 %;
 - on pushes to main a record job folds the verified durations into the timing record for the next plan.
+
+The combine job accepts the shard reports of one attempt only. When a shard fails for a reason outside the change,
+such as a server that does not answer, repeat the whole run: a repeated shard alone leaves the other reports in the
+earlier attempt, and the combine job refuses the set.
 
 The plan warns when its projected slowest shard exceeds the target, naming the shard count that would fit and any
 module that exceeds the target on its own. Timing data only orders the assignment; it never adds, drops or selects
