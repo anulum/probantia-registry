@@ -350,6 +350,17 @@ def test_an_unloadable_package_is_unavailable(release: Path) -> None:
     assert _codes(release) == (3, {"package_not_loadable"})
 
 
+def test_a_release_with_a_syntax_error_is_unavailable(release: Path) -> None:
+    """Report a released package that Python cannot parse instead of ending with an interpreter error."""
+    source = release / "src/probantia_registry/__init__.py"
+    good = source.read_text(encoding="utf-8")
+    source.write_text(good + "\ndef broken(:\n", encoding="utf-8")
+    _git(release, "commit", "-q", "-a", "-m", "a release that does not parse")
+    _git(release, "tag", "-f", "v" + check_version(release))
+    source.write_text(good, encoding="utf-8")
+    assert _codes(release) == (3, {"package_not_loadable"})
+
+
 def test_the_command_line_entry_point_reports_through_the_process_status(release: Path) -> None:
     """Run the tool as a script, as the preflight does, and read its status and report."""
     result = subprocess.run(

@@ -27,6 +27,7 @@ import hashlib
 import io
 import json
 import os
+import posixpath
 import re
 import sys
 import tarfile
@@ -34,6 +35,7 @@ import tempfile
 import tomllib
 import zipfile
 import zlib
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -130,7 +132,7 @@ def read_project(root: Path) -> Project | BoundaryIssue:
             license_expression=str(project["license"]),
             scripts=tuple(sorted(project.get("scripts", {}))),
         )
-    except (OSError, UnicodeError, tomllib.TOMLDecodeError, KeyError, TypeError):
+    except (OSError, ValueError, RecursionError, KeyError, TypeError):
         return BoundaryIssue("pyproject.toml", "project_metadata_unavailable", 3)
 
 
@@ -220,12 +222,15 @@ _DAMAGED = (
     zlib.error,
 )
 
+#: The metadata fields that ask for something outside the wheel, or offer an extra that does.
+_DEPENDENCY_FIELDS = frozenset({"provides-extra", "requires-dist", "requires-external"})
 
-def _wheel_members(wheel: Path) -> dict[str, bytes] | None:
-    """Return the content of every member, checked against its checksum, or None for a damaged wheel."""
+
+def _wheel_members(wheel: Path) -> list[tuple[str, bytes]] | None:
+    """Return name and content of every member, checked against its checksum, or None for a damaged wheel."""
     try:
         with zipfile.ZipFile(wheel) as archive:
-            return {name: archive.read(name) for name in archive.namelist()}
+            return [(entry.filename, archive.read(entry)) for entry in archive.infolist()]
     except _DAMAGED:
         return None
 
@@ -257,7 +262,7 @@ def _record_issues(members: Mapping[str, bytes], record_name: str) -> list[Bound
 
 
 def inspect_wheel(
-    wheel: Path, project: Project, package_files: frozenset[str]
+    wheel: Path, project: Project, package_files: Mapping[str, bytes]
 ) -> tuple[BoundaryIssue, ...]:
     """Check wheel members, metadata and the record against the selected project.
 
@@ -267,28 +272,42 @@ def inspect_wheel(
         The built wheel.
     project : Project
         The selected packaging facts.
-    package_files : frozenset of str
-        Tracked files under ``src/<import_name>/``, relative to ``src``.
+    package_files : mapping of str to bytes
+        The files under ``src/<import_name>/`` with their content, named relative to ``src``.
 
     Returns
     -------
     tuple of BoundaryIssue
-        Every member outside the package and its metadata, every missing or
-        unexpected package file, every metadata field that differs and every
-        record entry that does not verify.
+        Every member outside the package and its metadata, every repeated name,
+        every missing, unexpected or changed package file, every metadata field that
+        differs, a declared dependency and every record entry that does not verify.
     """
     dist_info = f"{project.import_name}-{project.version}.dist-info/"
-    members = _wheel_members(wheel)
-    if members is None:
+    entries = _wheel_members(wheel)
+    if entries is None:
         return (BoundaryIssue(wheel.name, "wheel_unreadable"),)
+    members = dict(entries)
+    # A reader of the archive may take another one of two members with the same name.
     issues = [
+        BoundaryIssue(name, "member_repeated")
+        for name, count in sorted(Counter(name for name, _ in entries).items())
+        if count > 1
+    ]
+    issues += [
         BoundaryIssue(name, "member_outside_package")
         for name in sorted(members)
         if not name.startswith((project.import_name + "/", dist_info))
+        or name != posixpath.normpath(name)
+        or "\\" in name
     ]
     packaged = {name for name in members if name.startswith(project.import_name + "/")}
     if packaged != set(package_files):
         issues.append(BoundaryIssue(project.import_name, "package_files_differ"))
+    issues += [
+        BoundaryIssue(name, "package_content_differs")
+        for name in sorted(packaged & set(package_files))
+        if members[name] != package_files[name]
+    ]
     for required in (
         f"{project.import_name}/py.typed",
         dist_info + "licenses/LICENSES/AGPL-3.0-or-later.txt",
@@ -299,20 +318,22 @@ def inspect_wheel(
         return (*issues, BoundaryIssue(dist_info, "metadata_missing"))
     # A byte that is no UTF-8 stays visible as a replacement, so its field differs from the selected one.
     metadata = members[dist_info + "METADATA"].decode("utf-8", "replace").split("\n\n", 1)[0]
-    fields: dict[str, str] = {}
-    for line in metadata.splitlines():
-        key, _, value = line.partition(": ")
-        fields.setdefault(key, value)
+    fields = [line.partition(":") for line in metadata.splitlines()]
     for key, expected in (
         ("Name", project.distribution),
         ("Version", project.version),
         ("Requires-Python", project.requires_python),
         ("License-Expression", project.license_expression),
     ):
-        if fields.get(key) != expected:
+        if [value.strip() for name, _, value in fields if name.lower() == key.lower()] != [
+            expected
+        ]:
             issues.append(
                 BoundaryIssue(dist_info + "METADATA", "metadata_" + key.lower().replace("-", "_"))
             )
+    # The installation below takes no dependency, so a declared one would stay unnoticed.
+    if any(name.lower() in _DEPENDENCY_FIELDS for name, _, _ in fields):
+        issues.append(BoundaryIssue(dist_info + "METADATA", "runtime_dependencies_not_described"))
     issues.extend(_record_issues(members, dist_info + "RECORD"))
     return tuple(issues)
 
@@ -443,13 +464,13 @@ def _case_issues(
     return []
 
 
-def _package_files(root: Path, project: Project) -> frozenset[str]:
+def _package_files(root: Path, project: Project) -> dict[str, bytes]:
     base = root / "src"
-    return frozenset(
-        path.relative_to(base).as_posix()
+    return {
+        path.relative_to(base).as_posix(): path.read_bytes()
         for path in (base / project.import_name).rglob("*")
         if path.is_file() and "__pycache__" not in path.parts
-    )
+    }
 
 
 def _lock_names(root: Path) -> frozenset[str]:
@@ -519,12 +540,13 @@ def _exercise(
     work: Path,
     cache: Path,
     project: Project,
+    package: Mapping[str, bytes],
     cases: object,
     capabilities: Sequence[Mapping[str, object]],
 ) -> list[BoundaryIssue]:
     """Inspect one wheel, install it outside the checkout and run every boundary case."""
     work.mkdir()
-    issues = list(inspect_wheel(wheel, project, _package_files(root, project)))
+    issues = list(inspect_wheel(wheel, project, package))
     python = _install(root, wheel, work / "environment", cache)
     if isinstance(python, BoundaryIssue):
         return [*issues, python]
@@ -582,6 +604,7 @@ def check_boundary(
     try:
         cases = json.loads((root / CASES).read_text(encoding="utf-8"))["cases"]
         locked = _lock_names(root)
+        package = _package_files(root, project)
     except (OSError, UnicodeError, ValueError, KeyError, TypeError):
         return (BoundaryIssue(CASES, "boundary_inputs_unavailable", 3),), {}
     issues: list[BoundaryIssue] = []
@@ -615,8 +638,13 @@ def check_boundary(
             facts["source_archive"] = archive.name
         for label, wheel in wheels:
             facts[label] = wheel.name
-            facts[label + "_sha256"] = hashlib.sha256(wheel.read_bytes()).hexdigest()
-            issues.extend(_exercise(root, wheel, work / label, cache, project, cases, capabilities))
+            try:
+                facts[label + "_sha256"] = hashlib.sha256(wheel.read_bytes()).hexdigest()
+            except OSError:
+                return (*issues, BoundaryIssue(wheel.name, "wheel_unavailable", 3)), {}
+            issues.extend(
+                _exercise(root, wheel, work / label, cache, project, package, cases, capabilities)
+            )
         if isinstance(cases, list) and cases:
             facts["cases"] = len(cases)
     return tuple(issues), facts

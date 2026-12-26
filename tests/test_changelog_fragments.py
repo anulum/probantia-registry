@@ -64,6 +64,16 @@ def test_fragments_are_listed_and_a_missing_directory_lists_none(candidate: Path
     assert changelog_fragments(candidate / "absent") == frozenset()
 
 
+def test_an_unreadable_fragment_directory_is_named_itself(candidate: Path) -> None:
+    """Name the directory, which every reader of the fragments refuses, instead of listing none."""
+    directory = candidate / "changelog.d"
+    directory.chmod(0)
+    try:
+        assert changelog_fragments(candidate) == {"changelog.d"}
+    finally:
+        directory.chmod(0o755)
+
+
 def test_the_tree_check_admits_a_fragment_and_refuses_another_file_beside_it(
     candidate: Path,
 ) -> None:

@@ -36,9 +36,9 @@ from process_exit import run_main
 from release_assets import REPOSITORY, strict_json, validate_sbom
 from release_check import (
     PACKAGE,
-    VERSION,
     ReleaseRefusal,
     check_version,
+    earlier_versions,
     read_input,
     repository_query,
 )
@@ -63,15 +63,19 @@ JUSTIFICATIONS = frozenset(
 )
 SEVERITIES = frozenset({"critical", "high", "low", "medium", "none"})
 SSVC_DECISIONS = frozenset({"Act", "Attend", "Track", "Track*"})
+#: The vector string of https://www.first.org/cvss/cvss-v4.0.json: each optional metric once, in the published order.
 CVSS_V4 = re.compile(
     r"CVSS:4\.0/AV:[NALP]/AC:[LH]/AT:[NP]/PR:[NLH]/UI:[NPA]/VC:[HLN]/VI:[HLN]/VA:[HLN]/SC:[HLN]/SI:[HLN]/SA:[HLN]"
-    r"(?:/[A-Z]{1,3}:[A-Za-z]+)*"
+    r"(?:/E:[XAPU])?(?:/CR:[XHML])?(?:/IR:[XHML])?(?:/AR:[XHML])?(?:/MAV:[XNALP])?(?:/MAC:[XLH])?(?:/MAT:[XNP])?"
+    r"(?:/MPR:[XNLH])?(?:/MUI:[XNPA])?(?:/MVC:[XNLH])?(?:/MVI:[XNLH])?(?:/MVA:[XNLH])?(?:/MSC:[XNLH])?"
+    r"(?:/MSI:[XNLHS])?(?:/MSA:[XNLHS])?(?:/S:[XNP])?(?:/AU:[XNY])?(?:/R:[XAUI])?(?:/V:[XDC])?(?:/RE:[XLMH])?"
+    r"(?:/U:(?:X|Clear|Green|Amber|Red))?"
 )
 _FIELDS = {"cvss_v4", "detail", "id", "justification", "severity", "source", "ssvc", "state"}
 
 
 def lifecycle(root: Path) -> dict[str, object]:
-    """Describe the release's lifecycle, from the checked-out commit and the release tags it contains.
+    """Describe the release's lifecycle, from the checked-out commit and the releases its changelog names.
 
     Parameters
     ----------
@@ -86,11 +90,9 @@ def lifecycle(root: Path) -> dict[str, object]:
     version = check_version(root)
     moment = datetime.fromisoformat(repository_query(root, "log", "-1", "--format=%cI"))
     when = moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    tags = repository_query(root, "tag", "--merged", "HEAD").split()
-    released = [tag[1:] for tag in tags if tag.startswith("v") and VERSION.fullmatch(tag[1:])]
     common = {"effective": when, "published": when}
     events: list[dict[str, object]] = [{"id": 1, "type": "released", "version": version, **common}]
-    if any(_order(earlier) < _order(version) for earlier in released):
+    if earlier_versions(root, version):
         ended = {"versions": [{"range": f"vers:semver/<{version}"}], "supportId": SUPPORT}
         events.insert(0, {"id": 2, "type": "endOfSupport", **ended, **common})
     policy = {
@@ -105,10 +107,6 @@ def lifecycle(root: Path) -> dict[str, object]:
         "definitions": {"support": [policy]},
         "events": events,
     }
-
-
-def _order(version: str) -> tuple[int, ...]:
-    return tuple(int(part) for part in version.split("."))
 
 
 def vulnerabilities(root: Path, sbom: Path) -> dict[str, object]:

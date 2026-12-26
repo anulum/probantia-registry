@@ -52,7 +52,7 @@ def _read(path: Path) -> dict[str, Any]:
 
 def _failures(document: dict[str, Any]) -> list[dict[str, object]]:
     """Return place, address and answer of every failed link of a complete report, or raise ValueError."""
-    if document["total"] < 1:
+    if document["total"] - document["excludes"] - document["unsupported"] < 1:
         raise ValueError("no_link_was_checked")
     if document["total"] != sum(document[name] for name in OUTCOMES):
         raise ValueError("report_incomplete")

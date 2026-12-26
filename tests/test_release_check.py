@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
@@ -131,10 +132,11 @@ def test_the_lifecycle_is_read_from_the_descriptor(
         "## [0.1.0] - 2026-99-99",
         "## [9.9.9]\n\n## [0.1.0] - 2026-12-05",
         "## [9.9.9] - draft\n\n## [0.1.0] - 2026-12-05",
+        "## 9.9.9 - 2026-12-05\n\n## [0.1.0] - 2026-12-05",
     ],
 )
 def test_the_first_released_section_needs_a_real_date(release: Path, heading: str) -> None:
-    """Refuse an impossible date, and an undated section above the released one."""
+    """Refuse an impossible date, and an undated or unbracketed section above the released one."""
     version = check_version(release)
     path = release / "CHANGELOG.md"
     text = path.read_text()
@@ -175,6 +177,7 @@ def test_each_surface_mismatch_is_refused_by_name(
         ("pyproject.toml", '[project]\nversion = "0.1.0.dev0"\n', "version_not_released_form"),
         ("pyproject.toml", "[project]\n", "version_not_released_form"),
         ("pyproject.toml", "not = [toml", "pyproject_not_toml"),
+        ("pyproject.toml", "deep = " + "[" * 100_000, "pyproject_not_toml"),
         (".zenodo.json", "{", "zenodo_not_json"),
         ("codemeta.json", "{", "codemeta_not_json"),
     ],
@@ -269,7 +272,12 @@ def test_tag_must_be_annotated_on_the_unchanged_checked_out_commit_on_main(
     _git(release, "tag", "-a", tag, "-m", "release")
     with pytest.raises(ReleaseRefusal) as off_main:
         check_tag(release, tag, f"refs/tags/{tag}")
-    assert off_main.value.code == "tag_not_on_main"
+    assert (off_main.value.code, off_main.value.exit_code) == ("main_unavailable", 3)
+    unrelated = _git(release, "commit-tree", "HEAD^{tree}", "-m", "unrelated")
+    _git(release, "update-ref", "refs/remotes/origin/main", unrelated)
+    with pytest.raises(ReleaseRefusal) as beside_main:
+        check_tag(release, tag, f"refs/tags/{tag}")
+    assert (beside_main.value.code, beside_main.value.exit_code) == ("tag_not_on_main", 2)
     _git(release, "update-ref", "refs/remotes/origin/main", head)
     assert check_tag(release, tag, f"refs/tags/{tag}") == f"{version} {head}"
     fragment = release / "changelog.d/left-over.added.md"
@@ -399,13 +407,64 @@ def test_verify_refuses_changed_missing_extra_and_malformed(release: Path, tmp_p
 
 def test_two_builds_must_be_identical(tmp_path: Path) -> None:
     """Admit identical builds and refuse builds that differ in any byte."""
-    first = _dist(tmp_path / "a", ["x.whl"])
-    second = _dist(tmp_path / "b", ["x.whl"])
-    assert compare_builds(first, second) == ["x.whl"]
-    (second / "x.whl").write_bytes(b"other")
+    names = expected_files("1.0.0")
+    first = _dist(tmp_path / "a", names)
+    second = _dist(tmp_path / "b", names)
+    assert compare_builds(first, second) == names
+    (second / names[0]).write_bytes(b"other")
     with pytest.raises(ReleaseRefusal) as differ:
         compare_builds(first, second)
     assert differ.value.code == "builds_not_identical"
+
+
+@pytest.mark.parametrize(
+    "names",
+    [
+        [],
+        expected_files("1.0.0")[:1],
+        expected_files("1.0.0")[1:],
+        [expected_files("1.0.0")[0], expected_files("2.0.0")[1]],
+        [*expected_files("1.0.0"), "other.txt"],
+    ],
+    ids=["nothing", "wheel", "archive", "two-versions", "one-more"],
+)
+def test_anything_but_one_whole_release_is_refused(tmp_path: Path, names: list[str]) -> None:
+    """Refuse a population that agrees with its manifest and with a second build, but is no release."""
+    directory = _dist(tmp_path / "dist", names)
+    manifest = tmp_path / "SHA256SUMS"
+    manifest.write_text(
+        "".join(f"{hashlib.sha256(name.encode()).hexdigest()}  {name}\n" for name in names)
+    )
+    with pytest.raises(ReleaseRefusal) as verified:
+        verify_manifest(directory, manifest)
+    with pytest.raises(ReleaseRefusal) as compared:
+        compare_builds(directory, directory)
+    assert {verified.value.code, compared.value.code} == {"distribution_files_not_selected"}
+
+
+def test_a_surface_below_a_linked_folder_is_refused(release: Path) -> None:
+    """Refuse the package folder of another tree although the file itself is no link."""
+    (release / "src").rename(release.parent / "elsewhere")
+    (release / "src").symlink_to(release.parent / "elsewhere")
+    with pytest.raises(ReleaseRefusal) as refused:
+        check_version(release)
+    assert (refused.value.path, refused.value.code) == (SURFACES[1], "input_link_refused")
+
+
+def test_a_dispatched_tag_is_never_run_by_the_shell() -> None:
+    """Hand the whole text of a dispatched tag to the check, whatever a shell would make of it."""
+    environment = {name: value for name, value in os.environ.items() if name != "MAKEFLAGS"}
+    result = subprocess.run(
+        ["make", "release-tag"],
+        cwd=ROOT,
+        env={**environment, "RELEASE_TAG": 'v0" || true #', "RELEASE_REF": "refs/heads/none"},
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+    )
+    assert result.returncode != 0
+    assert '"code": "version_mismatch"' in result.stdout, result.stdout + result.stderr
 
 
 def test_cli_reports_every_command(release: Path, tmp_path: Path) -> None:
@@ -639,6 +698,7 @@ def test_the_called_release_build_is_the_checked_out_one(release: Path) -> None:
         (call.replace(pin, "main"), "release_build_not_pinned", 2),
         (call * 2, "release_build_not_pinned", 2),
         (call.replace(pin, "0" * 40), "release_build_unavailable", 3),
+        (f"    uses: 'other'\n    # {call.strip()}\n", "release_build_not_pinned", 2),
     ):
         publish.write_text(text, encoding="utf-8")
         with pytest.raises(ReleaseRefusal) as refused:

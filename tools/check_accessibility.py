@@ -469,7 +469,10 @@ def check_accessibility(root: Path) -> AccessibilityReport:
         tempfile.TemporaryDirectory(prefix="accessibility-profile-", dir=base) as profiles,
     ):
         copy = Path(folder) / "site"
-        shutil.copytree(root / SITE, copy, symlinks=True)
+        try:
+            shutil.copytree(root / SITE, copy, symlinks=True)
+        except OSError:
+            return AccessibilityReport((AccessibilityIssue(SITE, "site_unavailable", 3),))
         axe_copy = Path(folder) / "axe.min.js"
         axe_copy.write_bytes(axe)
         mark, profile = secrets.token_hex(16), Path(profiles) / "profile"

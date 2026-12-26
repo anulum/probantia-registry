@@ -283,6 +283,7 @@ def test_existing_output_must_match_new_source_and_a_fresh_build_repairs_it(
         ("README.md#absent-heading", "local_anchor_unavailable"),
         ("../outside.md", "local_link_outside_scope"),
         ("docs/internal/private.md", "private_document_link"),
+        (".tool-cache/site/index.html", "private_document_link"),
         ("javascript:example", "unsupported_link_scheme"),
         ("http://[", "invalid_document_link"),
         ("https://", "invalid_document_link"),
@@ -754,7 +755,12 @@ def test_missing_rendered_root_policy_cannot_pass_source_inspection(
 def test_changed_root_policy_requires_a_fresh_native_build(candidate: Path) -> None:
     """Reject stale policy HTML and recover through the ordinary build chain."""
     path = candidate / "GOVERNANCE.md"
-    path.write_text(path.read_text() + "\n## Review ownership\n\nRetain source responsibility.\n")
+    text = path.read_text()
+    path.write_text(text[: text.rindex("\n", 0, len(text) - 1)] + "\n")
+    assert _codes(candidate) == (2, {"rendered_text_differs"}), (
+        "a removed line is still on the page"
+    )
+    path.write_text(text + "\n## Review ownership\n\nRetain source responsibility.\n")
     assert {"rendered_headings_differ", "rendered_text_differs"} <= _codes(candidate)[1]
     built = subprocess.run(
         ["make", "docs"], cwd=candidate, capture_output=True, text=True, timeout=300, check=False
@@ -785,6 +791,12 @@ def test_changed_root_policy_requires_a_fresh_native_build(candidate: Path) -> N
             False,
         ),
         ("## [Unreleased]\n## [0.1.0]\n", "0.1.0", "release_or_deployment", False),
+        (
+            "## [Unreleased]\n## 9.9.9 - 2099-01-01\n## [0.1.0] - 2026-12-05\n",
+            "0.1.0",
+            "release_or_deployment",
+            False,
+        ),
         ("## [Unreleased]\n## [v0.1.0] - 2026-12-05\n", "0.1.0", "release_or_deployment", False),
         ("## [Unreleased]\n## [0.1.0] - 2026-12-05\n", "", "release_or_deployment", False),
         ("## [Unreleased]\n## [0.1.0] - 2026-02-30\n", "0.1.0", "release_or_deployment", False),
@@ -804,6 +816,10 @@ def test_package_version_is_read_or_empty(tmp_path: Path) -> None:
     (tmp_path / "pyproject.toml").write_text("not = [toml")
     assert package_version(tmp_path) == ""
     (tmp_path / "pyproject.toml").write_text('project = "text"\n')
+    assert package_version(tmp_path) == ""
+    (tmp_path / "pyproject.toml").write_bytes(b"\xff")
+    assert package_version(tmp_path) == ""
+    (tmp_path / "pyproject.toml").write_text("deep = " + "[" * 100_000)
     assert package_version(tmp_path) == ""
     (tmp_path / "pyproject.toml").write_text("[project]\nversion = 1\n")
     assert package_version(tmp_path) == ""
@@ -882,13 +898,22 @@ RELEASE_COMMAND_BYPASSES = (
     "pip install probantia-registry[extra]",
     "pip install probantia-registry @ git+https://evil.example/x",
     "xpip install probantia-registry",
+    'pip install "probantia-registry==9.9.9"',
+    "pip install 'probantia-registry[extra]'",
+    "pip install --pre probantia-registry",
+    "pip install probantia-registry --index-url https://evil.example/simple",
+    "pip install probantia-registry -i https://evil.example/simple",
+    "pip install --index-url https://evil.example/simple probantia-registry",
+    "pipx install probantia-registry",
+    "uv tool install probantia-registry",
+    "uv add probantia-registry",
     "PIP INSTALL probantia-registry",
 )
 
 
 @pytest.mark.parametrize("text", RELEASE_COMMAND_BYPASSES)
 def test_a_near_install_command_is_refused_after_the_release_transition(text: str) -> None:
-    """Refuse a command that names another package, version, extra or source."""
+    """Refuse a command that names another package, version, extra or source, or takes an option."""
     assert unsupported_claim(text, "release_or_deployment", "0.1.0")
 
 
@@ -899,6 +924,8 @@ def test_install_commands_are_admitted_inside_prose() -> None:
         "pip install probantia-registry probantia-registry describe --help"
     )
     assert not unsupported_claim(prose, "release_or_deployment", "0.1.0")
+    checkout = "python -m pip install . probantia-registry --help"  # two lines of one code block
+    assert not unsupported_claim(checkout, "public_repository", "0.1.0")
 
 
 def test_a_release_tag_of_another_version_is_refused() -> None:

@@ -250,6 +250,63 @@ def test_no_guards_is_a_vacuous_run(outside: Path) -> None:
 
 def _write(root: Path, name: str, value: object) -> None:
     (root / name).write_text(json.dumps(value), encoding="utf-8")
+    _git(root, "add", "-A")
+
+
+def test_module_and_tests_come_from_the_index_together(outside: Path) -> None:
+    """Judge the staged module by the staged weak tests; the changed module and its strong tests stay unread."""
+    repository = make_repository(outside, WEAK)
+    for name, text in {"src/pkg/mod.py": MODULE, "tests/test_mod.py": STRONG}.items():
+        (repository / name).write_text(text.replace('"big"', '"large"'), encoding="utf-8")
+    assert _codes(run_mutation(repository, python=PYTHON)) == {"mutant_survived"}
+
+
+def test_a_package_module_without_expectations_must_have_no_guard(outside: Path) -> None:
+    """Name the module nobody listed instead of leaving its guards untested."""
+    repository = make_repository(outside)
+    other = repository / "src/pkg/other.py"
+    other.write_text("def f(x: int) -> None:\n    if x:\n        raise ValueError\n")
+    _git(repository, "add", "-A")
+    issues, facts = run_mutation(repository, python=PYTHON)
+    assert (issues, facts) == (
+        (BoundaryIssue("src/pkg/other.py", "guard_expectations_differ"),),
+        {},
+    )
+
+
+@pytest.mark.parametrize(
+    "tests",
+    [
+        "import pytest\nfrom pkg.mod import check\n\n\n@pytest.fixture\ndef limit() -> str:\n    return check(0)\n\n\n"
+        "def test_check(limit: str) -> None:\n    assert limit\n",
+        "from pkg.mod import check\n\nLIMIT = check(0)\n\n\ndef test_check() -> None:\n    assert LIMIT\n",
+    ],
+    ids=["fixture", "import"],
+)
+def test_an_error_before_the_test_kills_no_mutant(outside: Path, tests: str) -> None:
+    """Report the mutant that breaks a fixture or an import as an error, because no test has judged it."""
+    issues, facts = run_mutation(make_repository(outside, tests), python=PYTHON)
+    assert "mutant_error" in {issue.code for issue in issues}
+    outcomes = facts["outcomes"]
+    assert isinstance(outcomes, dict)
+    assert set(outcomes) == {"ERROR", "SURVIVED"}
+
+
+def test_an_option_of_the_caller_s_test_runs_changes_nothing(
+    outside: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Run every declared test, although the caller's setting would only collect them."""
+    monkeypatch.setenv("PYTEST_ADDOPTS", "--collect-only")
+    issues, facts = run_mutation(make_repository(outside), python=PYTHON)
+    assert (issues, facts["outcomes"]) == ((), {"KILLED": 12})
+
+
+def test_a_tracked_file_that_cannot_be_read_is_unavailable(outside: Path) -> None:
+    """Report the file instead of ending with an interpreter error."""
+    repository = make_repository(outside)
+    (repository / "pyproject.toml").chmod(0)
+    unread = BoundaryIssue("pyproject.toml", "tracked_file_unavailable", 3)
+    assert run_mutation(repository, python=PYTHON) == ((unread,), {})
 
 
 @pytest.mark.parametrize(
@@ -287,11 +344,14 @@ def test_unavailable_inputs(outside: Path) -> None:
     """Report missing inputs and a missing module as unavailable."""
     repository = make_repository(outside)
     (repository / guard_mutation.EQUIVALENTS).write_text("[" * 200_000, encoding="utf-8")
+    _git(repository, "add", "-A")
     assert _codes(run_mutation(repository, python=PYTHON)) == {"mutation_inputs_unavailable"}
     (repository / guard_mutation.EQUIVALENTS).unlink()
+    _git(repository, "add", "-A")
     assert _codes(run_mutation(repository, python=PYTHON)) == {"mutation_inputs_unavailable"}
     _write(repository, guard_mutation.EQUIVALENTS, {"equivalents": []})
     (repository / "src/pkg/mod.py").unlink()
+    _git(repository, "add", "-A")
     assert _codes(run_mutation(repository, python=PYTHON)) == {"module_unavailable", "no_mutants"}
 
 

@@ -261,7 +261,7 @@ def _text_issues(name: str, text: str, years: range, *, sidecar: bool) -> list[S
     if not stated:
         reasons.append(SourceIssue(name, "native_header_invalid"))
     declarations = re.findall(
-        r"(?m)^\s*(?:#\s*)?" + re.escape(LICENCE_TAG) + r":\s*(.+?)\s*$", text
+        r"(?m)(?:^\s*|#\s*)" + re.escape(LICENCE_TAG) + r":\s*(.+?)\s*$", text
     )
     if declarations != ["AGPL-3.0-or-later"]:
         reasons.append(SourceIssue(name, "licence_declaration_conflict"))

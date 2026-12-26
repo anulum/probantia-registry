@@ -34,7 +34,7 @@ from typing import NoReturn, TextIO
 
 from command_runner import ChildUnavailableError, run_child
 from process_exit import run_main
-from repository_policy import admit_root, changelog_fragments
+from repository_policy import admit_root, changelog_fragments, release_headings
 from repro_build import MTIME_SHIFT_SECONDS, shift_mtimes
 from wheel_boundary import SOURCE_DATE_EPOCH
 
@@ -42,11 +42,10 @@ PACKAGE = "probantia_registry"
 RELEASE_LIFECYCLE = "release_or_deployment"
 RELEASE_BUILD = ".github/workflows/release-build.yml"
 PIN = re.compile(
-    r"uses: anulum/probantia-registry/\.github/workflows/release-build\.yml@([0-9a-f]{40})\n"
+    r"(?m)^ +uses: anulum/probantia-registry/\.github/workflows/release-build\.yml@([0-9a-f]{40})$"
 )
 MAX_INPUT_BYTES = 1_048_576
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
-HEADING = re.compile(r"(?m)^## \[([^\]]*)\](.*)$")
 RELEASE_DATE = re.compile(r" - ([0-9]{4}-[0-9]{2}-[0-9]{2})")
 GIT = "/usr/bin/git"
 READ_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
@@ -117,8 +116,11 @@ def read_input(path: Path, name: str, unavailable: str = "input_unavailable") ->
 
 
 def _text(root: Path, name: str) -> str:
+    path = root / name
+    if any(parent.is_symlink() for parent in path.parents):
+        raise ReleaseRefusal(name, "input_link_refused")
     try:
-        return read_input(root / name, name).decode("utf-8")
+        return read_input(path, name).decode("utf-8")
     except UnicodeDecodeError as error:
         raise ReleaseRefusal(name, "input_not_utf8") from error
 
@@ -162,9 +164,33 @@ def declared_lifecycle(root: Path) -> str:
     return lifecycle
 
 
+def _released_sections(text: str) -> list[tuple[str, str]]:
+    """Return name and rest of every release section, or nothing when a heading has another form."""
+    found = release_headings(text) or []
+    return found[1:] if found and found[0][0] == "Unreleased" else found
+
+
+def earlier_versions(root: Path, version: str) -> list[str]:
+    """Return the released versions the changelog names below its newest one.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        Repository checkout.
+    version : str
+        The version :func:`check_version` returned, which is the changelog's newest.
+
+    Returns
+    -------
+    list of str
+        The earlier versions, newest first.
+    """
+    names = [name for name, _ in _released_sections(_text(_admitted(root), "CHANGELOG.md"))]
+    return [name for name in names if name != version]
+
+
 def _changelog_version(text: str) -> str | None:
-    headings = HEADING.findall(text)
-    released = headings[1:] if headings and headings[0][0] == "Unreleased" else headings
+    released = _released_sections(text)
     if not released:
         return None
     name, rest = released[0]
@@ -175,7 +201,7 @@ def _changelog_version(text: str) -> str | None:
         datetime.date.fromisoformat(dated.group(1))
     except ValueError:
         return None
-    return str(name)
+    return name
 
 
 def declared_versions(root: Path) -> dict[str, str | None]:
@@ -193,7 +219,7 @@ def declared_versions(root: Path) -> dict[str, str | None]:
     """
     try:
         project = tomllib.loads(_text(root, "pyproject.toml")).get("project", {})
-    except tomllib.TOMLDecodeError as error:
+    except (tomllib.TOMLDecodeError, RecursionError) as error:
         raise ReleaseRefusal("pyproject.toml", "pyproject_not_toml") from error
     init = re.findall(r'(?m)^__version__ = "([^"]+)"$', _text(root, f"src/{PACKAGE}/__init__.py"))
     changelog = _changelog_version(_text(root, "CHANGELOG.md"))
@@ -297,8 +323,9 @@ def check_pin(root: Path) -> str:
     str
         The pinned commit.
     """
+    root = _admitted(root)
     name = ".github/workflows/publish.yml"
-    called = PIN.findall(read_input(root / name, name).decode("utf-8", "replace"))
+    called = PIN.findall(_text(root, name))
     if len(called) != 1:
         raise ReleaseRefusal(name, "release_build_not_pinned")
     found = [
@@ -354,8 +381,10 @@ def check_tag(root: Path, tag: str, ref: str) -> str:
     if changes:
         raise ReleaseRefusal("tag", "working_tree_changed")
     code, _ = _git(root, "merge-base", "--is-ancestor", tagged, "refs/remotes/origin/main")
-    if code != 0:
+    if code == 1:
         raise ReleaseRefusal("tag", "tag_not_on_main")
+    if code != 0:
+        raise ReleaseRefusal("git", "main_unavailable", 3)
     return f"{version} {tagged}"
 
 
@@ -373,6 +402,15 @@ def expected_files(version: str) -> list[str]:
         The source archive and the pure-Python wheel names, sorted.
     """
     return sorted([f"{PACKAGE}-{version}.tar.gz", f"{PACKAGE}-{version}-py3-none-any.whl"])
+
+
+def _release_files(digests: dict[str, str]) -> list[str]:
+    """Return the names of a complete release: the archive and the wheel of one version, and nothing else."""
+    archives = [name for name in digests if name.endswith(".tar.gz")]
+    version = archives[0].removeprefix(f"{PACKAGE}-").removesuffix(".tar.gz") if archives else ""
+    if sorted(digests) != expected_files(version):
+        raise ReleaseRefusal("dist", "distribution_files_not_selected")
+    return sorted(digests)
 
 
 def _digests(directory: Path) -> dict[str, str]:
@@ -477,7 +515,7 @@ def verify_manifest(dist: Path, manifest: Path) -> list[str]:
     recorded = read_manifest(manifest)
     if _digests(dist) != recorded:
         raise ReleaseRefusal("dist", "distribution_differs_from_manifest")
-    return sorted(recorded)
+    return _release_files(recorded)
 
 
 def compare_builds(first: Path, second: Path) -> list[str]:
@@ -496,7 +534,7 @@ def compare_builds(first: Path, second: Path) -> list[str]:
     one, two = _digests(first), _digests(second)
     if one != two:
         raise ReleaseRefusal("dist", "builds_not_identical")
-    return sorted(one)
+    return _release_files(one)
 
 
 class _Arguments(argparse.Namespace):

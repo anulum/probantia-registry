@@ -157,6 +157,11 @@ def test_the_sbom_changes_with_any_file(
             'dependencies = ["jsonschema"]',
             "runtime_dependencies_not_described",
         ),
+        (
+            "dependencies = []",
+            'dependencies = []\noptional-dependencies = {fast = ["orjson"]}',
+            "runtime_dependencies_not_described",
+        ),
         ('license = "AGPL-3.0-or-later"', "license = 3", "project_metadata_not_selected"),
         ('name = "probantia-registry"', 'name = ""', "project_metadata_not_selected"),
     ],
@@ -174,7 +179,7 @@ def test_the_sbom_refuses_metadata_it_cannot_describe(
     assert (refused.value.path, refused.value.code) == ("pyproject.toml", code)
 
 
-@pytest.mark.parametrize("text", ["[project", "project = 1\n"])
+@pytest.mark.parametrize("text", ["[project", "project = 1\n", "deep = " + "[" * 100_000])
 def test_the_sbom_refuses_unreadable_project_metadata(
     release: Path, built: tuple[Path, Path], text: str
 ) -> None:
@@ -274,6 +279,11 @@ def _not_base64(document: dict[str, Any], _name: str) -> dict[str, Any]:
     return document
 
 
+def _not_ascii(document: dict[str, Any], _name: str) -> dict[str, Any]:
+    document["attestation_bundles"][0]["attestations"][0]["envelope"]["statement"] = "é"
+    return document
+
+
 def _no_envelope(document: dict[str, Any], _name: str) -> dict[str, Any]:
     document["attestation_bundles"][0]["attestations"][0] = {"version": 1}
     return document
@@ -311,6 +321,7 @@ def _bundle_not_object(document: dict[str, Any], _name: str) -> dict[str, Any]:
         (_other_file, "provenance_subject_not_selected"),
         (_other_predicate, "provenance_subject_not_selected"),
         (_not_base64, "provenance_statement_unreadable"),
+        (_not_ascii, "provenance_statement_unreadable"),
         (_no_envelope, "provenance_statement_unreadable"),
         (_statement_not_json, "provenance_statement_unreadable"),
         (_version_two, "provenance_not_selected"),

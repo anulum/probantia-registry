@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import importlib.metadata
 import io
 import json
 import os
@@ -42,7 +43,7 @@ def test_actual_wheel_is_reproducible() -> None:
     inputs = report["inputs"]
     assert isinstance(inputs, dict)
     assert inputs["source_date_epoch"] == SOURCE_DATE_EPOCH
-    assert inputs["poetry_core"] == "2.5.0"
+    assert inputs["poetry_core"] == importlib.metadata.version("poetry-core")
     assert len(str(report["wheel_sha256"])) == 64
 
 
@@ -121,7 +122,8 @@ def test_export_failures(tmp_path: Path) -> None:
 def test_versions_fall_back_to_unavailable(tmp_path: Path) -> None:
     """Record unavailable versions instead of guessing them.
 
-    The project has no backend pin, and its second build removes the link to the tool environment.
+    The project's second build removes the link to the tool environment, so neither tool can answer.
+    The lock still names a backend, which is no answer.
     """
     root = tmp_path / "repository"
     leaving = (
@@ -130,7 +132,7 @@ def test_versions_fall_back_to_unavailable(tmp_path: Path) -> None:
     files: dict[str, str | Path] = {
         "pyproject.toml": PROJECT,
         "backend.py": BACKEND + "\n\n" + leaving,
-        "requirements-dev.txt": "ruff==1\n",
+        "requirements-dev.txt": "poetry-core==0.0.1\n",
     }
     result = subprocess.run(
         [

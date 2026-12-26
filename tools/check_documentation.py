@@ -44,9 +44,8 @@ from documentation_policy import (
     validate_documentation_configuration,
 )
 from process_exit import run_main
-from repository_policy import CHANGELOG_FRAGMENT, changelog_fragments
+from repository_policy import CHANGELOG_FRAGMENT, changelog_fragments, release_headings
 
-_HEADING = re.compile(r"(?m)^##\s+\[([^\]]*)\](.*)$")
 _RELEASED = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 _RELEASE_DATE = re.compile(r" - [0-9]{4}-[0-9]{2}-[0-9]{2}")
 _CITATION_DOI = re.compile(r"(?m)^doi: (\S+)$")
@@ -73,7 +72,7 @@ def changelog_admitted(text: str, package_version: str, lifecycle: str) -> bool:
     bool
         Whether the section headings are admitted.
     """
-    headings = _HEADING.findall(text)
+    headings = release_headings(text)
     if not headings or headings[0][0] != "Unreleased":
         return False
     released = headings[1:]
@@ -101,11 +100,11 @@ def changelog_admitted(text: str, package_version: str, lifecycle: str) -> bool:
 # A whole install command: it starts the text or follows whitespace, an opening bracket or a quote, and
 # it ends the text or is followed by whitespace, a closing bracket, a quote or sentence punctuation that
 # itself ends the text or precedes whitespace. It may not go on, even after whitespace or an opening
-# parenthesis, into a version specifier, an extra or a direct reference.
+# parenthesis, into a version specifier, an extra, a direct reference or an option.
 RELEASE_COMMAND = re.compile(
     r"(?<![^\s(`'\"])(?:"
     + "|".join(re.escape(command) for command in sorted(RELEASE_COMMANDS, key=len, reverse=True))
-    + r")(?=\Z|[\s)`'\"]|[.,;:!?](?:\Z|\s))(?!\s*\(?\s*[@<>=!~\[])"
+    + r")(?=\Z|[\s)`'\"]|[.,;:!?](?:\Z|\s))(?!\s*\(?\s*[@<>=!~\[]|\s+--?[A-Za-z])"
 )
 
 
@@ -202,7 +201,7 @@ def package_version(root: Path) -> str:
     try:
         with (root / "pyproject.toml").open("rb") as stream:
             project = tomllib.load(stream).get("project", {})
-    except (OSError, tomllib.TOMLDecodeError):
+    except (OSError, ValueError, RecursionError):
         return ""
     version = project.get("version") if isinstance(project, dict) else None
     return version if isinstance(version, str) else ""
@@ -377,6 +376,33 @@ def _link_issues(
     return reasons
 
 
+def _page_issues(
+    root: Path, name: str, doc: HtmlDocument, built: HtmlDocument, *, api: bool
+) -> list[DocumentationIssue]:
+    """Compare one rendered page with its source."""
+    reasons: list[DocumentationIssue] = []
+    if not doc.headings <= built.anchors:
+        reasons.append(DocumentationIssue(name, "rendered_headings_differ"))
+    # The article of a page without API reference holds its source and nothing else.
+    if not api and built.article_text != "".join(doc.visible_text.split()):
+        reasons.append(DocumentationIssue(name, "rendered_text_differs"))
+    for fragment, preformatted in doc.text:
+        fragment = " ".join(fragment.split())
+        if not preformatted and fragment.startswith(":::"):
+            module = fragment.removeprefix(":::").strip()
+            if module not in built.anchors:
+                reasons.append(DocumentationIssue(name, "rendered_api_unavailable"))
+            elif module in API_MODULES:
+                expected = _api_anchors(root, module)
+                if isinstance(expected, DocumentationIssue):
+                    reasons.append(expected)
+                elif not expected <= built.anchors:
+                    reasons.append(DocumentationIssue(name, "rendered_api_symbol_unavailable"))
+        elif fragment not in built.visible_text:
+            reasons.append(DocumentationIssue(name, "rendered_text_differs"))
+    return reasons
+
+
 def validate_documentation(root: Path) -> DocumentationReport:
     """Inspect source pages, publication metadata and actual rendered HTML.
 
@@ -500,22 +526,7 @@ def validate_documentation(root: Path) -> DocumentationReport:
         if built is None:
             reasons.append(DocumentationIssue(name, "rendered_page_unavailable", 3))
             continue
-        if not doc.headings <= built.anchors:
-            reasons.append(DocumentationIssue(name, "rendered_headings_differ"))
-        for fragment, preformatted in doc.text:
-            fragment = " ".join(fragment.split())
-            if not preformatted and fragment.startswith(":::"):
-                module = fragment.removeprefix(":::").strip()
-                if module not in built.anchors:
-                    reasons.append(DocumentationIssue(name, "rendered_api_unavailable"))
-                elif module in API_MODULES:
-                    expected = _api_anchors(root, module)
-                    if isinstance(expected, DocumentationIssue):
-                        reasons.append(expected)
-                    elif not expected <= built.anchors:
-                        reasons.append(DocumentationIssue(name, "rendered_api_symbol_unavailable"))
-            elif fragment not in built.visible_text:
-                reasons.append(DocumentationIssue(name, "rendered_text_differs"))
+        reasons.extend(_page_issues(root, name, doc, built, api=bool(directives)))
     for name, doc in html.items():
         reasons.extend(
             _link_issues(

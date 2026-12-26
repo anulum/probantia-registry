@@ -266,8 +266,9 @@ def run_check(root: Path, name: str) -> CheckResult:
                 "XDG_CACHE_HOME": str(root / ".tool-cache"),
                 "PRE_COMMIT_HOME": str(root / ".tool-cache" / "pre-commit"),
             }
-            # ShellCheck would take options from it, also one that ignores a finding.
-            environment.pop("SHELLCHECK_OPTS", None)
+            # ShellCheck would take options from it, also one that ignores a finding, and make one that runs nothing.
+            for setting in ("SHELLCHECK_OPTS", "MAKEFLAGS", "MFLAGS", "GNUMAKEFLAGS", "MAKEFILES"):
+                environment.pop(setting, None)
             if name in OUTSIDE_CHECKOUT_CHECKS:
                 environment["TMPDIR"] = outside_temporary_directory(root)
             command = selected_command(selected.command)

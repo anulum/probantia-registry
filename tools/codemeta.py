@@ -94,7 +94,7 @@ class CodemetaRefusal(Exception):
 def _project(pyproject: bytes) -> tuple[dict[str, str], dict[str, str], list[str]]:
     try:
         project = tomllib.loads(pyproject.decode("utf-8")).get("project")
-    except (UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError, RecursionError) as error:
         raise CodemetaRefusal("pyproject.toml", "project_metadata_not_selected") from error
     if not isinstance(project, dict):
         raise CodemetaRefusal("pyproject.toml", "project_metadata_not_selected")
@@ -104,7 +104,7 @@ def _project(pyproject: bytes) -> tuple[dict[str, str], dict[str, str], list[str
     selected = {key: value for key, value in fields.items() if isinstance(value, str) and value}
     if len(selected) != len(fields) or not SPDX_IDENTIFIER.fullmatch(selected["license"]):
         raise CodemetaRefusal("pyproject.toml", "project_metadata_not_selected")
-    if project.get("dependencies") != []:
+    if project.get("dependencies") != [] or project.get("optional-dependencies"):
         raise CodemetaRefusal("pyproject.toml", "runtime_dependencies_not_described")
     urls = project.get("urls")
     links = {

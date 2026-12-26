@@ -104,7 +104,7 @@ select = ["E4", "E7", "E9", "F", "I", "UP", "B", "C901", "D"]
 
 # The recorded ceiling of the tools and tests, which may only fall; make discipline holds the package to 10.
 [tool.ruff.lint.mccabe]
-max-complexity = 36
+max-complexity = 30
 
 [tool.ruff.lint.pydocstyle]
 convention = "numpy"

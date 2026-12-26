@@ -56,6 +56,7 @@ REQUIRED_PATHS = frozenset(
         "SECURITY.md",
         "SUPPORT.md",
         "VALIDATION.md",
+        "changelog.d/README.md",
         "docs/ARCHITECTURE.md",
         "docs/THREAT_MODEL.md",
         "docs/adr/0001-repository-boundary.md",
@@ -249,7 +250,6 @@ PUBLIC_PATHS = REQUIRED_PATHS | frozenset(
         ".github/workflows/semgrep.yml",
         "MAINTAINERS.md",
         "SECURITY-INSIGHTS.yml",
-        "changelog.d/README.md",
         "tests/test_changelog_fragments.py",
         "tests/test_commit_subject.py",
         "tests/test_download_retries.py",
@@ -266,6 +266,10 @@ PUBLIC_PATHS = REQUIRED_PATHS | frozenset(
 
 #: The recorded reports of one test module. The snapshot library writes and reads the file as a whole, so it has no header.
 RECORDED_TEXTS = re.compile(r"tests/__snapshots__/test_[a-z0-9_]+\.ambr")
+
+#: Every heading of the second level of the changelog, and the form a section of it has.
+_SECOND_LEVEL = re.compile(r"(?m)^##(?!#)[ \t]*(.*)$")
+_BRACKETED = re.compile(r"\[([^\]]*)\](.*)")
 
 #: A changelog fragment, the entry of one user-visible change that a release compiles into CHANGELOG.md. Fragments come
 #: and go with every change, so the public tree admits them by this form instead of by name.
@@ -371,6 +375,25 @@ class InventoryReport:
         }
 
 
+def release_headings(text: str) -> list[tuple[str, str]] | None:
+    """Return the name and the rest of every section heading of the changelog.
+
+    Parameters
+    ----------
+    text : str
+        The changelog source.
+
+    Returns
+    -------
+    list of tuple of str, or None
+        ``Unreleased`` or a version, and what follows its brackets, in the order of the file. None when a
+        heading of the second level has another form.
+    """
+    headings = [_BRACKETED.fullmatch(heading) for heading in _SECOND_LEVEL.findall(text)]
+    found = [(match.group(1), match.group(2)) for match in headings if match is not None]
+    return found if len(found) == len(headings) else None
+
+
 def changelog_fragments(root: Path) -> frozenset[str]:
     """Return the names of the changelog fragments that await the next release.
 
@@ -382,12 +405,15 @@ def changelog_fragments(root: Path) -> frozenset[str]:
     Returns
     -------
     frozenset of str
-        Repository-relative names; empty without a fragment directory, whose absence the tree check reports.
+        Repository-relative names; empty without a fragment directory, whose absence the tree check reports. A
+        directory that cannot be read is named itself, so every reader of the names refuses it.
     """
     try:
         names = [f"changelog.d/{path.name}" for path in (root / "changelog.d").iterdir()]
-    except OSError:
+    except FileNotFoundError:
         return frozenset()
+    except OSError:
+        return frozenset({"changelog.d"})
     return frozenset(name for name in names if CHANGELOG_FRAGMENT.fullmatch(name))
 
 

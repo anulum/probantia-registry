@@ -50,7 +50,8 @@ SELECTED: dict[str, Any] = tomllib.loads((ROOT / "pyproject.toml").read_text(enc
 ]
 PROJECT = Project("example-pkg", "example_pkg", "1.0", ">=3.13", "AGPL-3.0-or-later", ("example",))
 DIST = "example_pkg-1.0.dist-info/"
-PACKAGE = frozenset({"example_pkg/__init__.py", "example_pkg/py.typed"})
+DEPENDENCY = "runtime_dependencies_not_described"
+PACKAGE = {"example_pkg/__init__.py": b"", "example_pkg/py.typed": b""}
 
 
 def _metadata(**changes: str) -> bytes:
@@ -190,6 +191,51 @@ def test_wheel_member_and_metadata_refusals(tmp_path: Path) -> None:
     } <= codes
     missing = make_wheel(tmp_path / "b.whl", {"example_pkg/__init__.py": b""})
     assert "metadata_missing" in _codes(inspect_wheel(missing, PROJECT, PACKAGE))
+
+
+@pytest.mark.parametrize(
+    ("changes", "code"),
+    [
+        ({DIST + "METADATA": _metadata(**{"Requires-Dist": "requests"})}, DEPENDENCY),
+        ({DIST + "METADATA": _metadata(**{"requires-external": "C"})}, DEPENDENCY),
+        ({DIST + "METADATA": _metadata(**{"Provides-Extra": "fast"})}, DEPENDENCY),
+        (
+            {DIST + "METADATA": _metadata().replace(b"\n\n", b"\nVersion: 2\n\n")},
+            "metadata_version",
+        ),
+        ({DIST + "../evil.pth": b"import os"}, "member_outside_package"),
+        ({DIST + "..\\evil.pth": b"import os"}, "member_outside_package"),
+        ({"example_pkg/__init__.py": b"print('other')"}, "package_content_differs"),
+    ],
+)
+def test_a_wheel_that_is_not_the_project_s_is_refused(
+    tmp_path: Path, changes: dict[str, bytes], code: str
+) -> None:
+    """Refuse a dependency, a second value, a name that leaves its folder and changed package bytes."""
+    whole = {
+        **PACKAGE,
+        DIST + "METADATA": _metadata(),
+        DIST + "licenses/LICENSES/AGPL-3.0-or-later.txt": b"licence",
+    }
+    wheel = make_wheel(tmp_path / "changed.whl", whole | changes)
+    assert _codes(inspect_wheel(wheel, PROJECT, PACKAGE)) == {code}
+
+
+@pytest.mark.parametrize("data", [b"\xff", b"deep = " + b"[" * 100_000], ids=["bytes", "depth"])
+def test_a_project_file_that_cannot_be_read_is_unavailable(tmp_path: Path, data: bytes) -> None:
+    """Report a project file that is no UTF-8 or nested without end, not an interpreter error."""
+    (tmp_path / "pyproject.toml").write_bytes(data)
+    expected = BoundaryIssue("pyproject.toml", "project_metadata_unavailable", 3)
+    assert read_project(tmp_path) == expected
+
+
+def test_a_repeated_member_is_refused(tmp_path: Path) -> None:
+    """Refuse a second member of one name, of which an installer may take either."""
+    wheel = make_wheel(tmp_path / "ok.whl")
+    with zipfile.ZipFile(wheel, "a") as archive, pytest.warns(UserWarning, match="Duplicate name"):
+        archive.writestr("example_pkg/__init__.py", b"")
+    issues = inspect_wheel(wheel, PROJECT, PACKAGE)
+    assert issues == (BoundaryIssue("example_pkg/__init__.py", "member_repeated"),)
 
 
 def test_no_changed_byte_of_a_wheel_ends_the_check_or_changes_a_member_unseen(
@@ -641,6 +687,18 @@ def test_the_release_artefacts_install_and_work(
     assert report["source_archive"].endswith(".tar.gz")
     assert report["source_archive_wheel"] == report["release_wheel"]
     assert report["cases"] == len(json.loads((ROOT / CASES).read_text())["cases"])
+
+
+def test_a_release_wheel_that_cannot_be_read_is_unavailable(
+    release_dist: Path, tmp_path: Path
+) -> None:
+    """Report the unreadable wheel beside a good source archive as unavailable."""
+    copy = tmp_path / "dist"
+    shutil.copytree(release_dist, copy)
+    [wheel] = copy.glob("*.whl")
+    wheel.chmod(0)
+    issues, facts = check_boundary(ROOT, copy)
+    assert (issues, facts) == ((BoundaryIssue(wheel.name, "wheel_unavailable", 3),), {})
 
 
 def test_the_release_directory_must_hold_one_wheel_and_one_archive(tmp_path: Path) -> None:

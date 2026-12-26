@@ -50,6 +50,18 @@ def test_real_guard_refusal_is_retained(tmp_path: Path, monkeypatch: pytest.Monk
     assert result.code == "check_failed"
 
 
+@pytest.mark.parametrize("setting", ["MAKEFLAGS", "GNUMAKEFLAGS"])
+@pytest.mark.parametrize("value", ["n", "i"])
+def test_settings_of_make_cannot_turn_a_failing_check_into_a_pass(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, setting: str, value: str
+) -> None:
+    """Run the recipe and take its failure, although the caller's make only prints or ignores errors."""
+    (tmp_path / "Makefile").write_text("discipline:\n\tfalse\n", encoding="utf-8")
+    monkeypatch.setenv(setting, value if setting == "MAKEFLAGS" else "-" + value)
+    result = run_check(tmp_path, "discipline")
+    assert (result.status, result.code) == ("refused", "check_failed")
+
+
 def test_native_bootstrap_missing_input_preserves_unavailability(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

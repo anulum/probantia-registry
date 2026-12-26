@@ -12,7 +12,7 @@
 every build of the same tag: it carries no timestamp, and its serial number is derived from the
 package URL and the file digests. Each distribution file is named with its SHA-256. The SBOM is
 validated against the CycloneDX 1.6 schema before it is written. The package declares no runtime
-dependency; a declared one is refused, because this SBOM would not describe it.
+dependency; a declared one, also an optional one, is refused, because this SBOM would not describe it.
 
 ``provenance`` checks the PEP 740 provenance that PyPI serves for each published file, as
 downloaded from PyPI's integrity API. Each file needs exactly one attestation bundle, published by
@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import argparse
 import base64
-import binascii
 import json
 import os
 import sys
@@ -119,14 +118,14 @@ def project_metadata(root: Path) -> tuple[str, str, str]:
         project = tomllib.loads(
             read_input(root / "pyproject.toml", "pyproject.toml").decode("utf-8")
         ).get("project")
-    except (UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError, RecursionError) as error:
         raise ReleaseRefusal("pyproject.toml", "project_metadata_not_selected") from error
     if not isinstance(project, dict):
         raise ReleaseRefusal("pyproject.toml", "project_metadata_not_selected")
     fields = [project.get(key) for key in ("name", "license", "description")]
     if not all(isinstance(field, str) and field for field in fields):
         raise ReleaseRefusal("pyproject.toml", "project_metadata_not_selected")
-    if project.get("dependencies") != []:
+    if project.get("dependencies") != [] or project.get("optional-dependencies"):
         raise ReleaseRefusal("pyproject.toml", "runtime_dependencies_not_described")
     name, licence, description = (str(field) for field in fields)
     return name, licence, description
@@ -243,7 +242,7 @@ def _statement(attestation: object, name: str) -> object:
         raise ReleaseRefusal(name, "provenance_statement_unreadable")
     try:
         data = base64.b64decode(statement, validate=True)
-    except binascii.Error as error:
+    except ValueError as error:
         raise ReleaseRefusal(name, "provenance_statement_unreadable") from error
     return strict_json(data, name, "provenance_statement_unreadable")
 

@@ -21,7 +21,6 @@ import hashlib
 import json
 import os
 import platform
-import re
 import sys
 import tempfile
 from pathlib import Path
@@ -40,6 +39,7 @@ from wheel_boundary import (
 
 GATE = "repro_build"
 MTIME_SHIFT_SECONDS = 3600
+_BACKEND = "import importlib.metadata as md; print('poetry-core', md.version('poetry-core'))"
 
 
 def export_index(root: Path, target: Path) -> BoundaryIssue | None:
@@ -100,19 +100,20 @@ def shift_mtimes(directory: Path, seconds: int) -> int:
 
 
 def _versions(root: Path) -> dict[str, str]:
-    pins = (root / "requirements-dev.txt").read_text(encoding="utf-8")
-    match = re.search(r"^poetry-core==([^\s\\]+)", pins, re.MULTILINE)
-    try:
-        _, raw = run_child(
-            [str(root / environment_executable("uv")), "--version"], cwd=root, timeout=30
-        )
-        uv = raw.decode("utf-8").split()[1]
-    except (ChildUnavailableError, UnicodeError, IndexError):
-        uv = "unavailable"
-    return {
-        "poetry_core": match.group(1) if match else "unavailable",
-        "uv": uv,
-    }
+    """Ask the installed backend and the installed builder for their versions; the lock only names what they should be."""
+    versions = {}
+    for name, command in (
+        ("poetry_core", ("python", "-I", "-c", _BACKEND)),
+        ("uv", ("uv", "--version")),
+    ):
+        try:
+            _, raw = run_child(
+                [str(root / environment_executable(command[0])), *command[1:]], cwd=root, timeout=30
+            )
+            versions[name] = raw.decode("utf-8").split()[1]
+        except (ChildUnavailableError, UnicodeError, IndexError):
+            versions[name] = "unavailable"
+    return versions
 
 
 def compare_builds(root: Path) -> tuple[tuple[BoundaryIssue, ...], dict[str, object]]:

@@ -310,11 +310,11 @@ def plan(root: Path, count: int, timings: Path, output: Path) -> dict[str, objec
     }
     try:
         output.mkdir(parents=True)
+        (output / "plan.json").write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+        for index, shard in enumerate(shards):
+            (output / f"shard-{index}.txt").write_text("\n".join(shard) + "\n", encoding="utf-8")
     except OSError as error:
         raise ShardRefusal("plan", "plan_output_unavailable", 3) from error
-    (output / "plan.json").write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
-    for index, shard in enumerate(shards):
-        (output / f"shard-{index}.txt").write_text("\n".join(shard) + "\n", encoding="utf-8")
     verify_plan(root, output)
     return document
 
@@ -382,7 +382,8 @@ def verify_matrix(root: Path, count: int) -> None:
     item: object = value
     for key in ("jobs", "shard", "strategy", "matrix", "shard"):
         item = item.get(key) if isinstance(item, dict) else None
-    if item != list(range(count)):
+    # A truth value equals 0 or 1 in Python, but is another value in the matrix.
+    if repr(item) != repr(list(range(count))):
         raise ShardRefusal(name, "shard_matrix_not_planned")
 
 

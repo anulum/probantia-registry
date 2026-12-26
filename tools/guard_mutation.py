@@ -12,7 +12,8 @@ A decision guard is an ``if`` statement whose body leaves the normal path with `
 comparison flipped at its boundary (``<``/``<=``, ``>``/``>=``, ``==``/``!=``,
 ``in``/``not in``), each ``and``/``or`` swapped and each integer literal of a comparison
 moved by one. Every mutant runs the module's declared tests in its own copy of the
-tracked tree outside the checkout; the checkout itself is never written.
+tracked tree outside the checkout; the checkout itself is never written. The tree is
+the one in the Git index, for the modules, the tests and the expectations alike.
 
 The outcome is fail-closed. Only a test failure kills a mutant. A surviving mutant, and
 any error, timeout or collection problem, fails the gate, and so does a run with no
@@ -221,7 +222,10 @@ def _tree_digest(root: Path) -> str | BoundaryIssue:
     digest = hashlib.sha256()
     for name in sorted(tracked):
         path = root / name
-        data = path.read_bytes() if path.is_file() and not path.is_symlink() else b""
+        try:
+            data = path.read_bytes() if path.is_file() and not path.is_symlink() else b""
+        except OSError:
+            return BoundaryIssue(name, "tracked_file_unavailable", 3)
         digest.update(name.encode("utf-8") + b"\0" + hashlib.sha256(data).digest())
     return digest.hexdigest()
 
@@ -230,7 +234,7 @@ def _run_tests(python: Path, tree: Path, tests: Sequence[str], basetemp: Path) -
     environment = {
         key: value
         for key, value in os.environ.items()
-        if key not in {"PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP"}
+        if key not in {"PYTEST_ADDOPTS", "PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP"}
     }
     environment["PYTHONDONTWRITEBYTECODE"] = "1"
     command = [
@@ -239,6 +243,9 @@ def _run_tests(python: Path, tree: Path, tests: Sequence[str], basetemp: Path) -
         "pytest",
         "-q",
         "-x",
+        "-rfE",
+        "--color=no",
+        "--tb=no",
         "-p",
         "no:cacheprovider",
         "-p",
@@ -247,12 +254,16 @@ def _run_tests(python: Path, tree: Path, tests: Sequence[str], basetemp: Path) -
         *tests,
     ]
     try:
-        returncode, _ = run_child(
+        returncode, output = run_child(
             command, cwd=tree, timeout=MUTANT_TIMEOUT, environment=environment
         )
     except ChildUnavailableError:
         return "ERROR"
-    return {0: "SURVIVED", 1: "KILLED"}.get(returncode, "ERROR")
+    # A fixture or an import that fails ends with 1 too, but no test has judged the mutant then.
+    ends = {line.partition(b" ")[0] for line in output.splitlines()}
+    if returncode == 1 and b"FAILED" in ends and b"ERROR" not in ends:
+        return "KILLED"
+    return "SURVIVED" if returncode == 0 else "ERROR"
 
 
 def _load(root: Path, name: str) -> object | BoundaryIssue:
@@ -316,6 +327,51 @@ def _expected_counts(module: dict[str, object]) -> Counter[tuple[str, str]] | No
     return counts
 
 
+def _plan(tree: Path) -> tuple[list[tuple[Mutant, list[str]]], set[str], list[BoundaryIssue]]:
+    """Return the mutants of one exported tree with their tests, the reviewed equivalents and every diagnosis.
+
+    The module, its tests and the expectations all come from that tree. A package module without an entry in the
+    expectations is expected to have no guard.
+    """
+    expectations = _load(tree, EXPECTATIONS)
+    allowlist = _load(tree, EQUIVALENTS)
+    for loaded in (expectations, allowlist):
+        if isinstance(loaded, BoundaryIssue):
+            return [], set(), [loaded]
+    modules = _modules(expectations)
+    if isinstance(modules, BoundaryIssue):
+        return [], set(), [modules]
+    equivalents = _equivalents(allowlist)
+    if isinstance(equivalents, BoundaryIssue):
+        return [], set(), [equivalents]
+    issues: list[BoundaryIssue] = []
+    planned: list[tuple[Mutant, list[str]]] = []
+    entries: dict[str, dict[str, object]] = {
+        path.relative_to(tree).as_posix(): {"guards": [], "tests": []}
+        for path in (tree / "src").rglob("*.py")
+    }
+    entries |= {str(module["path"]): module for module in modules}
+    for path, module in sorted(entries.items()):
+        listed = module["tests"]
+        tests = [str(name) for name in listed] if isinstance(listed, list) else []
+        expected = _expected_counts(module)
+        try:
+            source = (tree / path).read_text(encoding="utf-8")
+            guards = enumerate_guards(source)
+        except (OSError, UnicodeError, SyntaxError, ValueError):
+            issues.append(BoundaryIssue(path, "module_unavailable", 3))
+            continue
+        found = Counter((guard.function, guard.kind) for guard in guards)
+        if expected is None or found != expected:
+            issues.append(BoundaryIssue(path, "guard_expectations_differ"))
+        planned.extend((mutant, tests) for mutant in generate_mutants(path, source))
+    if not planned:
+        issues.append(BoundaryIssue("mutants", "no_mutants"))
+    unknown = sorted(set(equivalents) - {mutant.mutant_id for mutant, _ in planned})
+    issues.extend(BoundaryIssue(name, "equivalent_unknown") for name in unknown)
+    return planned, set(equivalents), issues
+
+
 def run_mutation(
     root: Path, *, python: Path | None = None, workers: int | None = None
 ) -> tuple[tuple[BoundaryIssue, ...], dict[str, object]]:
@@ -344,49 +400,18 @@ def run_mutation(
     base = outside_temporary(root)
     if isinstance(base, BoundaryIssue):
         return (base,), {}
-    expectations = _load(root, EXPECTATIONS)
-    allowlist = _load(root, EQUIVALENTS)
-    for loaded in (expectations, allowlist):
-        if isinstance(loaded, BoundaryIssue):
-            return (loaded,), {}
-    modules = _modules(expectations)
-    if isinstance(modules, BoundaryIssue):
-        return (modules,), {}
-    equivalents = _equivalents(allowlist)
-    if isinstance(equivalents, BoundaryIssue):
-        return (equivalents,), {}
     before = _tree_digest(root)
     if isinstance(before, BoundaryIssue):
         return (before,), {}
-    issues: list[BoundaryIssue] = []
-    planned: list[tuple[Mutant, list[str]]] = []
-    for module in modules:
-        path = str(module["path"])
-        listed = module["tests"]
-        tests = [str(name) for name in listed] if isinstance(listed, list) else []
-        expected = _expected_counts(module)
-        try:
-            source = (root / path).read_text(encoding="utf-8")
-            guards = enumerate_guards(source)
-        except (OSError, UnicodeError, SyntaxError, ValueError):
-            issues.append(BoundaryIssue(path, "module_unavailable", 3))
-            continue
-        found = Counter((guard.function, guard.kind) for guard in guards)
-        if expected is None or found != expected:
-            issues.append(BoundaryIssue(path, "guard_expectations_differ"))
-        planned.extend((mutant, tests) for mutant in generate_mutants(path, source))
-    if not planned:
-        issues.append(BoundaryIssue("mutants", "no_mutants"))
-    unknown = sorted(set(equivalents) - {mutant.mutant_id for mutant, _ in planned})
-    issues.extend(BoundaryIssue(name, "equivalent_unknown") for name in unknown)
-    if issues:
-        return tuple(issues), {}
     with tempfile.TemporaryDirectory(prefix="guard-mutation-", dir=base) as temporary:
         work = Path(temporary)
         pristine = work / "pristine"
         exported = export_index(root, pristine)
         if exported is not None:
             return (exported,), {}
+        planned, equivalents, issues = _plan(pristine)
+        if issues:
+            return tuple(issues), {}
         baseline_tests = sorted({name for _, tests in planned for name in tests})
         baseline = work / "baseline"
         try:

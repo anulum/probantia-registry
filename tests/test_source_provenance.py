@@ -198,12 +198,13 @@ def test_empty_truncated_and_non_utf8_native_source_refuses(candidate: Path, dat
     assert _api(candidate, 2)
 
 
+@pytest.mark.parametrize("before", ["", "LIMIT = 1  "])
 def test_additional_conflicting_native_spdx_is_not_hidden_by_a_valid_header(
-    candidate: Path,
+    candidate: Path, before: str
 ) -> None:
-    """Retain a real contradictory declaration instead of checking the first header only."""
+    """Retain a real contradictory declaration, on its own line or behind code, not the first header only."""
     path = candidate / "tools/check_repository_metadata.py"
-    path.write_text(path.read_text() + f"\n# {LICENCE_TAG}: MIT\n")
+    path.write_text(path.read_text() + f"\n{before}# {LICENCE_TAG}: MIT\n")
     assert {
         "path": "tools/check_repository_metadata.py",
         "code": "licence_declaration_conflict",

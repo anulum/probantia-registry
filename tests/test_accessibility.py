@@ -332,7 +332,7 @@ def test_only_the_selected_axe_core_is_used(
 
 
 def test_an_unusable_site_is_refused_or_unavailable(checkout: Path, tmp_path: Path) -> None:
-    """Refuse an empty or oversized site, and report a missing or linked one as unavailable."""
+    """Refuse an empty or oversized site, and report an unreadable, missing or linked one as unavailable."""
     site = checkout / SITE
     shutil.rmtree(site)
     site.mkdir()
@@ -342,8 +342,11 @@ def test_an_unusable_site_is_refused_or_unavailable(checkout: Path, tmp_path: Pa
     assert site_pages(site) == [f"{number:03}.html" for number in range(MAX_PAGES)]
     (site / "one-more.html").touch()
     assert check(checkout).reasons == (AccessibilityIssue(SITE, "site_too_large"),)
-    shutil.rmtree(site)
+    (site / "one-more.html").unlink()
+    (site / "000.html").chmod(0)
     unavailable = (AccessibilityIssue(SITE, "site_unavailable", 3),)
+    assert check(checkout).reasons == unavailable
+    shutil.rmtree(site)
     assert check(checkout).reasons == unavailable
     (tmp_path / "elsewhere").mkdir()
     site.symlink_to(tmp_path / "elsewhere", target_is_directory=True)

@@ -73,7 +73,7 @@ def test_the_complexity_ceilings(tmp_path: Path) -> None:
     """Hold the package to ten and refuse one branch more; the recorded ceiling covers the rest."""
     assert re.findall(r"max-complexity=(\d+) src\n", MAKEFILE) == ["10"]
     assert "C901" in TOOL["ruff"]["lint"]["select"]
-    assert TOOL["ruff"]["lint"]["mccabe"]["max-complexity"] == 36
+    assert TOOL["ruff"]["lint"]["mccabe"]["max-complexity"] == 30
     arguments = ("check", "--isolated", "--no-cache", "--select", "C901")
     limit = ("--config", "lint.mccabe.max-complexity=10", "planted")
     _package(tmp_path, module=_branches(11))

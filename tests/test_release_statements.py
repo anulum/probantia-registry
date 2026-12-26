@@ -35,10 +35,11 @@ SURFACES = [
     ANALYSES,
 ]
 MOMENT = "2026-03-01T01:30:00+02:00"
+VECTOR = "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N"
 ANALYSIS = {
     "id": "GHSA-0000-0000-0001",
     "source": "https://github.com/advisories/GHSA-0000-0000-0001",
-    "cvss_v4": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
+    "cvss_v4": VECTOR,
     "severity": "medium",
     "ssvc": "Track",
     "state": "not_affected",
@@ -104,10 +105,16 @@ def _run(*arguments: str) -> tuple[int, dict[str, Any]]:
     return code, report
 
 
+def _changelog(root: Path, *earlier: str) -> None:
+    """Name the present version and the given earlier ones as the releases of the changelog."""
+    sections = [f"## [{version}] - 2026-02-28\n" for version in (check_version(root), *earlier)]
+    text = "\n".join(["## [Unreleased]\n", *sections])
+    (root / "CHANGELOG.md").write_text(text, encoding="utf-8")
+
+
 def test_a_first_release_is_released_and_ends_nothing(release: Path) -> None:
     """State only the release itself, at the commit's time in UTC, when no earlier release exists."""
-    _git(release, "tag", "nightly")
-    _git(release, "tag", "v" + check_version(release))
+    _changelog(release)
     document: Any = lifecycle(release)
     when = "2026-02-28T23:30:00Z"
     assert document["updatedAt"] == when
@@ -123,10 +130,12 @@ def test_a_first_release_is_released_and_ends_nothing(release: Path) -> None:
     ]
 
 
-@pytest.mark.parametrize("earlier", ["v0.0.0", "v0.0.1"])
-def test_a_later_release_ends_the_support_of_every_earlier_one(release: Path, earlier: str) -> None:
+@pytest.mark.parametrize("earlier", [("0.0.0",), ("0.0.1", "0.0.0")])
+def test_a_later_release_ends_the_support_of_every_earlier_one(
+    release: Path, earlier: tuple[str, ...]
+) -> None:
     """End the support of the versions below the release, newest event first."""
-    _git(release, "tag", earlier)
+    _changelog(release, *earlier)
     document: Any = lifecycle(release)
     version = check_version(release)
     assert [(event["id"], event["type"]) for event in document["events"]] == [
@@ -139,14 +148,13 @@ def test_a_later_release_ends_the_support_of_every_earlier_one(release: Path, ea
     assert (policy["id"], policy["url"].rpartition("/")[2]) == (SUPPORT, "SECURITY.md")
 
 
-def test_a_tag_outside_the_release_s_history_does_not_count(release: Path) -> None:
-    """Read only the tags the release contains."""
-    _git(release, "switch", "-q", "-c", "other")
-    _git(release, "commit", "-q", "--allow-empty", "-m", "other")
-    _git(release, "tag", "v0.0.0")
-    _git(release, "switch", "-q", "main")
-    document: Any = lifecycle(release)
-    assert [event["type"] for event in document["events"]] == ["released"]
+def test_the_tags_of_a_clone_change_nothing(release: Path) -> None:
+    """Write the same document in a clone with every tag and in one that fetched none."""
+    _changelog(release, "0.0.0")
+    without = lifecycle(release)
+    for tag in ("v0.0.0", "v" + check_version(release), "v99.0.0", "nightly"):
+        _git(release, "tag", tag)
+    assert lifecycle(release) == without
 
 
 def test_a_checkout_without_history_has_no_lifecycle(release: Path) -> None:
@@ -188,6 +196,17 @@ def test_an_analysed_vulnerability_refers_to_the_package_in_the_sbom(
     assert "justification" not in second["analysis"]
 
 
+def test_every_optional_metric_is_admitted_in_the_published_order(
+    release: Path, assets: Path
+) -> None:
+    """Admit a vector with threat, environmental and supplemental metrics."""
+    optional = (
+        "/E:A/CR:H/IR:M/AR:L/MAV:P/MAC:H/MAT:P/MPR:H/MUI:A/MVC:H/MVI:L/MVA:N/MSC:H/MSI:S/MSA:S"
+    )
+    _analyses(release, ANALYSIS | {"cvss_v4": VECTOR + optional + "/S:P/AU:Y/R:U/V:C/RE:M/U:Amber"})
+    assert _run("vulnerabilities", "--root", str(release), "--assets", str(assets))[0] == 0
+
+
 @pytest.mark.parametrize(
     ("change", "code"),
     [
@@ -195,6 +214,9 @@ def test_an_analysed_vulnerability_refers_to_the_package_in_the_sbom(
         ({"source": "a letter"}, "analysis_id_or_source_missing"),
         ({"detail": " "}, "analysis_detail_missing"),
         ({"cvss_v4": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"}, "cvss_v4_vector_not_valid"),
+        ({"cvss_v4": VECTOR + "/ZZ:nonsense"}, "cvss_v4_vector_not_valid"),
+        ({"cvss_v4": VECTOR + "/AV:P"}, "cvss_v4_vector_not_valid"),
+        ({"cvss_v4": VECTOR + "/CR:H/E:A"}, "cvss_v4_vector_not_valid"),
         ({"severity": "urgent"}, "severity_not_selected"),
         ({"ssvc": "Ignore"}, "ssvc_decision_not_selected"),
         ({"state": "exploitable"}, "state_does_not_admit_a_release"),

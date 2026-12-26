@@ -105,7 +105,16 @@ API_MODULES = frozenset(
 BENCHMARK_MODULES = frozenset({"measure"})
 #: The path of the published site on its host; the renderer starts root-relative links with it.
 SITE_PATH = "/probantia-registry/"
-PRIVATE_PARTS = frozenset({"internal", ".coordination", "agentic-shared", "agentic_project_memory"})
+PRIVATE_PARTS = frozenset(
+    {
+        "internal",
+        ".coordination",
+        ".tool-cache",
+        ".venv",
+        "agentic-shared",
+        "agentic_project_memory",
+    }
+)
 FORBIDDEN_TEXT = re.compile(
     r"SPDX-License-Identifier:|© Concepts|© Code|docs/internal/|\.coordination/|"
     r"agentic-shared/|/home/anulum|/media/anulum|user/terminal-|"
@@ -122,7 +131,8 @@ UNSUPPORTED_CLAIM = re.compile(
     r"|Buy%20Me%20a%20Coffee-anulum-ffdd00\?logo=buymeacoffee&logoColor=black"
     r"|License-AGPL_v3-blue\.svg)\Z)|/releases/tag/|"
     r"pypi\.org/project/probantia[-_]registry|"
-    r"(?:pip3?|uv\s+pip)\s+install\s+probantia[-_]registry|"
+    r"(?:(?:pipx?|pip3|uv\s+tool)\s+install|uv\s+add|uvx)(?:\s+(?!\.\s)\S+){0,8}?\s+[\"'`]?"
+    r"probantia[-_]registry|"
     r"probantia-registry\s+(?:append|project|withdraw)\b",
     re.IGNORECASE,
 )

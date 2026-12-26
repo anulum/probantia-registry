@@ -314,8 +314,9 @@ shard-record: $(PROJECT_ENVIRONMENT)/bin/python
 
 .PHONY: dist release-tag
 
+# A dispatched run's tag is free text, so the shell reads both values from the environment and never as commands.
 release-tag: $(PROJECT_ENVIRONMENT)/bin/python
-	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py tag --root . --tag "$(RELEASE_TAG)" --ref "$(RELEASE_REF)"
+	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py tag --root . --tag "$$RELEASE_TAG" --ref "$$RELEASE_REF"
 	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py pin --root .
 
 .tool-cache/native-downloads/cle-1.0.0.schema.json:

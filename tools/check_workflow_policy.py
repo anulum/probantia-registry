@@ -96,9 +96,9 @@ def _read_only_workflow_issues(name: str, value: dict[object, object]) -> list[W
 def validate_workflow_policy(root: Path) -> WorkflowReport:
     """Inspect every required source-selected workflow definition.
 
-    All are read-only but four: the Scorecard publication, the documentation site and, after the
-    release transition, the package publication and the release build. Each of them is held to its own
-    exact contract.
+    All are read-only but these: the Scorecard publication, the documentation site, the record of the
+    downloads where the package has one and, after the release transition, the package publication and
+    the release build. Each of them is held to its own exact contract.
 
     Parameters
     ----------

@@ -12,6 +12,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import resource
 import shutil
 import subprocess
 import sys
@@ -214,7 +215,7 @@ def test_inputs_refuse_links_absence_and_excess(tmp_path: Path) -> None:
 def test_plan_refuses_an_unadmissible_count_or_an_existing_output(
     pytester: pytest.Pytester, tmp_path: Path
 ) -> None:
-    """Refuse zero shards, more shards than modules and an existing output directory."""
+    """Refuse zero shards, more shards than modules, an existing output directory and a file that takes nothing."""
     root = _repository(pytester)
     for count in (0, 5):
         with pytest.raises(ShardRefusal) as refused:
@@ -224,6 +225,14 @@ def test_plan_refuses_an_unadmissible_count_or_an_existing_output(
     with pytest.raises(ShardRefusal) as existing:
         plan(root, 2, tmp_path / "absent.json", tmp_path / "plan")
     assert existing.value.code == "plan_output_unavailable"
+    limits = resource.getrlimit(resource.RLIMIT_FSIZE)
+    resource.setrlimit(resource.RLIMIT_FSIZE, (0, limits[1]))
+    try:
+        with pytest.raises(ShardRefusal) as unwritten:
+            plan(root, 2, tmp_path / "absent.json", tmp_path / "unwritten")
+    finally:
+        resource.setrlimit(resource.RLIMIT_FSIZE, limits)
+    assert (unwritten.value.code, unwritten.value.exit_code) == ("plan_output_unavailable", 3)
 
 
 def test_plan_verification_refuses_every_inconsistency(
@@ -275,6 +284,10 @@ def test_the_actual_workflow_matrix_matches_the_selected_count(tmp_path: Path) -
     with pytest.raises(ShardRefusal) as missing:
         verify_matrix(tmp_path, 4)
     assert missing.value.code == "shard_matrix_not_planned"
+    workflow.write_text("jobs: {shard: {strategy: {matrix: {shard: [false, true, 2, 3]}}}}\n")
+    with pytest.raises(ShardRefusal) as truth:
+        verify_matrix(tmp_path, 4)
+    assert truth.value.code == "shard_matrix_not_planned"
     workflow.write_text("jobs: [\n")
     with pytest.raises(ShardRefusal) as broken:
         verify_matrix(tmp_path, 4)

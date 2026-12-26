@@ -98,6 +98,11 @@ def test_the_canonical_form_keeps_text_and_sorts_keys() -> None:
         ('license = "AGPL-3.0-or-later"', 'license = "AGPL 3"', "project_metadata_not_selected"),
         ('license = "AGPL-3.0-or-later"', "license = 3", "project_metadata_not_selected"),
         ("dependencies = []", 'dependencies = ["x"]', "runtime_dependencies_not_described"),
+        (
+            "dependencies = []",
+            'dependencies = []\noptional-dependencies = {fast = ["x"]}',
+            "runtime_dependencies_not_described",
+        ),
         ("[project.urls]", "[project.links]", "project_links_not_selected"),
         ("Issues = ", "Tracker = ", "project_links_not_selected"),
         ('Issues = "https://', 'Issues = "http://', "project_links_not_selected"),
@@ -130,7 +135,9 @@ def test_malformed_keywords_are_refused(checkout: Path, keywords: str) -> None:
     assert _refusal(checkout) == ("pyproject.toml", "project_keywords_not_selected")
 
 
-@pytest.mark.parametrize("content", [b"\xff", b"[tool.other]\n", b'project = "text"\n'])
+@pytest.mark.parametrize(
+    "content", [b"\xff", b"[tool.other]\n", b'project = "text"\n', b"deep = " + b"[" * 100_000]
+)
 def test_project_metadata_must_be_a_utf8_project_table(checkout: Path, content: bytes) -> None:
     """Refuse a project file that is not UTF-8 or has no project table."""
     (checkout / "pyproject.toml").write_bytes(content)

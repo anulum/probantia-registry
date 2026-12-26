@@ -264,7 +264,7 @@ def _load(search: Path, name: str) -> griffe.Object | griffe.Alias | ApiIssue:
             allow_inspection=False,
             store_source=False,
         )
-    except (ImportError, OSError, SyntaxError, ValueError):
+    except (ImportError, OSError, SyntaxError, ValueError, griffe.GriffeError):
         return ApiIssue(name, "package_not_loadable", 3)
 
 

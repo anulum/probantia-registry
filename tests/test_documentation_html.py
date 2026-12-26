@@ -46,6 +46,16 @@ def test_actual_native_page_exposes_real_api_anchors_and_no_source_header() -> N
     assert "SPDX" + "-License-Identifier:" not in actual.visible_text
 
 
+def test_the_article_is_the_page_without_its_frame_and_heading_links() -> None:
+    """Take the text inside the article, without what the theme and the table of contents add."""
+    document = inspect_html(
+        "<nav>Menu</nav><article><h1>One<a class='headerlink' href='#one'>¶</a></h1>"
+        "<p>two <a href='x'>three</a></p><script>four</script></article></article><p>five</p>"
+    )
+    assert document.article_text == "Onetwothree"
+    assert inspect_html("<p>no article</p>").article_text == ""
+
+
 def test_empty_and_whitespace_documents_have_no_invented_content() -> None:
     """Keep an empty artifact distinguishable from a populated native page."""
     empty = inspect_html(" \n\t<!-- only a comment -->")

@@ -29,18 +29,26 @@ class HtmlDocument:
     text : tuple of tuple of str and bool
         Nonempty text fragments and whether each occurs in a preformatted block.
         Comments, script and style bodies are excluded.
+    article : tuple of str
+        The fragments inside an article element, without the renderer's links to a heading.
     """
 
     links: tuple[str, ...]
     anchors: frozenset[str]
     headings: frozenset[str]
     text: tuple[tuple[str, bool], ...]
+    article: tuple[str, ...] = ()
 
     # The documentation check looks for every source fragment in the text of its page, several hundred times.
     @cached_property
     def visible_text(self) -> str:
         """Return decoded visible text with normalised whitespace, composed at the first use."""
         return " ".join(" ".join(value for value, _ in self.text).split())
+
+    @property
+    def article_text(self) -> str:
+        """Return the visible text of the articles without white space, which the renderer sets anew."""
+        return "".join("".join(self.article).split())
 
 
 class _Parser(HTMLParser):
@@ -50,14 +58,21 @@ class _Parser(HTMLParser):
         self.anchors: set[str] = set()
         self.headings: set[str] = set()
         self.text: list[tuple[str, bool]] = []
+        self.article: list[str] = []
         self._ignored = False
         self._pre = 0
+        self._article = 0
+        self._heading_link = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag in {"script", "style"}:
             self._ignored = True
         if tag == "pre":
             self._pre += 1
+        if tag == "article":
+            self._article += 1
+        if tag == "a":
+            self._heading_link = ("class", "headerlink") in attrs
         for key, value in attrs:
             if not value:
                 continue
@@ -73,10 +88,16 @@ class _Parser(HTMLParser):
             self._ignored = False
         if tag == "pre":
             self._pre = max(0, self._pre - 1)
+        if tag == "article":
+            self._article = max(0, self._article - 1)
+        if tag == "a":
+            self._heading_link = False
 
     def handle_data(self, data: str) -> None:
         if not self._ignored and data.strip():
             self.text.append((data, self._pre > 0))
+            if self._article and not self._heading_link:
+                self.article.append(data)
 
 
 def inspect_html(text: str) -> HtmlDocument:
@@ -106,4 +127,5 @@ def inspect_html(text: str) -> HtmlDocument:
         frozenset(parser.anchors),
         frozenset(parser.headings),
         tuple(parser.text),
+        tuple(parser.article),
     )
