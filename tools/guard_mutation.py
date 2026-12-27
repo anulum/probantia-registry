@@ -5,20 +5,24 @@
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # PROBANTIA-REGISTRY — guard mutation
-"""Weaken every decision guard of the package and require a test to notice.
+"""Weaken every decision of the package and require a test to notice.
 
 A decision guard is an ``if`` statement whose body leaves the normal path with ``raise``,
 ``return``, ``break`` or ``continue``. Each guard yields mutants: the guard removed, each
 comparison flipped at its boundary (``<``/``<=``, ``>``/``>=``, ``==``/``!=``,
 ``in``/``not in``), each ``and``/``or`` swapped and each integer literal of a comparison
-moved by one. Every mutant runs the module's declared tests in its own copy of the
-tracked tree outside the checkout; the checkout itself is never written. The tree is
-the one in the Git index, for the modules, the tests and the expectations alike.
+moved by one. Every other decision is weakened as well: a comparison (``is``/``is not``
+too), an ``and``/``or``, a ``not``, both sides of a conditional expression, the filter of a
+comprehension and an ``if`` whose body does not leave.
+
+Every mutant runs the module's declared tests in its own copy of the tracked tree
+outside the checkout; the checkout itself is never written. The tree is the one in the
+Git index, for the modules, the tests and the expectations alike.
 
 The outcome is fail-closed. Only a test failure kills a mutant. A surviving mutant, and
 any error, timeout or collection problem, fails the gate, and so does a run with no
-mutants or with guards that differ from the hand-written expectations. A mutant counts as
-equivalent only through a reviewed allowlist entry.
+mutants or with guards or a number of other decisions that differ from the hand-written
+expectations. A mutant counts as equivalent only through a reviewed allowlist entry.
 """
 
 from __future__ import annotations
@@ -33,7 +37,7 @@ import shutil
 import sys
 import tempfile
 from collections import Counter
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -62,6 +66,11 @@ _SWAPS: dict[type[ast.cmpop], type[ast.cmpop]] = {
     ast.In: ast.NotIn,
     ast.NotIn: ast.In,
 }
+_IDENTITY: dict[type[ast.cmpop], type[ast.cmpop]] = {ast.Is: ast.IsNot, ast.IsNot: ast.Is}
+_DECISIONS = (ast.Compare, ast.BoolOp, ast.IfExp, ast.If, ast.UnaryOp, ast.comprehension)
+
+#: A change of one decision, by its name in the identifier of the mutant.
+type Change = tuple[str, Callable[[], None]]
 
 
 @dataclass(frozen=True)
@@ -76,7 +85,7 @@ class Guard:
 
 @dataclass(frozen=True)
 class Mutant:
-    """One weakened guard and the module source that carries it."""
+    """One weakened decision and the module source that carries it."""
 
     mutant_id: str
     path: str
@@ -179,6 +188,104 @@ def _apply(guard: ast.If, operator: str) -> None:
         operation.op = ast.Or() if isinstance(operation.op, ast.And) else ast.And()
 
 
+def _walk_decisions(tree: ast.Module) -> Iterator[tuple[str, ast.AST]]:
+    """Return every node outside the test of a guard that can hold a decision, in source order."""
+    stack: list[tuple[str, ast.AST]] = [("<module>", tree)]
+    while stack:
+        scope, node = stack.pop()
+        guard = isinstance(node, ast.If) and _guard_kind(node) is not None
+        if isinstance(node, _DECISIONS) and not guard:
+            yield scope, node
+        tested = node.test if isinstance(node, ast.If) and guard else None
+        for child in reversed([*ast.iter_child_nodes(node)]):
+            if child is tested:
+                continue
+            if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+                inner = child.name if scope == "<module>" else f"{scope}.{child.name}"
+                stack.append((inner, child))
+            else:
+                stack.append((scope, child))
+
+
+def _set(owner: object, name: str, value: object) -> Callable[[], None]:
+    return lambda: setattr(owner, name, value)
+
+
+def _comparison(node: ast.Compare) -> Iterator[Change]:
+    for position, operator in enumerate(node.ops):
+        swapped = {**_SWAPS, **_IDENTITY}[type(operator)]
+        ops = [*node.ops[:position], swapped(), *node.ops[position + 1 :]]
+        name = f"compare{position}:{type(operator).__name__}->{swapped.__name__}"
+        yield name, _set(node, "ops", ops)
+    literals = [
+        side
+        for side in (node.left, *node.comparators)
+        if isinstance(side, ast.Constant) and type(side.value) is int
+    ]
+    for position, literal in enumerate(literals):
+        value = cast(int, literal.value)
+        yield f"literal{position}:+1", _set(literal, "value", value + 1)
+        yield f"literal{position}:-1", _set(literal, "value", value - 1)
+
+
+def _changes(node: ast.AST) -> Iterator[Change]:
+    """Return every change that weakens one decision outside a guard."""
+    if isinstance(node, ast.Compare):
+        yield from _comparison(node)
+    elif isinstance(node, ast.BoolOp):
+        swapped = ast.Or() if isinstance(node.op, ast.And) else ast.And()
+        name = f"boolop:{type(node.op).__name__}->{type(swapped).__name__}"
+        yield name, _set(node, "op", swapped)
+    elif isinstance(node, ast.IfExp | ast.If):
+        for value in (True, False):
+            yield f"test:{value}", _set(node, "test", ast.Constant(value=value))
+    elif isinstance(node, ast.comprehension):
+        for position in range(len(node.ifs)):
+            kept = [*node.ifs[:position], *node.ifs[position + 1 :]]
+            yield f"filter{position}:removed", _set(node, "ifs", kept)
+    elif isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+        yield "not:removed", _set(node, "operand", ast.UnaryOp(ast.Not(), node.operand))
+
+
+def count_decisions(source: str) -> int:
+    """Return how many decisions of a module lie outside its guards.
+
+    Parameters
+    ----------
+    source : str
+        Module source; it is parsed, never executed.
+
+    Returns
+    -------
+    int
+        The number of comparisons, ``and``/``or`` and ``not`` operations, conditional
+        expressions, filtered comprehensions and ``if`` statements that are no guard.
+    """
+    return sum(1 for _, node in _walk_decisions(ast.parse(source)) if [*_changes(node)])
+
+
+def _decision_mutants(path: str, tree: ast.Module) -> Iterator[Mutant]:
+    ordinals: Counter[str] = Counter()
+    for position, (scope, node) in enumerate(_walk_decisions(tree)):
+        names = [name for name, _ in _changes(node)]
+        for index, name in enumerate(names):
+            mutated = copy.deepcopy(tree)
+            target = [candidate for _, candidate in _walk_decisions(mutated)][position]
+            [change for _, change in _changes(target)][index]()
+            yield Mutant(
+                mutant_id=f"{path}::{scope}#decision{ordinals[scope]}::{name}",
+                path=path,
+                line=node.target.lineno if isinstance(node, ast.comprehension) else _line(node),
+                operator=name,
+                source=ast.unparse(ast.fix_missing_locations(mutated)),
+            )
+        ordinals[scope] += bool(names)
+
+
+def _line(node: ast.AST) -> int:
+    return node.lineno if isinstance(node, ast.expr | ast.stmt) else 0
+
+
 def generate_mutants(path: str, source: str) -> list[Mutant]:
     """Return every mutant of one module.
 
@@ -192,7 +299,8 @@ def generate_mutants(path: str, source: str) -> list[Mutant]:
     Returns
     -------
     list of Mutant
-        Mutants in guard and operator order, each with its mutated source.
+        The mutants of the guards and then those of the other decisions, each in source order
+        with its mutated source.
     """
     tree = ast.parse(source)
     guards = enumerate_guards(source)
@@ -212,7 +320,7 @@ def generate_mutants(path: str, source: str) -> list[Mutant]:
                     source=ast.unparse(ast.fix_missing_locations(mutated)),
                 )
             )
-    return mutants
+    return [*mutants, *_decision_mutants(path, tree)]
 
 
 def _tree_digest(root: Path) -> str | BoundaryIssue:
@@ -332,7 +440,7 @@ def _plan(tree: Path) -> tuple[list[tuple[Mutant, list[str]]], set[str], list[Bo
     """Return the mutants of one exported tree with their tests, the reviewed equivalents and every diagnosis.
 
     The module, its tests and the expectations all come from that tree. A package module without an entry in the
-    expectations is expected to have no guard.
+    expectations is expected to have neither a guard nor another decision.
     """
     expectations = _load(tree, EXPECTATIONS)
     allowlist = _load(tree, EQUIVALENTS)
@@ -365,6 +473,10 @@ def _plan(tree: Path) -> tuple[list[tuple[Mutant, list[str]]], set[str], list[Bo
         found = Counter((guard.function, guard.kind) for guard in guards)
         if expected is None or found != expected:
             issues.append(BoundaryIssue(path, "guard_expectations_differ"))
+        # The exact comparison refuses a number written as text; True is not a number of decisions either.
+        stated = module.get("decisions", 0)
+        if type(stated) is not int or count_decisions(source) != stated:
+            issues.append(BoundaryIssue(path, "decision_expectations_differ"))
         planned.extend((mutant, tests) for mutant in generate_mutants(path, source))
     if not planned:
         issues.append(BoundaryIssue("mutants", "no_mutants"))

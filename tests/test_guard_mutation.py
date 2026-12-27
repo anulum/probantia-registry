@@ -8,11 +8,13 @@
 """Mutate a small real package and prove that weak tests, errors and drift fail the gate.
 
 The fixture package has two guards and twelve mutants. Its strong tests kill every one;
-its weak tests are the negative control that the gate must refuse.
+its weak tests are the negative control that the gate must refuse. A second module has seven
+decisions that are no guard.
 """
 
 from __future__ import annotations
 
+import ast
 import io
 import json
 import os
@@ -24,7 +26,13 @@ from typing import Any
 import pytest
 
 import guard_mutation
-from guard_mutation import enumerate_guards, generate_mutants, main, run_mutation
+from guard_mutation import (
+    count_decisions,
+    enumerate_guards,
+    generate_mutants,
+    main,
+    run_mutation,
+)
 from temporary_directory import use_temporary_directory
 from wheel_boundary import BoundaryIssue
 
@@ -68,6 +76,7 @@ def make_repository(
     guards: Any = None,
     equivalents: Any = None,
     module: str = MODULE,
+    decisions: Any = None,
 ) -> Path:
     """Create a small committed-index package with its expectations and allowlist."""
     files = {
@@ -82,6 +91,7 @@ def make_repository(
                         "path": "src/pkg/mod.py",
                         "tests": ["tests/test_mod.py"],
                         "guards": EXPECTED if guards is None else guards,
+                        **({} if decisions is None else {"decisions": decisions}),
                     }
                 ]
             }
@@ -162,6 +172,8 @@ class Box:
         "literal0.0:+1",
         "literal0.0:-1",
         "remove",
+        "test:True",
+        "test:False",
     ]
     mutants = {
         mutant.operator + str(mutant.line): mutant.source
@@ -193,6 +205,96 @@ def test_every_comparison_has_its_opposite(symbol: str, swap: str, changed: str)
     removed, swapped = generate_mutants("m.py", source)
     assert (removed.operator, swapped.operator) == ("remove", f"compare0.0:{swap}")
     assert f"if a {changed} b:" in swapped.source
+
+
+RULES = """def judge(words: list[str], limit: int, strict: bool) -> str:
+    kept = [word for word in words if word and len(word) <= limit]
+    if not strict:
+        kept = sorted(kept)
+    return "none" if not kept else kept[0]
+"""
+RULES_HELD = """from pkg.mod import judge
+
+
+def test_judge() -> None:
+    assert judge(["", "ab", "a", "abc"], 2, True) == "ab"
+    assert judge(["b", "a"], 1, False) == "a"
+    assert judge(["ab", ""], 1, False) == "none"
+"""
+
+
+def test_every_other_decision_is_weakened() -> None:
+    """Name and weaken a comparison, a connective, a negation, a filter, a conditional and a plain if."""
+    source = """
+def f(a, b):
+    if a is None and b == 1:
+        return [c for c in b if c if c != 2]
+    if -b:
+        a = not a
+    return a in b or 3 < a if a is not None else 0 <= b < 9
+"""
+    mutants = {
+        mutant.mutant_id.removeprefix("m.py::f#"): mutant
+        for mutant in generate_mutants("m.py", source)
+        if "#decision" in mutant.mutant_id
+    }
+    lines = {
+        name: next(
+            line.strip()
+            for line, before in zip(
+                mutant.source.splitlines(), ast.unparse(ast.parse(source)).splitlines(), strict=True
+            )
+            if line != before
+        )
+        for name, mutant in mutants.items()
+    }
+    assert lines == {
+        "decision0::filter0:removed": "return [c for c in b if c != 2]",
+        "decision0::filter1:removed": "return [c for c in b if c]",
+        "decision1::compare0:NotEq->Eq": "return [c for c in b if c if c == 2]",
+        "decision1::literal0:+1": "return [c for c in b if c if c != 3]",
+        "decision1::literal0:-1": "return [c for c in b if c if c != 1]",
+        "decision2::test:True": "if True:",
+        "decision2::test:False": "if False:",
+        "decision3::not:removed": "a = not not a",
+        "decision4::test:True": "return a in b or 3 < a if True else 0 <= b < 9",
+        "decision4::test:False": "return a in b or 3 < a if False else 0 <= b < 9",
+        "decision5::compare0:IsNot->Is": "return a in b or 3 < a if a is None else 0 <= b < 9",
+        "decision6::boolop:Or->And": "return a in b and 3 < a if a is not None else 0 <= b < 9",
+        "decision7::compare0:In->NotIn": "return a not in b or 3 < a if a is not None else 0 <= b < 9",
+        "decision8::compare0:Lt->LtE": "return a in b or 3 <= a if a is not None else 0 <= b < 9",
+        "decision8::literal0:+1": "return a in b or 4 < a if a is not None else 0 <= b < 9",
+        "decision8::literal0:-1": "return a in b or 2 < a if a is not None else 0 <= b < 9",
+        "decision9::compare0:LtE->Lt": "return a in b or 3 < a if a is not None else 0 < b < 9",
+        "decision9::compare1:Lt->LtE": "return a in b or 3 < a if a is not None else 0 <= b <= 9",
+        "decision9::literal0:+1": "return a in b or 3 < a if a is not None else 1 <= b < 9",
+        "decision9::literal0:-1": "return a in b or 3 < a if a is not None else -1 <= b < 9",
+        "decision9::literal1:+1": "return a in b or 3 < a if a is not None else 0 <= b < 10",
+        "decision9::literal1:-1": "return a in b or 3 < a if a is not None else 0 <= b < 8",
+    }
+    assert {mutant.line for name, mutant in mutants.items() if name.startswith("decision0")} == {4}
+    assert mutants["decision2::test:True"].line == 5
+    assert count_decisions(source) == 10
+
+
+def test_a_decision_outside_the_guards_must_be_held_by_a_test(outside: Path) -> None:
+    """Pass when the tests notice every weakened decision, and refuse the module when they do not."""
+    strong = make_repository(outside, RULES_HELD, guards=[], module=RULES, decisions=7)
+    issues, facts = run_mutation(strong, python=PYTHON)
+    assert (issues, facts["outcomes"]) == ((), {"KILLED": 9})
+    weak = RULES_HELD.replace('    assert judge(["b", "a"], 1, False) == "a"\n', "")
+    (strong / "tests/test_mod.py").write_text(weak, encoding="utf-8")
+    _git(strong, "add", "-A")
+    survivor = "src/pkg/mod.py::judge#decision3::test:False"
+    issues, _ = run_mutation(strong, python=PYTHON)
+    assert issues == (BoundaryIssue(survivor, "mutant_survived"),)
+
+
+@pytest.mark.parametrize("decisions", [None, 6, 8, "7", 7.0, True])
+def test_another_number_of_decisions_is_refused(outside: Path, decisions: Any) -> None:
+    """Refuse a number that is missing, wrong or no whole number."""
+    repository = make_repository(outside, RULES_HELD, guards=[], module=RULES, decisions=decisions)
+    assert _codes(run_mutation(repository, python=PYTHON)) == {"decision_expectations_differ"}
 
 
 def test_strong_tests_kill_every_mutant(outside: Path) -> None:
@@ -282,17 +384,25 @@ def test_module_and_tests_come_from_the_index_together(outside: Path) -> None:
     assert _codes(run_mutation(repository, python=PYTHON)) == {"mutant_survived"}
 
 
-def test_a_package_module_without_expectations_must_have_no_guard(outside: Path) -> None:
-    """Name the module nobody listed instead of leaving its guards untested."""
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [
+        (
+            "def f(x: int) -> None:\n    if x:\n        raise ValueError\n",
+            "guard_expectations_differ",
+        ),
+        ("def f(x: int) -> bool:\n    return x > 1\n", "decision_expectations_differ"),
+    ],
+)
+def test_a_package_module_without_expectations_must_have_no_decision(
+    outside: Path, text: str, code: str
+) -> None:
+    """Name the module nobody listed instead of leaving its decisions untested."""
     repository = make_repository(outside)
-    other = repository / "src/pkg/other.py"
-    other.write_text("def f(x: int) -> None:\n    if x:\n        raise ValueError\n")
+    (repository / "src/pkg/other.py").write_text(text, encoding="utf-8")
     _git(repository, "add", "-A")
     issues, facts = run_mutation(repository, python=PYTHON)
-    assert (issues, facts) == (
-        (BoundaryIssue("src/pkg/other.py", "guard_expectations_differ"),),
-        {},
-    )
+    assert (issues, facts) == ((BoundaryIssue("src/pkg/other.py", code),), {})
 
 
 @pytest.mark.parametrize(

@@ -267,7 +267,7 @@ Two exports of the files in the Git index, at different paths and with shifted m
 
 ## Guard mutation
 
-Every decision guard of the package is removed, flipped at its comparison boundary, swapped between `and` and `or`, and moved by one in its integer literals. Each mutant runs the module's tests in its own copy outside the checkout; modules, tests and expectations all come from the Git index. A package module without expectations must have no guard. Only a test failure kills a mutant; a survivor, an error, a timeout, an empty run or guards that differ from the hand-written expectations fail the gate. An equivalent mutant needs a reviewed allowlist entry.
+A guard is an `if` whose body leaves the normal path. Every guard of the package is removed, flipped at its comparison boundary, swapped between `and` and `or`, and moved by one in its integer literals. Every other decision is weakened as well: a comparison, an `and` or `or`, a `not`, both sides of a conditional expression, the filter of a comprehension and an `if` that does not leave. Each mutant runs the module's tests in its own copy outside the checkout; modules, tests and expectations all come from the Git index. A package module without expectations must have no decision. Only a test failure kills a mutant; a survivor, an error, a timeout, an empty run or guards or a number of other decisions that differ from the hand-written expectations fail the gate. An equivalent mutant needs a reviewed allowlist entry.
 
 ::: guard_mutation
 

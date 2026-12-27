@@ -1,7 +1,8 @@
 {
-  "description": "Hand-written decision guards per module, from reading the source; independent of the tool's own enumeration.",
+  "description": "Hand-written decisions per module, from reading the source; independent of the tool's own enumeration. A guard is an if whose body leaves; decisions counts everything else that the tool weakens.",
   "modules": [
     {
+      "decisions": 14,
       "guards": [
         {
           "count": 1,
@@ -51,6 +52,7 @@
       ]
     },
     {
+      "decisions": 5,
       "guards": [
         {
           "count": 2,
@@ -69,6 +71,7 @@
       ]
     },
     {
+      "decisions": 13,
       "guards": [
         {
           "count": 2,
