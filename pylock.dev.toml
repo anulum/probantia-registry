@@ -151,11 +151,11 @@ wheels = [{ url = "https://files.pythonhosted.org/packages/06/00/a17a5657bf090b9
 
 [[packages]]
 name = "coverage"
-version = "7.18.0"
-sdist = { url = "https://files.pythonhosted.org/packages/50/6e/25ddd31de302ac7d4a19d10e1750ac13bbf0ca2a040298b9bb26ca0b2fba/coverage-7.18.0.tar.gz", upload-time = 2026-11-29T20:36:44Z, size = 1016051, hashes = { sha256 = "dd7258fab7dbc3bedcc94d6e9d4431408e390f080687b3463dbee3147715867f" } }
+version = "7.18.1"
+sdist = { url = "https://files.pythonhosted.org/packages/06/78/3912927ad93c35b2ac2f990c9becbc4957b5ad00bd7d81c2b19672af7757/coverage-7.18.1.tar.gz", upload-time = 2026-12-27T02:52:54Z, size = 1015756, hashes = { sha256 = "27d352937b4b1de611490c8f40576798ca006c8838a7e322d6dd3c03519f6139" } }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/42/ad/e6ec4102a4cf0848facdffed400b11e5e283008860d76116da16ee304eae/coverage-7.18.0-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", upload-time = 2026-11-29T20:35:00Z, size = 265344, hashes = { sha256 = "c81ae6c62807cca4aa5df15912f77c2c35584ed5f2b0273953f99789a98d6247" } },
-    { url = "https://files.pythonhosted.org/packages/17/f6/f3064179ce394e3013e95d0c04b9c479893b0ae59cba2a3da35e82618065/coverage-7.18.0-py3-none-any.whl", upload-time = 2026-11-29T20:36:42Z, size = 222287, hashes = { sha256 = "b4f867fe47373534b6caed43cbe3882a0f14766aa272e448a1cfc78595538185" } },
+    { url = "https://files.pythonhosted.org/packages/2b/9e/3a9ca115461fdad123d1a0673eb79b2dd50dcd6503938fe71bcd9e483184/coverage-7.18.1-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl", upload-time = 2026-12-27T02:51:01Z, size = 265689, hashes = { sha256 = "bc797797d9b49b89fe0bfa9dc6bf4b4cfdcb4744c65745d8dfdd3a22c139c367" } },
+    { url = "https://files.pythonhosted.org/packages/e4/2d/27ee839feb643c61e1c836a1f259e7e8189368a27dfdd10729c4c1d8296e/coverage-7.18.1-py3-none-any.whl", upload-time = 2026-12-27T02:52:53Z, size = 222806, hashes = { sha256 = "486a562b751ef2c6126841d18bfdea0b74ad499ddebf2ed9b0ed229102f85610" } },
 ]
 
 [[packages]]
