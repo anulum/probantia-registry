@@ -2115,6 +2115,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#guard_mutation.count_decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        count_decisions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#guard_mutation.enumerate_guards" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6109,6 +6120,17 @@
     <span class="md-ellipsis">
       
         Mutant
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#guard_mutation.count_decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        count_decisions
       
     </span>
   </a>
@@ -17112,7 +17134,7 @@ and 4 for an invalid invocation.</p>
     </div>
 
 </div><h2 id="guard-mutation">Guard mutation</h2>
-<p>Every decision guard of the package is removed, flipped at its comparison boundary, swapped between <code>and</code> and <code>or</code>, and moved by one in its integer literals. Each mutant runs the module's tests in its own copy outside the checkout; modules, tests and expectations all come from the Git index. A package module without expectations must have no guard. Only a test failure kills a mutant; a survivor, an error, a timeout, an empty run or guards that differ from the hand-written expectations fail the gate. An equivalent mutant needs a reviewed allowlist entry.</p>
+<p>A guard is an <code>if</code> whose body leaves the normal path. Every guard of the package is removed, flipped at its comparison boundary, swapped between <code>and</code> and <code>or</code>, and moved by one in its integer literals. Every other decision is weakened as well: a comparison, an <code>and</code> or <code>or</code>, a <code>not</code>, both sides of a conditional expression, the filter of a comprehension and an <code>if</code> that does not leave. Each mutant runs the module's tests in its own copy outside the checkout; modules, tests and expectations all come from the Git index. A package module without expectations must have no decision. Only a test failure kills a mutant; a survivor, an error, a timeout, an empty run or guards or a number of other decisions that differ from the hand-written expectations fail the gate. An equivalent mutant needs a reviewed allowlist entry.</p>
 
 
 <div class="doc doc-object doc-module">
@@ -17122,18 +17144,21 @@ and 4 for an invalid invocation.</p>
 <a id="guard_mutation"></a>
     <div class="doc doc-contents first">
 
-        <p>Weaken every decision guard of the package and require a test to notice.</p>
+        <p>Weaken every decision of the package and require a test to notice.</p>
 <p>A decision guard is an <code>if</code> statement whose body leaves the normal path with <code>raise</code>,
 <code>return</code>, <code>break</code> or <code>continue</code>. Each guard yields mutants: the guard removed, each
 comparison flipped at its boundary (<code>&lt;</code>/<code>&lt;=</code>, <code>&gt;</code>/<code>&gt;=</code>, <code>==</code>/<code>!=</code>,
 <code>in</code>/<code>not in</code>), each <code>and</code>/<code>or</code> swapped and each integer literal of a comparison
-moved by one. Every mutant runs the module's declared tests in its own copy of the
-tracked tree outside the checkout; the checkout itself is never written. The tree is
-the one in the Git index, for the modules, the tests and the expectations alike.</p>
+moved by one. Every other decision is weakened as well: a comparison (<code>is</code>/<code>is not</code>
+too), an <code>and</code>/<code>or</code>, a <code>not</code>, both sides of a conditional expression, the filter of a
+comprehension and an <code>if</code> whose body does not leave.</p>
+<p>Every mutant runs the module's declared tests in its own copy of the tracked tree
+outside the checkout; the checkout itself is never written. The tree is the one in the
+Git index, for the modules, the tests and the expectations alike.</p>
 <p>The outcome is fail-closed. Only a test failure kills a mutant. A surviving mutant, and
 any error, timeout or collection problem, fails the gate, and so does a run with no
-mutants or with guards that differ from the hand-written expectations. A mutant counts as
-equivalent only through a reviewed allowlist entry.</p>
+mutants or with guards or a number of other decisions that differ from the hand-written
+expectations. A mutant counts as equivalent only through a reviewed allowlist entry.</p>
 
 
 
@@ -17223,7 +17248,7 @@ equivalent only through a reviewed allowlist entry.</p>
 
 
 
-        <p>One weakened guard and the module source that carries it.</p>
+        <p>One weakened decision and the module source that carries it.</p>
 
 
 
@@ -17254,6 +17279,79 @@ equivalent only through a reviewed allowlist entry.</p>
 
 </div>
 
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="guard_mutation.count_decisions" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">count_decisions</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span></code>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return how many decisions of a module lie outside its guards.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>source</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Module source; it is parsed, never executed.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The number of comparisons, <code>and</code>/<code>or</code> and <code>not</code> operations, conditional
+expressions, filtered comprehensions and <code>if</code> statements that are no guard.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-function">
 
@@ -17403,7 +17501,8 @@ equivalent only through a reviewed allowlist entry.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Mutants in guard and operator order, each with its mutated source.</p>
+                <p>The mutants of the guards and then those of the other decisions, each in source order
+with its mutated source.</p>
               </div>
             </td>
           </tr>
@@ -18493,22 +18592,6 @@ environment. A focused invocation cannot clear complete scaffold acceptance.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                <code>timeout</code>
-            </td>
-            <td>
-                  <code><span title="int">int</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Maximum direct-child lifetime in seconds.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
                 <code>gate</code>
             </td>
             <td>
@@ -18992,9 +19075,10 @@ This does not attest descendant cleanup or a system-wide resource ceiling.</p>
     </div>
 
 </div><h2 id="sharded-ci-correctness">Sharded CI correctness</h2>
-<p>Locally, make ci runs the full serial preflight; its tests check runs the complete suite in one process and may
-take up to 1800 seconds. In CI the same work is split so that the slowest part sets the wall time instead of the
-sum:</p>
+<p>Locally, make ci runs the full serial preflight; its tests check runs the complete suite in one process. A check
+that has not ended after two hours is stopped as unavailable; the limit is there for one that hangs, not to
+measure the speed of the machine. In CI the same work is split so that the slowest part sets the wall time instead
+of the sum:</p>
 <ul>
 <li>the shard plan job lists every test module under tests and assigns each to exactly one of four shards, longest
   first, using the module durations recorded from the last successful run on main (a module without a record
