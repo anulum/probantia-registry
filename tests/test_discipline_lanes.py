@@ -103,7 +103,8 @@ def test_the_import_contract_is_exhaustive_and_one_way(tmp_path: Path) -> None:
     contract = TOOL["importlinter"]["contracts"][0]
     assert (contract["type"], contract["exhaustive"]) == ("layers", True)
     modules = {path.stem for path in (ROOT / "src").glob("*/*.py")} - {"__init__"}
-    assert set(contract["layers"]) == modules
+    named = [name for layer in contract["layers"] for name in layer.split(" | ")]
+    assert sorted(named) == sorted(modules)
     (tmp_path / "contract.toml").write_bytes(
         b'[tool.importlinter]\nroot_package = "planted"\n\n[[tool.importlinter.contracts]]\n'
         b'name = "planted"\ntype = "layers"\ncontainers = ["planted"]\nexhaustive = true\n'

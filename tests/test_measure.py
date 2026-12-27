@@ -13,6 +13,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -20,7 +21,17 @@ from typing import Any
 import pytest
 
 from command_runner import run_child
-from measure import CPU_INFORMATION, RECORDS, first_value, main, operations, revision, summary
+from measure import (
+    CPU_INFORMATION,
+    RECORDS,
+    Operation,
+    first_value,
+    main,
+    measure,
+    operations,
+    revision,
+    summary,
+)
 from probantia_registry import __version__
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +47,23 @@ def test_both_implementations_do_the_same_work() -> None:
         assert (package.name, package.document_bytes) == (standard.name, standard.document_bytes)
         assert (package.implementation, standard.implementation) == ("package", "standard library")
         assert package.call() == standard.call()
+
+
+def test_every_call_is_made_and_only_the_kept_ones_are_timed() -> None:
+    """Let the first two calls of each round return at once and every other one last a millisecond."""
+    calls = 0
+
+    def call() -> None:
+        nonlocal calls
+        calls += 1
+        if calls % 5 not in (1, 2):
+            time.sleep(0.001)
+
+    row = measure(Operation("read", "package", 7, call), warm_up=2, samples=3, rounds=4)
+    assert calls == 4 * (2 + 3)
+    least = row["minimum_ns"]
+    assert isinstance(least, int) and least >= 1_000_000
+    assert (row["operation"], row["document_bytes"]) == ("read", 7)
 
 
 def test_the_summary_of_known_samples() -> None:
