@@ -31,7 +31,7 @@ jobs:
   validation:
     name: Source and dependency analysis
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     env:
       CI_JOB_CLASS: audit
       CI_SOURCE_SCOPE: maintained-python-and-repository

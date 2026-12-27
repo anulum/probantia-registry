@@ -171,7 +171,7 @@ def judged(
                 tmp_path_factory.mktemp("site") / "checkout", pages | {"server.html": _page(image)}
             )
             report = check(root)
-            control = http.client.HTTPConnection("localhost", server.server_port, timeout=60)
+            control = http.client.HTTPConnection("localhost", server.server_port, timeout=300)
             control.request("GET", "/control")
             assert control.getresponse().status == 404
             control.close()

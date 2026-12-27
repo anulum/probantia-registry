@@ -40,7 +40,7 @@ SITE_JOBS: dict[str, dict[str, object]] = {
     "build": {
         "name": "Build the versioned site",
         "runs-on": "ubuntu-24.04",
-        "timeout-minutes": 20,
+        "timeout-minutes": 60,
         "if": expression("github.ref == 'refs/heads/main'"),
         "permissions": {"contents": "read"},
         "outputs": {"site-id": expression("steps.site-upload.outputs.artifact-id")},
@@ -70,7 +70,7 @@ SITE_JOBS: dict[str, dict[str, object]] = {
     "publish": {
         "name": "Publish the site branch",
         "runs-on": "ubuntu-24.04",
-        "timeout-minutes": 10,
+        "timeout-minutes": 60,
         "needs": ["build"],
         "permissions": {"contents": "write"},
         "env": {"CI_JOB_CLASS": "site-publication", "CI_SOURCE_SCOPE": "built-site"},

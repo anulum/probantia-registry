@@ -115,7 +115,7 @@ SCHEDULED_JOBS: dict[str, dict[str, dict[str, object]]] = {
             + ", "
             + expression("matrix.architecture"),
             "runs-on": expression("matrix.runner"),
-            "timeout-minutes": 20,
+            "timeout-minutes": 60,
             "strategy": {"fail-fast": False, "matrix": {"include": LANES}},
             "env": {
                 "CI_JOB_CLASS": "package-compatibility",
@@ -132,7 +132,7 @@ SCHEDULED_JOBS: dict[str, dict[str, dict[str, object]]] = {
         "canary": {
             "name": "Package tests, newest versions",
             "runs-on": "ubuntu-24.04",
-            "timeout-minutes": 20,
+            "timeout-minutes": 60,
             "if": expression("github.event_name != 'push'"),
             "env": {
                 "CI_JOB_CLASS": "package-compatibility",
@@ -148,7 +148,7 @@ SCHEDULED_JOBS: dict[str, dict[str, dict[str, object]]] = {
         "prerelease": {
             "name": "Package tests, newest versions on the next CPython",
             "runs-on": "ubuntu-24.04",
-            "timeout-minutes": 20,
+            "timeout-minutes": 60,
             "if": expression("github.event_name != 'push'"),
             "env": {
                 "CI_JOB_CLASS": "package-compatibility",
@@ -167,7 +167,7 @@ SCHEDULED_JOBS: dict[str, dict[str, dict[str, object]]] = {
         "validation": {
             "name": "Timing report",
             "runs-on": "ubuntu-24.04",
-            "timeout-minutes": 20,
+            "timeout-minutes": 60,
             "env": {
                 "CI_JOB_CLASS": "benchmarks",
                 "CI_SOURCE_SCOPE": "maintained-python-and-repository",
@@ -194,7 +194,7 @@ SCHEDULED_JOBS: dict[str, dict[str, dict[str, object]]] = {
         "validation": {
             "name": "Strict JSON reader",
             "runs-on": "ubuntu-24.04",
-            "timeout-minutes": 45,
+            "timeout-minutes": 90,
             "steps": [
                 HARDEN_AUDIT_STEP,
                 {

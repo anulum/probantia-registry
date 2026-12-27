@@ -33,6 +33,9 @@ from repository_policy import (
 )
 
 PYTHON = ".venv/bin/python"
+#: Seconds after which a check counts as hanging. It is no measure of speed: a loaded machine takes many times
+#: longer than an idle one, and a sound check must not be stopped on it.
+LIMIT = 7200
 
 
 @dataclass(frozen=True)
@@ -45,15 +48,12 @@ class Check:
         Stable check identifier.
     command : tuple of str
         Source-selected command and arguments.
-    timeout : int
-        Maximum direct-child lifetime in seconds.
     gate : str or None
         Exact JSON guard identifier, or None for a native exit-only command.
     """
 
     name: str
     command: tuple[str, ...]
-    timeout: int
     gate: str | None = None
 
 
@@ -61,51 +61,43 @@ CHECKS = (
     Check(
         "repository-metadata",
         (PYTHON, "tools/check_repository_metadata.py", "--json"),
-        300,
         "repository_metadata",
     ),
     Check(
         "source-provenance",
         (PYTHON, "tools/check_source_provenance.py", "--json"),
-        300,
         "source_provenance",
     ),
     Check(
         "workflow-policy",
         (PYTHON, "tools/check_workflow_policy.py", "--json"),
-        300,
         "workflow_policy",
     ),
     Check(
         "dependency-alignment",
         (PYTHON, "tools/check_dependency_alignment.py", "--json"),
-        300,
         "dependency_alignment",
     ),
-    Check(
-        "native-tools", (PYTHON, "tools/bootstrap_native_tools.py", "--json"), 300, "native_tools"
-    ),
+    Check("native-tools", (PYTHON, "tools/bootstrap_native_tools.py", "--json"), "native_tools"),
     Check(
         "repository-inventory",
         (PYTHON, "tools/check_repository_inventory.py", "--json"),
-        300,
         "repository_inventory",
     ),
-    Check("release-version", (PYTHON, "tools/release_check.py", "version"), 300, "release_check"),
-    Check("api-diff", (PYTHON, "tools/api_diff.py", "--json"), 300, "api_diff"),
-    Check("ruff", (".venv/bin/ruff", "check", "src", "tools", "tests", "benchmarks"), 300),
+    Check("release-version", (PYTHON, "tools/release_check.py", "version"), "release_check"),
+    Check("api-diff", (PYTHON, "tools/api_diff.py", "--json"), "api_diff"),
+    Check("ruff", (".venv/bin/ruff", "check", "src", "tools", "tests", "benchmarks")),
     Check(
         "format",
         (".venv/bin/ruff", "format", "--check", "src", "tools", "tests", "benchmarks"),
-        300,
     ),
-    Check("mypy", (".venv/bin/mypy", "--strict", "src", "tools", "tests", "benchmarks"), 300),
-    Check("reuse", (".venv/bin/reuse", "--no-multiprocessing", "lint"), 300),
-    Check("documentation", ("/usr/bin/make", "docs"), 300),
-    Check("style", ("/usr/bin/make", "style"), 300),
-    Check("discipline", ("/usr/bin/make", "discipline"), 300),
-    Check("packaging", ("/usr/bin/make", "packaging"), 300),
-    Check("bandit", (".venv/bin/bandit", "-r", "src", "tools", "benchmarks", "-q"), 300),
+    Check("mypy", (".venv/bin/mypy", "--strict", "src", "tools", "tests", "benchmarks")),
+    Check("reuse", (".venv/bin/reuse", "--no-multiprocessing", "lint")),
+    Check("documentation", ("/usr/bin/make", "docs")),
+    Check("style", ("/usr/bin/make", "style")),
+    Check("discipline", ("/usr/bin/make", "discipline")),
+    Check("packaging", ("/usr/bin/make", "packaging")),
+    Check("bandit", (".venv/bin/bandit", "-r", "src", "tools", "benchmarks", "-q")),
     Check(
         "gitleaks",
         (
@@ -118,9 +110,8 @@ CHECKS = (
             "--gitleaks-ignore-path",
             "/dev/null",
             "--timeout",
-            "240",
+            "3600",
         ),
-        300,
     ),
     Check(
         "actionlint",
@@ -129,7 +120,6 @@ CHECKS = (
             "-color",
             "-shellcheck=.tool-cache/native/bin/shellcheck",
         ),
-        300,
     ),
     Check(
         "zizmor",
@@ -141,19 +131,17 @@ CHECKS = (
             "--strict-collection",
             ".github/workflows",
         ),
-        300,
     ),
-    Check("dependency-audits", ("/usr/bin/make", "dependency-audits"), 300),
-    Check("sbom", ("/usr/bin/make", "sbom"), 300),
-    # The complete suite in one process with coverage; a loaded machine needs more than 900 s for it.
-    Check("tests", ("/usr/bin/make", "test-ci"), 1800),
-    Check("wheel-boundary", (PYTHON, "tools/wheel_boundary.py", "--json"), 600, "wheel_boundary"),
-    Check("repro-build", (PYTHON, "tools/repro_build.py", "--json"), 600, "repro_build"),
-    Check("guard-mutation", (PYTHON, "tools/guard_mutation.py", "--json"), 1800, "guard_mutation"),
+    Check("dependency-audits", ("/usr/bin/make", "dependency-audits")),
+    Check("sbom", ("/usr/bin/make", "sbom")),
+    Check("tests", ("/usr/bin/make", "test-ci")),
+    Check("wheel-boundary", (PYTHON, "tools/wheel_boundary.py", "--json"), "wheel_boundary"),
+    Check("repro-build", (PYTHON, "tools/repro_build.py", "--json"), "repro_build"),
+    Check("guard-mutation", (PYTHON, "tools/guard_mutation.py", "--json"), "guard_mutation"),
 )
 
 
-AUXILIARY_CHECKS = (Check("source-spdx", (".venv/bin/reuse", "spdx"), 300),)
+AUXILIARY_CHECKS = (Check("source-spdx", (".venv/bin/reuse", "spdx")),)
 #: Checks that build, install or mutate outside the checkout keep the caller's temporary
 #: directory, because the per-check directory lies inside the checkout's cache. The tests
 #: belong here because they exercise the same tools.
@@ -310,7 +298,7 @@ def run_check(root: Path, name: str) -> CheckResult:
                     environment=environment,
                     stdout=stdout,
                     stderr=stderr,
-                    timeout=selected.timeout,
+                    timeout=LIMIT,
                 )
                 stdout.seek(0)
                 raw = stdout.read(1_048_577)

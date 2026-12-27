@@ -34,7 +34,7 @@ from release_check import GIT, PACKAGE, VERSION, ReleaseRefusal, check_version
 
 MAX_ARCHIVE_BYTES = 16_777_216
 MAX_MEMBERS = 512
-TIMEOUT_SECONDS = 60.0
+TIMEOUT_SECONDS = 300.0
 
 
 @dataclass(frozen=True)

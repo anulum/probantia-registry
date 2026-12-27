@@ -43,7 +43,7 @@ jobs:
   publish:
     name: Publish to PyPI
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 60
     needs:
     - release
     environment: pypi

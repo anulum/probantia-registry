@@ -32,7 +32,7 @@ jobs:
   lanes:
     name: Package tests, ${{ matrix.lane }} versions on CPython ${{ matrix.python-version }}, ${{ matrix.architecture }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -105,7 +105,7 @@ jobs:
   canary:
     name: Package tests, newest versions
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     if: ${{ github.event_name != 'push' }}
     env:
       CI_JOB_CLASS: package-compatibility
@@ -154,7 +154,7 @@ jobs:
   prerelease:
     name: Package tests, newest versions on the next CPython
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     if: ${{ github.event_name != 'push' }}
     env:
       CI_JOB_CLASS: package-compatibility

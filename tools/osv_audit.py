@@ -37,7 +37,7 @@ SCANNER = ".tool-cache/native/bin/osv-scanner"
 CONFIGURATION = "osv-scanner.toml"
 MAX_LOCK_BYTES = 1_048_576
 MAX_REPORT_BYTES = 33_554_432
-TIMEOUT_SECONDS = 120.0
+TIMEOUT_SECONDS = 300.0
 #: osv-scanner 2.x: 0 means no vulnerability, 1 means at least one; every other status is a failure.
 NO_VULNERABILITY, VULNERABILITY = 0, 1
 _REQUIREMENT = re.compile(r"([A-Za-z0-9][A-Za-z0-9._-]*)==([A-Za-z0-9.!+_-]+) \\")

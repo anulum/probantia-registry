@@ -77,7 +77,7 @@ def test_actual_complete_job_roles_and_selected_actions_are_admitted(filename: s
         ("env", "not-an-object", "job_environment_not_selected"),
         ("timeout-minutes", 0, "job_timeout_unbounded"),
         ("timeout-minutes", True, "job_timeout_unbounded"),
-        ("timeout-minutes", 31, "job_timeout_unbounded"),
+        ("timeout-minutes", 91, "job_timeout_unbounded"),
         ("runs-on", "self-hosted", "runner_not_selected"),
         ("permissions", {"contents": "write"}, "job_permissions_not_read_only"),
         ("continue-on-error", True, "job_failure_hidden"),

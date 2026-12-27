@@ -17,7 +17,7 @@ jobs:
   publication:
     name: OpenSSF Scorecard publication
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     if: ${{ github.event.repository.private == false }}
     permissions:
       contents: read

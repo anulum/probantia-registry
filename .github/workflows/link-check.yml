@@ -29,7 +29,7 @@ jobs:
   validation:
     name: External documentation links
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     env:
       CI_JOB_CLASS: link-check
       CI_SOURCE_SCOPE: maintained-python-and-repository

@@ -78,7 +78,7 @@ RELEASE_JOBS: dict[str, dict[str, object]] = {
     "build": {
         "name": "Build the release artefacts",
         "runs-on": "ubuntu-24.04",
-        "timeout-minutes": 20,
+        "timeout-minutes": 60,
         "permissions": {"contents": "read"},
         "outputs": {"dist-id": expression("steps.dist-upload.outputs.artifact-id")},
         "env": {
@@ -119,7 +119,7 @@ RELEASE_JOBS: dict[str, dict[str, object]] = {
     "rebuild": {
         "name": "Build the tag again and compare",
         "runs-on": "ubuntu-24.04",
-        "timeout-minutes": 20,
+        "timeout-minutes": 60,
         "needs": ["build"],
         "permissions": {"contents": "read"},
         "env": {"CI_JOB_CLASS": "release-rebuild", "CI_SOURCE_SCOPE": "release-artefacts"},
@@ -173,7 +173,7 @@ RELEASE_JOBS: dict[str, dict[str, object]] = {
     "sign": {
         "name": "Sign the provenance",
         "runs-on": "ubuntu-24.04",
-        "timeout-minutes": 10,
+        "timeout-minutes": 60,
         "needs": ["build", "rebuild"],
         "permissions": {"attestations": "write", "contents": "read", "id-token": "write"},
         "env": {"CI_JOB_CLASS": "release-provenance", "CI_SOURCE_SCOPE": "release-artefacts"},

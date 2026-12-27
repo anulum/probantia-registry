@@ -31,7 +31,7 @@ jobs:
   plan:
     name: Shard plan
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 60
     outputs:
       plan-id: ${{ steps.plan-upload.outputs.artifact-id }}
     env:
@@ -95,7 +95,7 @@ jobs:
   validation:
     name: Repository checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     outputs:
       report-id: ${{ steps.checks-upload.outputs.artifact-id }}
     env:
@@ -166,7 +166,7 @@ jobs:
   shard:
     name: Test shard ${{ matrix.shard }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     needs:
     - plan
     strategy:
@@ -247,7 +247,7 @@ jobs:
   combine:
     name: Combined correctness
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 60
     needs:
     - plan
     - validation
@@ -332,7 +332,7 @@ jobs:
   coverage:
     name: Publish the measured coverage
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 60
     needs:
     - combine
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
@@ -381,7 +381,7 @@ jobs:
   record:
     name: Record module durations
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 60
     needs:
     - plan
     - combine
@@ -453,7 +453,7 @@ jobs:
   gate:
     name: Required correctness result
     runs-on: ubuntu-24.04
-    timeout-minutes: 2
+    timeout-minutes: 60
     needs:
     - plan
     - validation

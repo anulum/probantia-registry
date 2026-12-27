@@ -280,7 +280,7 @@ def check_version(root: Path, tag: str | None = None) -> str:
 
 def _git(root: Path, *arguments: str) -> tuple[int, str]:
     try:
-        code, output = run_child([GIT, *arguments], cwd=root, timeout=30)
+        code, output = run_child([GIT, *arguments], cwd=root, timeout=300)
     except ChildUnavailableError as error:
         raise ReleaseRefusal("git", "git_unavailable", 3) from error
     return code, output.decode("utf-8", "replace").strip()

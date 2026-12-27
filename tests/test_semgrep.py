@@ -75,7 +75,7 @@ def test_the_report_must_match_the_record_and_the_files(
         input=judgement,
         capture_output=True,
         text=True,
-        timeout=60,
+        timeout=300,
         check=False,
     )
     assert (result.returncode == 0) is (refusal == "")

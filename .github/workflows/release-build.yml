@@ -32,7 +32,7 @@ jobs:
   build:
     name: Build the release artefacts
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     permissions:
       contents: read
     outputs:
@@ -96,7 +96,7 @@ jobs:
   rebuild:
     name: Build the tag again and compare
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     needs:
     - build
     permissions:
@@ -172,7 +172,7 @@ jobs:
   sign:
     name: Sign the provenance
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 60
     needs:
     - build
     - rebuild

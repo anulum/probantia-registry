@@ -67,7 +67,7 @@ def export_index(root: Path, target: Path) -> BoundaryIssue | None:
         "--prefix=" + str(target) + "/",
     ]
     try:
-        returncode, _ = run_child(command, cwd=root, timeout=60)
+        returncode, _ = run_child(command, cwd=root, timeout=300)
     except ChildUnavailableError:
         return BoundaryIssue("git", "export_unavailable", 3)
     if returncode != 0 or not target.is_dir():
@@ -108,7 +108,9 @@ def _versions(root: Path) -> dict[str, str]:
     ):
         try:
             _, raw = run_child(
-                [str(root / environment_executable(command[0])), *command[1:]], cwd=root, timeout=30
+                [str(root / environment_executable(command[0])), *command[1:]],
+                cwd=root,
+                timeout=300,
             )
             versions[name] = raw.decode("utf-8").split()[1]
         except (ChildUnavailableError, UnicodeError, IndexError):

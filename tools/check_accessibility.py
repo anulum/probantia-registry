@@ -56,7 +56,7 @@ PROFILE_SUFFIX = len(
 DIAGNOSTIC_BYTES = 4096
 MAX_PAGE_BYTES = 8_388_608
 ATTEMPTS = 3
-TIMEOUT_SECONDS = 120.0
+TIMEOUT_SECONDS = 300.0
 #: The first element of the page's head. An absent stylesheet still has an empty sheet object in Chrome, so only the error
 #: event, which does not bubble and is therefore captured, tells that it did not load.
 LISTENER = (

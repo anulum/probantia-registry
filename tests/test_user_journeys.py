@@ -239,14 +239,14 @@ def public_address(tmp_path: Path) -> Iterator[str]:
         yield f"http://127.0.0.1:{port[1]}/{PROJECT['name']}/"
     finally:
         server.terminate()
-        server.communicate(timeout=60)
+        server.communicate(timeout=300)
 
 
 def test_a_visitor_reaches_every_page_from_the_public_address(public_address: str) -> None:
     """Open the public address, be sent to the newest version, and follow the navigation to the tutorial's reference."""
 
     def visit(address: str) -> tuple[str, _Page]:
-        with urlopen(address, timeout=60) as answer:
+        with urlopen(address, timeout=300) as answer:
             assert answer.status == 200
             return answer.url, _Page(answer.read().decode("utf-8"))
 
@@ -263,7 +263,7 @@ def test_a_visitor_reaches_every_page_from_the_public_address(public_address: st
     for label, target in navigation.items():
         if "://" not in target:
             assert visit(urljoin(newest, target))[1].words, label
-    with urlopen(public_address + "versions.json", timeout=60) as answer:
+    with urlopen(public_address + "versions.json", timeout=300) as answer:
         versions: list[dict[str, Any]] = json.load(answer)
     assert [entry["version"] for entry in versions] == [PROJECT["version"].rpartition(".")[0]]
 

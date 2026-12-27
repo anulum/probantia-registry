@@ -379,7 +379,7 @@ def _child(command: Sequence[str], work: Path, cache: Path) -> tuple[int, object
     with tempfile.TemporaryFile() as stdout:
         try:
             returncode, _ = run_child(
-                command, cwd=work, timeout=120, environment=_environment(cache), stdout=stdout
+                command, cwd=work, timeout=300, environment=_environment(cache), stdout=stdout
             )
         except ChildUnavailableError:
             return BoundaryIssue("child", "child_unavailable", 3)

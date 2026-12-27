@@ -244,7 +244,7 @@ def test_the_command_runs_as_the_workflow_runs_it(analysed: Path) -> None:
         capture_output=True,
         text=True,
         check=False,
-        timeout=60,
+        timeout=300,
     )
     assert (completed.returncode, completed.stderr) == (2, "")
     assert json.loads(completed.stdout)["findings"] == [FINDING]

@@ -26,7 +26,7 @@ jobs:
   validation:
     name: Dependency review
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 60
     env:
       CI_JOB_CLASS: review
       CI_SOURCE_SCOPE: maintained-python-and-repository
