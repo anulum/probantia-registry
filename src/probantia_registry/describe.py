@@ -59,9 +59,13 @@ class DescriptorError(Exception):
     """
 
     def __init__(self, code: str, exit_code: int) -> None:
-        super().__init__(code)
+        super().__init__(code, exit_code)
         self.code = code
         self.exit_code = exit_code
+
+    def __str__(self) -> str:
+        """Return the code."""
+        return self.code
 
 
 def describe(data: bytes) -> dict[str, object]:

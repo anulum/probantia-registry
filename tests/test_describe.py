@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import io
 import json
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
 
@@ -126,3 +128,12 @@ def test_a_failing_destination_is_unavailable() -> None:
     closed.close()
     assert main([], output=closed) == 3
     assert main(["now"], output=closed) == 4
+
+
+def test_a_refusal_crosses_to_another_process() -> None:
+    """Keep the code and the exit code when a process of a pool refuses a descriptor."""
+    with ProcessPoolExecutor(1, get_context("spawn")) as pool:
+        there = pool.submit(describe.describe, b"{").exception(timeout=300)
+    assert isinstance(there, DescriptorError)
+    assert (there.code, there.exit_code) == ("descriptor_not_strict_json", 2)
+    assert str(there) == there.code

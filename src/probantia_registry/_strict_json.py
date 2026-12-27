@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from typing import Literal, NoReturn, cast
 
 type JsonValue = None | bool | int | str | list[JsonValue] | dict[str, JsonValue]
@@ -50,9 +51,13 @@ class StrictJsonError(ValueError):
     """
 
     def __init__(self, code: StrictJsonCode, detail: str) -> None:
-        super().__init__(f"{code}: {detail}")
+        super().__init__(code, detail)
         self.code: StrictJsonCode = code
         self.detail = detail
+
+    def __str__(self) -> str:
+        """Return the code and the detail in one line."""
+        return f"{self.code}: {self.detail}"
 
 
 def _pairs(pairs: list[tuple[str, JsonValue]]) -> dict[str, JsonValue]:
@@ -153,24 +158,25 @@ def parse_strict(data: bytes, *, max_bytes: int) -> JsonValue:
     return value
 
 
+_ESCAPED = re.compile(r'["\\\x00-\x1f]')
+_SHORT = {
+    '"': '\\"',
+    "\\": "\\\\",
+    "\b": "\\b",
+    "\f": "\\f",
+    "\n": "\\n",
+    "\r": "\\r",
+    "\t": "\\t",
+}
+
+
+def _escape(found: re.Match[str]) -> str:
+    return _SHORT.get(found[0], f"\\u{ord(found[0]):04x}")
+
+
 def _string(text: str) -> str:
     _check_text(text)
-    out = ['"']
-    for character in text:
-        code = ord(character)
-        if character == '"':
-            out.append('\\"')
-        elif character == "\\":
-            out.append("\\\\")
-        elif code < 0x20:
-            out.append(_CONTROL.get(character, f"\\u{code:04x}"))
-        else:
-            out.append(character)
-    out.append('"')
-    return "".join(out)
-
-
-_CONTROL = {"\b": "\\b", "\f": "\\f", "\n": "\\n", "\r": "\\r", "\t": "\\t"}
+    return f'"{_ESCAPED.sub(_escape, text)}"'
 
 
 def _scalar(value: object) -> str | None:

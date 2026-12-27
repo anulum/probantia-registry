@@ -14,7 +14,10 @@ with UTF-16 key sorting, outside this package, and are fixed here as literals.
 from __future__ import annotations
 
 import hashlib
+import json
 import random
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from typing import cast
 
 import pytest
@@ -175,6 +178,21 @@ def test_parse_refusals(data: bytes, code: str) -> None:
         parse_strict(data, max_bytes=len(data))
     assert error.value.code == code
     assert str(error.value).startswith(f"{code}: ")
+
+
+def test_every_character_is_written_as_the_standard_library_writes_it() -> None:
+    """Compare a text of every character except the surrogates with an independent writer."""
+    text = "".join(map(chr, [*range(0xD800), *range(0xE000, 0x110000)]))
+    assert canonical_bytes(text) == json.dumps(text, ensure_ascii=False).encode()
+
+
+def test_a_refusal_crosses_to_another_process() -> None:
+    """Keep the code and the detail when a process of a pool refuses a document."""
+    with ProcessPoolExecutor(1, get_context("spawn")) as pool:
+        there = pool.submit(parse_strict, b"{", max_bytes=1).exception(timeout=300)
+    assert isinstance(there, StrictJsonError)
+    assert (there.code, there.detail) == ("not_json", "the document is not one JSON value")
+    assert str(there) == "not_json: the document is not one JSON value"
 
 
 def test_depth_limit_is_inclusive() -> None:
