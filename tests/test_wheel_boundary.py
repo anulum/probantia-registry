@@ -46,6 +46,8 @@ from wheel_boundary import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+#: The tool environment of this checkout, read before a test removes the setting that names it.
+ENVIRONMENT = (ROOT / environment_executable("uv")).parent.parent
 #: The project table, read independently of the tool under test.
 SELECTED: dict[str, Any] = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
     "project"
@@ -458,7 +460,7 @@ def make_project(
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
-    (root / DEFAULT).symlink_to((ROOT / environment_executable("uv")).parent.parent)
+    (root / DEFAULT).symlink_to(ENVIRONMENT)
     return root
 
 

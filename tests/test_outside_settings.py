@@ -28,10 +28,14 @@ FAILING = PASSING + "\n\ndef test_bad() -> None:\n    assert used() == 2\n"
 def _run_recipe(root: Path, module: str, tests: str) -> subprocess.CompletedProcess[str]:
     """Run ``make test-ci`` with the real recipe file and tools, and with both variables set."""
     shutil.copyfile(ROOT / "Makefile", root / "Makefile")
+    shutil.copytree(ROOT / "tools", root / "tools", ignore=shutil.ignore_patterns("__pycache__"))
     (root / "planted.py").write_text(module, encoding="utf-8")
     (root / "test_planted.py").write_text(tests, encoding="utf-8")
     (root / "lenient.rc").write_text("[report]\nexclude_also = def unused\n", encoding="utf-8")
-    (root / "pyproject.toml").write_text('[tool.coverage.run]\nsource = ["."]\n', encoding="utf-8")
+    (root / "pyproject.toml").write_text(
+        '[project]\ndependencies = []\n[tool.coverage.run]\nsource = ["."]\nomit = ["tools/*"]\n',
+        encoding="utf-8",
+    )
     return subprocess.run(
         ["/usr/bin/make", "test-ci"],
         cwd=root,
