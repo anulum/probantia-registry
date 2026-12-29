@@ -64,7 +64,7 @@ dev = [
     "PyYAML==6.0.5",
     "reuse==6.3.0",
     "ruff==0.17.8",
-    "syrupy==7.0.4",
+    "syrupy==8.0.2",
     "toml-sort==0.26.0",
     "towncrier==26.9.0",
     "trove-classifiers==2026.9.21.13",

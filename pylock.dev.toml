@@ -12,9 +12,9 @@ requires-python = ">=3.13"
 
 [[packages]]
 name = "annotated-types"
-version = "0.8.0"
-sdist = { url = "https://files.pythonhosted.org/packages/5f/56/a8120250d128bed162cd73c76d45f6ef9991f3e068f62a8ee060afa3104a/annotated_types-0.8.0.tar.gz", upload-time = 2026-07-23T20:16:13Z, size = 15893, hashes = { sha256 = "13b2beaad985e05e2d6407ee4c4f35590b11f8d693a258a561055cac8f64cab7" } }
-wheels = [{ url = "https://files.pythonhosted.org/packages/99/91/8acff4f5e50511b911bbccb72b8628a49c68ce14148cd9f6431094859a90/annotated_types-0.8.0-py3-none-any.whl", upload-time = 2026-07-23T20:16:12Z, size = 13427, hashes = { sha256 = "f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0" } }]
+version = "0.9.0"
+sdist = { url = "https://files.pythonhosted.org/packages/e6/03/54b10bdbc876e04212438dcc5701ed3f5baa5c4ad0ab0af981ffb2479754/annotated_types-0.9.0.tar.gz", upload-time = 2026-12-28T01:24:27Z, size = 30692, hashes = { sha256 = "11f17b0eb9a5cfd57c449c85cc6e642cd0f741ed77b0f9edd66b90d1b693aeb4" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/55/0d/2169574afa94e34f477ceba1e739ae508ddc920b8a54c9e8fa6427054fda/annotated_types-0.9.0-py3-none-any.whl", upload-time = 2026-12-28T01:24:25Z, size = 13501, hashes = { sha256 = "aaec44242fa1ca64010f6ee8b9f5c19108ad9d0ffed1bdf51a6676c639261ed0" } }]
 
 [[packages]]
 name = "application-file-scanner"
@@ -644,9 +644,9 @@ wheels = [{ url = "https://files.pythonhosted.org/packages/fc/fc/d58482c677799db
 
 [[packages]]
 name = "pymdown-extensions"
-version = "14.0.1"
-sdist = { url = "https://files.pythonhosted.org/packages/1b/b6/fd79438df9133195989c368474e765b5b2d5d9a7a9dd153bf6913901f4e2/pymdown_extensions-14.0.1.tar.gz", upload-time = 2026-12-19T21:36:05Z, size = 924586, hashes = { sha256 = "5fd246a805a10c0e79f3ef3b9348c06d6554800d02e782b3434c28b7df892331" } }
-wheels = [{ url = "https://files.pythonhosted.org/packages/a9/74/1a80db76ce469775a07a1439a0c62d9a950e670319e28905972cc60e4b07/pymdown_extensions-14.0.1-py3-none-any.whl", upload-time = 2026-12-19T21:36:04Z, size = 292885, hashes = { sha256 = "1b55d280bae14180ff4f1322202419b21c9d3e3884a61685cbba3ccb16983c83" } }]
+version = "14.1"
+sdist = { url = "https://files.pythonhosted.org/packages/94/bb/038ee0be2b985c5d7e81145d0c5212cd3ef3a3a17ba3e1c3c4618d9bf2d5/pymdown_extensions-14.1.tar.gz", upload-time = 2026-12-28T15:30:05Z, size = 960561, hashes = { sha256 = "631014f666999ef18724be596a808ed0e88a3b3d44c7fb160048ba031ce8dcbe" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/11/d5/db45efb6591e5a8c88c17b465df5de845c20341cfc3a706b2c00f7080324/pymdown_extensions-14.1-py3-none-any.whl", upload-time = 2026-12-28T15:30:04Z, size = 302334, hashes = { sha256 = "b2807d66b11fe7d0f870c0e1a599146c7aeec48799506b871968fcba508ce665" } }]
 
 [[packages]]
 name = "pyparsing"
@@ -825,9 +825,9 @@ wheels = [{ url = "https://files.pythonhosted.org/packages/10/78/918aaff2864a882
 
 [[packages]]
 name = "syrupy"
-version = "7.0.4"
-sdist = { url = "https://files.pythonhosted.org/packages/4c/a9/515be2da46399aadc6d87b4564fa8060f0e81f37b1a89cc6dff85610d14d/syrupy-7.0.4.tar.gz", upload-time = 2026-12-06T15:36:14Z, size = 126385, hashes = { sha256 = "c800567e58860075a8b1da7743f5eb2f711edb3cf55895207cb897c3948b792a" } }
-wheels = [{ url = "https://files.pythonhosted.org/packages/ae/8a/45acb0af2a16a8028d017d9c225ba5a38721d8621b6c5ab1331a6b8b1822/syrupy-7.0.4-py3-none-any.whl", upload-time = 2026-12-06T15:36:12Z, size = 70301, hashes = { sha256 = "c64bb3fab57ba4f2b1d2f0453648fa4e0be423b092582398f8cdf41557bf21af" } }]
+version = "8.0.2"
+sdist = { url = "https://files.pythonhosted.org/packages/9d/e7/2c934d55d96de39383f67fcec9770ffdf94281aa80c93534cca68ef2a0db/syrupy-8.0.2.tar.gz", upload-time = 2026-12-29T01:21:49Z, size = 151387, hashes = { sha256 = "2dee10fc71fd9976a8c2ec25809482341700f713076180e600986a15832e3d16" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/0f/12/833f64d970cd3048b3f068cbc342355c48054f40a4dd8785ffca61672ee0/syrupy-8.0.2-py3-none-any.whl", upload-time = 2026-12-29T01:21:48Z, size = 80090, hashes = { sha256 = "8f302b3bec94b0a4c7197b02ad7aefc4c416b94df827d9564ef4dd47dfcd3d86" } }]
 
 [[packages]]
 name = "toml-sort"
@@ -858,9 +858,9 @@ wheels = [{ url = "https://files.pythonhosted.org/packages/c3/49/6b0a22e69c844c0
 
 [[packages]]
 name = "tomlrt"
-version = "2.4.0"
-sdist = { url = "https://files.pythonhosted.org/packages/5b/33/aa89d173c359810e50e6c302a157485b1986b037ada40812fb21e329d604/tomlrt-2.4.0.tar.gz", upload-time = 2026-12-23T01:45:56Z, size = 339158, hashes = { sha256 = "da10c7c094a6a78aaaa2c9fd8d75879074b1850edb1b559f825dcdf70ea4de5c" } }
-wheels = [{ url = "https://files.pythonhosted.org/packages/bb/a1/d202978a825fe619784f2660157b60f71df8bf960a3f712ef873e6c1ce09/tomlrt-2.4.0-py3-none-any.whl", upload-time = 2026-12-23T01:45:55Z, size = 120741, hashes = { sha256 = "189de65c36759dfb5e0b46271edfb93a5dc1477637ad4604096904afe7305b87" } }]
+version = "2.4.1"
+sdist = { url = "https://files.pythonhosted.org/packages/75/14/81ed65dfa5ed86f58c85c51447e659a818b22c52c9ec5fd866d8faa4db98/tomlrt-2.4.1.tar.gz", upload-time = 2026-12-28T22:18:55Z, size = 336000, hashes = { sha256 = "c4e54bf55ad9c0b487e6d648be517b72b9aabfb23a436f37c23d61e1ed6eb572" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/fe/2e/23811edd86c1982eb5be41b6a0658d64e4981ddf7ef2aec708cdad5c9f99/tomlrt-2.4.1-py3-none-any.whl", upload-time = 2026-12-28T22:18:54Z, size = 113663, hashes = { sha256 = "8eede09a856d423923583a074a371979b8a8625a5401781a01b693eee86ff686" } }]
 
 [[packages]]
 name = "toolz"
@@ -996,9 +996,9 @@ wheels = [
 
 [[packages]]
 name = "webcolors"
-version = "25.10.0"
-sdist = { url = "https://files.pythonhosted.org/packages/1d/7a/eb316761ec35664ea5174709a68bbd3389de60d4a1ebab8808bfc264ed67/webcolors-25.10.0.tar.gz", upload-time = 2025-10-31T07:51:03Z, size = 53491, hashes = { sha256 = "62abae86504f66d0f6364c2a8520de4a0c47b80c03fc3a5f1815fedbef7c19bf" } }
-wheels = [{ url = "https://files.pythonhosted.org/packages/e2/cc/e097523dd85c9cf5d354f78310927f1656c422bd7b2613b2db3e3f9a0f2c/webcolors-25.10.0-py3-none-any.whl", upload-time = 2025-10-31T07:51:01Z, size = 14905, hashes = { sha256 = "032c727334856fc0b968f63daa252a1ac93d33db2f5267756623c210e57a4f1d" } }]
+version = "26.12.1"
+sdist = { url = "https://files.pythonhosted.org/packages/14/00/7ab2e8ce4be93808f9ab630de742f6375885f28c9f344f4548d455e509f2/webcolors-26.12.1.tar.gz", upload-time = 2026-12-28T06:53:39Z, size = 50586, hashes = { sha256 = "e4a3403af39480235f5ff5f8419f45c1d6979ceb928b54fbf49d08796df868d3" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/f7/23/5f3e4e80575f156b7a286e4309e9de0d2a70421e994d62a647856336368b/webcolors-26.12.1-py3-none-any.whl", upload-time = 2026-12-28T06:53:38Z, size = 16541, hashes = { sha256 = "ebe6cfbd9bf586f2f5c5a8e6708655955292c71f55adbaaa22a200522fa0eab4" } }]
 
 [[packages]]
 name = "wheel-filename"

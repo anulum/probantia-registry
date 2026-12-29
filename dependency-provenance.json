@@ -11,8 +11,8 @@
     {
       "active_dependencies": [],
       "active_extras": [],
-      "installed_metadata_path": "annotated_types-0.8.0.dist-info/METADATA",
-      "installed_metadata_sha256": "614985b278f601b8ef863f82783b991cc3ada4b89f592eb71c7c48c5f2ef2298",
+      "installed_metadata_path": "annotated_types-0.9.0.dist-info/METADATA",
+      "installed_metadata_sha256": "616ee65982f57fd71b1b38656646a51c2e0e6b955d5696d5b5bf806999b50960",
       "licence_classifiers": [
         "License :: OSI Approved :: MIT License"
       ],
@@ -21,17 +21,17 @@
       "name": "annotated-types",
       "purpose": "Required by the selected active development graph.",
       "requires_dist": [],
-      "requires_python": ">=3.10",
+      "requires_python": ">=3.11",
       "role": "transitive",
       "source_artifact": {
-        "bytes": 13427,
-        "filename": "annotated_types-0.8.0-py3-none-any.whl",
+        "bytes": 13501,
+        "filename": "annotated_types-0.9.0-py3-none-any.whl",
         "kind": "bdist_wheel",
-        "sha256": "f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0",
-        "url": "https://files.pythonhosted.org/packages/99/91/8acff4f5e50511b911bbccb72b8628a49c68ce14148cd9f6431094859a90/annotated_types-0.8.0-py3-none-any.whl"
+        "sha256": "aaec44242fa1ca64010f6ee8b9f5c19108ad9d0ffed1bdf51a6676c639261ed0",
+        "url": "https://files.pythonhosted.org/packages/55/0d/2169574afa94e34f477ceba1e739ae508ddc920b8a54c9e8fa6427054fda/annotated_types-0.9.0-py3-none-any.whl"
       },
-      "source_metadata_observation_sha256": "a6e8e5b10c8fd2f596bba53e015cd37f6279fb5cec26ce0c5e9968625be4fefa",
-      "version": "0.8.0"
+      "source_metadata_observation_sha256": "5381f34040249dfdcdc7c0a94e24cd8c8a48bf23e69387692aaead9b048efe9e",
+      "version": "0.9.0"
     },
     {
       "active_dependencies": [
@@ -1854,7 +1854,7 @@
         {
           "requirement": "webcolors>=24.6.0; extra == 'format-nongpl'",
           "selected_name": "webcolors",
-          "selected_version": "25.10.0"
+          "selected_version": "26.12.1"
         }
       ],
       "active_extras": [
@@ -2633,7 +2633,7 @@
         {
           "requirement": "pymdown-extensions>=11.0.1",
           "selected_name": "pymdown-extensions",
-          "selected_version": "14.0.1"
+          "selected_version": "14.1"
         },
         {
           "requirement": "requests>=2.33.0",
@@ -2737,7 +2737,7 @@
         {
           "requirement": "pymdown-extensions>=6.3",
           "selected_name": "pymdown-extensions",
-          "selected_version": "14.0.1"
+          "selected_version": "14.1"
         }
       ],
       "active_extras": [],
@@ -3569,7 +3569,7 @@
         {
           "requirement": "annotated-types>=0.6.0",
           "selected_name": "annotated-types",
-          "selected_version": "0.8.0"
+          "selected_version": "0.9.0"
         },
         {
           "requirement": "pydantic-core==2.50.5",
@@ -3806,8 +3806,8 @@
         }
       ],
       "active_extras": [],
-      "installed_metadata_path": "pymdown_extensions-14.0.1.dist-info/METADATA",
-      "installed_metadata_sha256": "f6426fb56539a16979021e20c88ee897a14e32b7d76c1d01c2ad92716b9a486c",
+      "installed_metadata_path": "pymdown_extensions-14.1.dist-info/METADATA",
+      "installed_metadata_sha256": "c5d3cfecac82907abc626baf71d36ef6b84ebe8d69ebd1f462b6fe97c510af94",
       "licence_classifiers": [
         "License :: OSI Approved :: MIT License"
       ],
@@ -3823,14 +3823,14 @@
       "requires_python": ">=3.11.5",
       "role": "transitive",
       "source_artifact": {
-        "bytes": 292885,
-        "filename": "pymdown_extensions-14.0.1-py3-none-any.whl",
+        "bytes": 302334,
+        "filename": "pymdown_extensions-14.1-py3-none-any.whl",
         "kind": "bdist_wheel",
-        "sha256": "1b55d280bae14180ff4f1322202419b21c9d3e3884a61685cbba3ccb16983c83",
-        "url": "https://files.pythonhosted.org/packages/a9/74/1a80db76ce469775a07a1439a0c62d9a950e670319e28905972cc60e4b07/pymdown_extensions-14.0.1-py3-none-any.whl"
+        "sha256": "b2807d66b11fe7d0f870c0e1a599146c7aeec48799506b871968fcba508ce665",
+        "url": "https://files.pythonhosted.org/packages/11/d5/db45efb6591e5a8c88c17b465df5de845c20341cfc3a706b2c00f7080324/pymdown_extensions-14.1-py3-none-any.whl"
       },
-      "source_metadata_observation_sha256": "b1840e3fb4dd5efae26140f6c7c0c969fb4b855fcd458316c92c99de2f8f4d55",
-      "version": "14.0.1"
+      "source_metadata_observation_sha256": "1f8a2d288d9f87d67cb49a2dd00ce4faef63f2be1fcf35835ae9f8f37eb55b41",
+      "version": "14.1"
     },
     {
       "active_dependencies": [],
@@ -4845,34 +4845,36 @@
         }
       ],
       "active_extras": [],
-      "installed_metadata_path": "syrupy-7.0.4.dist-info/METADATA",
-      "installed_metadata_sha256": "9dd2d762f19c9f4d03a57ea6a67efb6ed4247ed904aea159ff85f1006be11253",
+      "installed_metadata_path": "syrupy-8.0.2.dist-info/METADATA",
+      "installed_metadata_sha256": "3bff0df60c38caa5d88c5afd741989f9c36001da67c0325c299799a2ab77d285",
       "licence_classifiers": [],
       "licence_expression": "MIT",
       "licence_label": null,
       "name": "syrupy",
       "purpose": "Recorded texts of the command's reports.",
       "requires_dist": [
-        "pytest>=8.0.0"
+        "pytest>=8.0.0",
+        "pillow>=10.0.0; extra == 'visual'",
+        "pixelmatch>=0.3.0; extra == 'visual'"
       ],
       "requires_python": ">=3.11",
       "role": "direct",
       "source_artifact": {
-        "bytes": 70301,
-        "filename": "syrupy-7.0.4-py3-none-any.whl",
+        "bytes": 80090,
+        "filename": "syrupy-8.0.2-py3-none-any.whl",
         "kind": "bdist_wheel",
-        "sha256": "c64bb3fab57ba4f2b1d2f0453648fa4e0be423b092582398f8cdf41557bf21af",
-        "url": "https://files.pythonhosted.org/packages/ae/8a/45acb0af2a16a8028d017d9c225ba5a38721d8621b6c5ab1331a6b8b1822/syrupy-7.0.4-py3-none-any.whl"
+        "sha256": "8f302b3bec94b0a4c7197b02ad7aefc4c416b94df827d9564ef4dd47dfcd3d86",
+        "url": "https://files.pythonhosted.org/packages/0f/12/833f64d970cd3048b3f068cbc342355c48054f40a4dd8785ffca61672ee0/syrupy-8.0.2-py3-none-any.whl"
       },
-      "source_metadata_observation_sha256": "de6711c2ad9500f769a9f5a1bf8dd24f3f31ae7e9c38b59283be38a5e655f975",
-      "version": "7.0.4"
+      "source_metadata_observation_sha256": "813889f7c67622455fb866256e7791aad217334cc895bbedb1fe2d8bde9dd9a4",
+      "version": "8.0.2"
     },
     {
       "active_dependencies": [
         {
           "requirement": "tomlrt (>=2.2.0)",
           "selected_name": "tomlrt",
-          "selected_version": "2.4.0"
+          "selected_version": "2.4.1"
         }
       ],
       "active_extras": [],
@@ -4974,8 +4976,8 @@
     {
       "active_dependencies": [],
       "active_extras": [],
-      "installed_metadata_path": "tomlrt-2.4.0.dist-info/METADATA",
-      "installed_metadata_sha256": "e0441c78bdc9ee0249a9e45a2e89987f9b67787895cb32be398b8b8faa97dcdc",
+      "installed_metadata_path": "tomlrt-2.4.1.dist-info/METADATA",
+      "installed_metadata_sha256": "42c21e126387e887e51e257cf8a8eac324276122decc2659448b15033d0697dd",
       "licence_classifiers": [],
       "licence_expression": "MIT",
       "licence_label": null,
@@ -4987,14 +4989,14 @@
       "requires_python": ">=3.11",
       "role": "transitive",
       "source_artifact": {
-        "bytes": 120741,
-        "filename": "tomlrt-2.4.0-py3-none-any.whl",
+        "bytes": 113663,
+        "filename": "tomlrt-2.4.1-py3-none-any.whl",
         "kind": "bdist_wheel",
-        "sha256": "189de65c36759dfb5e0b46271edfb93a5dc1477637ad4604096904afe7305b87",
-        "url": "https://files.pythonhosted.org/packages/bb/a1/d202978a825fe619784f2660157b60f71df8bf960a3f712ef873e6c1ce09/tomlrt-2.4.0-py3-none-any.whl"
+        "sha256": "8eede09a856d423923583a074a371979b8a8625a5401781a01b693eee86ff686",
+        "url": "https://files.pythonhosted.org/packages/fe/2e/23811edd86c1982eb5be41b6a0658d64e4981ddf7ef2aec708cdad5c9f99/tomlrt-2.4.1-py3-none-any.whl"
       },
-      "source_metadata_observation_sha256": "0e44bf2e5319132cc3be4b3521febe07d82430bb0cd941efdbd213af62907777",
-      "version": "2.4.0"
+      "source_metadata_observation_sha256": "fc176a813d3f3b78fc992cb890189b1411a1e5ce138c02738a61af6bbc55aa3f",
+      "version": "2.4.1"
     },
     {
       "active_dependencies": [],
@@ -5683,8 +5685,8 @@
     {
       "active_dependencies": [],
       "active_extras": [],
-      "installed_metadata_path": "webcolors-25.10.0.dist-info/METADATA",
-      "installed_metadata_sha256": "53b0da874b2e90dd8f1ccaa9c75c41e8db9107eb2568fc7a4e605b71c955d099",
+      "installed_metadata_path": "webcolors-26.12.1.dist-info/METADATA",
+      "installed_metadata_sha256": "5516cd67c57d5f266d5e34449dc601c7c3ef6eb0f88957a058880e0a6ed0368b",
       "licence_classifiers": [
         "License :: OSI Approved :: BSD License"
       ],
@@ -5693,17 +5695,17 @@
       "name": "webcolors",
       "purpose": "Required by the selected active development graph.",
       "requires_dist": [],
-      "requires_python": ">=3.10",
+      "requires_python": ">=3.11",
       "role": "transitive",
       "source_artifact": {
-        "bytes": 14905,
-        "filename": "webcolors-25.10.0-py3-none-any.whl",
+        "bytes": 16541,
+        "filename": "webcolors-26.12.1-py3-none-any.whl",
         "kind": "bdist_wheel",
-        "sha256": "032c727334856fc0b968f63daa252a1ac93d33db2f5267756623c210e57a4f1d",
-        "url": "https://files.pythonhosted.org/packages/e2/cc/e097523dd85c9cf5d354f78310927f1656c422bd7b2613b2db3e3f9a0f2c/webcolors-25.10.0-py3-none-any.whl"
+        "sha256": "ebe6cfbd9bf586f2f5c5a8e6708655955292c71f55adbaaa22a200522fa0eab4",
+        "url": "https://files.pythonhosted.org/packages/f7/23/5f3e4e80575f156b7a286e4309e9de0d2a70421e994d62a647856336368b/webcolors-26.12.1-py3-none-any.whl"
       },
-      "source_metadata_observation_sha256": "76d2d8cdb8f5996e7fad22dfcff92d0a1388c3501e6c4ea40ef1fa038d05f6ba",
-      "version": "25.10.0"
+      "source_metadata_observation_sha256": "8188d1b4bbcf81b4bcdc279ceda03140d0aef248c91d330bcf0a468c219455a6",
+      "version": "26.12.1"
     },
     {
       "active_dependencies": [],
@@ -5849,16 +5851,16 @@
       ".pre-commit-config.yaml": "2524d307d39c249733cd2a38d04c0d2335bad089c1e7f94a6af79e55a1aab42e",
       "Makefile": "2086e283f9499f389fd4af9a2307ad6cf8fc5d283c268b96eb84874a22f3f7e8",
       "native-tool-provenance.json": "6ee7555bbbe7e857747f40c678e148713c9d752a41d863cd612220ab5e0f17d0",
-      "pyproject.toml": "cf048dc97ee9113b4037e47453541acd6adf1a51d84a2a3c581c6f2b0af9b95a",
-      "requirements-dev.in": "af0b8d788ffe6341e0ff1e09df67797488e8b86c9a2615c386120238416a4054",
-      "requirements-dev.txt": "f2ebd43f132d19d303bd8a3618de997d444321a4d180d35ff90e57404f743f02",
+      "pyproject.toml": "51874dfd2fc27aeabf1cc2429b00139584bac8b1b629f89a86220985893c8325",
+      "requirements-dev.in": "d2711cb1f471f7cbc8b7bfb33ae02b77b578fb91c334e189a151351e768ea850",
+      "requirements-dev.txt": "dd6197b03c925a0f2c74539b93a65ddb3ce8dc6b7cceb67cc1c4633d5a87af2c",
       "requirements-diffoscope.in": "b75b7c8edc0bc08a3a02a012f1d657c721c2b499add0e0ff56b41b3eb29e81b0",
       "requirements-diffoscope.txt": "861a45f1688970c9c80b7305e43eb44af36d160df7f233857e2bbddeae88733f",
       "requirements-fuzz.in": "c16c093ad410d434533e993ab24f56fb8431ed4326c76550a99b7b0f2456ca7b",
       "requirements-fuzz.txt": "fbfcb8388ff72692d2b88fcff97ceee94fc0bf688aaa9dcbdbb436f5e54ca99d",
       "requirements-rejection.in": "3010b1663b6d94296050db054c4a44b208768981fe891cd7280848e1e4f4637b",
       "requirements-rejection.txt": "2e6982f6486f8422b703697dd7c4f54a7f696f92e7dbeb2a477ac3961ebea047",
-      "workflow-provenance.json": "0e74b3ccd2340a0068fdc34ed1e704c3eefc4f054196f8ae2357c85768d062bc"
+      "workflow-provenance.json": "64442e3770d2e9d3d005231a45e44948def4d962d45cfbc1b5218cd51fab502e"
     },
     "installed_metadata_sha256": {
       "mkdocs-1.6.1.dist-info/METADATA": "fc27725a75617c8fa3a63108f1086ec2149071d6f8edf790a30b586f7700b34e",
@@ -5885,7 +5887,7 @@
       "ghp_import-2.1.0.dist-info/METADATA": "3c2ad89834c9d978c8b94918337dddd6df05bdaf79486d94a61bcdfadf5beb2f",
       "referencing-0.37.0.dist-info/METADATA": "c93b00e6ab1524fd60848376604c189a114374776475c25a31d57be47b29de6a",
       "distlib-0.4.5.dist-info/METADATA": "ccd3b5bc020e62c686772dda62d9ee07de1cbbf6b52a4a00ca921efc3a05d792",
-      "webcolors-25.10.0.dist-info/METADATA": "53b0da874b2e90dd8f1ccaa9c75c41e8db9107eb2568fc7a4e605b71c955d099",
+      "webcolors-26.12.1.dist-info/METADATA": "5516cd67c57d5f266d5e34449dc601c7c3ef6eb0f88957a058880e0a6ed0368b",
       "lark-1.3.1.dist-info/METADATA": "730d3f056045a9096bc0a65e4faccae53fe7f3634055174d4b8245cd19cb4cde",
       "sortedcontainers-2.4.0.dist-info/METADATA": "eedf115109e215001e904da0882851beae50b03c0b0161a8b9e74b7cfd679473",
       "reuse-6.3.0.dist-info/METADATA": "a8e3c76cf70a11c555b7cb9e182e4fa83fdd927a1b5ea865cbd187c673fdafc7",
@@ -5926,7 +5928,7 @@
       "markdown_it_py-4.4.0.dist-info/METADATA": "6d6998affd79e1e66d2f9c625bdaecd16dd1092ac3d415420bafc7a2ce981761",
       "watchdog-7.1.1.dist-info/METADATA": "f96d72e98e45da68e77ae7e865466ce36ab81cc623007eeb58b394ec9ca1887c",
       "pyyaml_env_tag-1.1.dist-info/METADATA": "ac57cea03088ce5f4a0e1eb6d4668fa49745492daa228d046e98b1a9813c7872",
-      "pymdown_extensions-14.0.1.dist-info/METADATA": "f6426fb56539a16979021e20c88ee897a14e32b7d76c1d01c2ad92716b9a486c",
+      "pymdown_extensions-14.1.dist-info/METADATA": "c5d3cfecac82907abc626baf71d36ef6b84ebe8d69ebd1f462b6fe97c510af94",
       "urllib3-2.8.1.dist-info/METADATA": "8d8b17e8dc39bab931424002d4d59ebdb82dd623f177a5971710c911baa90e6d",
       "babel-2.19.0.dist-info/METADATA": "b5d8437153fa57ba2af8ede4252955e84dea502346fcf853fb26f2fd367f7ea5",
       "pyyaml-6.0.5.dist-info/METADATA": "a1784fe204710a47f24ede2e0416a0a809f65d254aa8ed3b21cd125cbab5164a",
@@ -5973,13 +5975,13 @@
       "pymarkdownlnt-0.9.43.dist-info/METADATA": "8c1c519cc863b46485f12d22345e75cd3cf91c505f67609d3dd89ab0227f006b",
       "sly-0.5.dist-info/METADATA": "4673c0b3f57147c6588fdbc3261646d0d82fe031c9558079fe1ee219ab819bb7",
       "toml_sort-0.26.0.dist-info/METADATA": "79eb58e047c1743dd06c676208d8e0a4a6c982fd207525d918d0aefc62a26b4b",
-      "tomlrt-2.4.0.dist-info/METADATA": "e0441c78bdc9ee0249a9e45a2e89987f9b67787895cb32be398b8b8faa97dcdc",
+      "tomlrt-2.4.1.dist-info/METADATA": "42c21e126387e887e51e257cf8a8eac324276122decc2659448b15033d0697dd",
       "toolz-1.2.0.dist-info/METADATA": "d4f718dcebfaec34c8073aec7ab43c6de48112a65149899c29963a7e94302f7b",
       "towncrier-26.9.0.dist-info/METADATA": "f72327ddd7aed32bd516a82936e48598c8b5405c398ba640120dd269d2096c7e",
       "typos-1.53.0.dist-info/METADATA": "59bb507b2071bc2882ebc4ffcd51963831348fed2f8968835b8395e4a4f37eef",
       "wcwidth-0.9.6.dist-info/METADATA": "64c8eea0f330709ab883c340326a554f5d43890929bfed30d32608125a9fc280",
       "yamllint-1.38.0.dist-info/METADATA": "f13f5614251abcf75c30beb59c5104ae137b50acc026f8e59ccbd3550ace7a9e",
-      "annotated_types-0.8.0.dist-info/METADATA": "614985b278f601b8ef863f82783b991cc3ada4b89f592eb71c7c48c5f2ef2298",
+      "annotated_types-0.9.0.dist-info/METADATA": "616ee65982f57fd71b1b38656646a51c2e0e6b955d5696d5b5bf806999b50960",
       "basedpyright-1.40.3.dist-info/METADATA": "9519b1a2935422496568fa1412637366fb209aea153ba3955c2d38304cc61cb2",
       "cffi-2.1.1.dist-info/METADATA": "558bafb9093a8e790175d9ecff9688382981d744877dad86fd6770db0f4dc918",
       "check_wheel_contents-0.6.3.dist-info/METADATA": "2937c165489dcc6964734ec1310da04ee4a388f89c96356d9dd280f3a6da06c2",
@@ -6020,7 +6022,7 @@
       "inversion-1.0.1.dist-info/METADATA": "a1cc72b3a1dc52df1d7dd1fd83bcb2a339449067d71831f17b0000824934a592",
       "mike-2.2.0.dist-info/METADATA": "3fbf8775d93c211c603140aff8f79bb229b3683a789e0070be334b244501bd4c",
       "verspec-0.2.1.dist-info/METADATA": "ed56970a6e83547c88214391df682e69a03811075edc22b354276c2058ed5e80",
-      "syrupy-7.0.4.dist-info/METADATA": "9dd2d762f19c9f4d03a57ea6a67efb6ed4247ed904aea159ff85f1006be11253"
+      "syrupy-8.0.2.dist-info/METADATA": "3bff0df60c38caa5d88c5afd741989f9c36001da67c0325c299799a2ab77d285"
     }
   },
   "source_observation": "Official source-artifact identities retained from the selected graph; every artifact hash occurs in the actual development lock."

@@ -8,6 +8,7 @@ Contact: www.anulum.li | protoscience@anulum.li
 PROBANTIA-REGISTRY — changelog entry
 -->
 
-Seven packages of the development lock (coverage 7.18.1, hypothesis 6.179.0, markdown 3.11.5, pydoclint 0.12.1,
-rpds-py 2026.12.2, types-jsonschema 4.26.0.20261224 and types-PyYAML 6.0.12.20261226) and the three images that build
-and run the fuzz targets move to their newest releases.
+Twelve packages of the development lock (annotated-types 0.9.0, coverage 7.18.1, hypothesis 6.179.0, markdown 3.11.5,
+pydoclint 0.12.1, pymdown-extensions 14.1, rpds-py 2026.12.2, syrupy 8.0.2, tomlrt 2.4.1, types-jsonschema
+4.26.0.20261224, types-PyYAML 6.0.12.20261226 and webcolors 26.12.1) and the three images that build and run the fuzz
+targets move to their newest releases.

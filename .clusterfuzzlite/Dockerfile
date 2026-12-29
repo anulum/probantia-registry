@@ -6,7 +6,7 @@
 # Contact: www.anulum.li | protoscience@anulum.li
 # PROBANTIA-REGISTRY — image that builds the fuzzer
 FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
-FROM gcr.io/oss-fuzz-base/base-builder-python@sha256:6c53ab0a60763cad8ef18ffa800ec052d5418c0321cd7e851ca8e86358bff3b6
+FROM gcr.io/oss-fuzz-base/base-builder-python@sha256:1acf413501a9ade1fcce38e141845912d816a63c5397a2fa50b279c211ef5151
 COPY --from=uv /uv /usr/local/bin/uv
 COPY . $SRC/probantia-registry
 WORKDIR $SRC/probantia-registry
