@@ -163,6 +163,20 @@ packaging: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/twine check --strict .tool-cache/packaging/dist/*
 	$(PROJECT_ENVIRONMENT)/bin/check-wheel-contents .tool-cache/packaging/dist/*.whl
 
+# The packages that this one needs at run time, each as the one wheel that pylock.dev.toml pins, for the installation
+# without an index. A file that is already there with its digest is not fetched again; without such a package nothing is.
+.PHONY: runtime-wheels
+runtime-wheels: $(PROJECT_ENVIRONMENT)/bin/python
+	mkdir -p .tool-cache/runtime-wheels
+	$(PROJECT_ENVIRONMENT)/bin/python tools/runtime_dependencies.py --root . > .tool-cache/runtime-wheels.txt
+	while read -r digest name address; do \
+		wheel=".tool-cache/runtime-wheels/$$name"; \
+		if printf '%s  %s\n' "$$digest" "$$wheel" | sha256sum --check --strict --status 2>/dev/null; then continue; fi; \
+		curl --fail --location --retry 5 --retry-max-time 240 --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 67108864 --output "$$wheel.part" "$$address" || { rm -f -- "$$wheel.part"; exit 1; }; \
+		printf '%s  %s\n' "$$digest" "$$wheel.part" | sha256sum --check --strict || { rm -f -- "$$wheel.part"; exit 1; }; \
+		mv "$$wheel.part" "$$wheel" || exit 1; \
+	done < .tool-cache/runtime-wheels.txt
+
 .PHONY: package-tests package-lane benchmarks
 
 # The package's own tests against the built and installed wheel, in an environment of its own without the checkout's
@@ -244,7 +258,7 @@ inventory: $(PROJECT_ENVIRONMENT)/bin/python
 api-diff: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/api_diff.py --root . --json
 
-preflight: $(PROJECT_ENVIRONMENT)/bin/python
+preflight: $(PROJECT_ENVIRONMENT)/bin/python runtime-wheels
 	$(PROJECT_ENVIRONMENT)/bin/python tools/preflight.py --root . --json
 
 ci: preflight
@@ -271,7 +285,7 @@ sbom: dependencies $(PROJECT_ENVIRONMENT)/bin/cyclonedx-py $(PROJECT_ENVIRONMENT
 	$(PROJECT_ENVIRONMENT)/bin/cyclonedx-py environment $(PROJECT_ENVIRONMENT)/bin/python --output-reproducible --output-format JSON --output-file .tool-cache/reports/tooling.cdx.json
 	$(PROJECT_ENVIRONMENT)/bin/python tools/preflight_checks.py --root . --check source-spdx --json
 
-test-ci: $(PROJECT_ENVIRONMENT)/bin/python
+test-ci: $(PROJECT_ENVIRONMENT)/bin/python runtime-wheels
 	mkdir -p .tool-cache/ci-coverage .tool-cache/reports
 	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage erase
 	COVERAGE_FILE=$(CURDIR)/.tool-cache/ci-coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage run --branch --parallel-mode -m pytest -q --basetemp=.tool-cache/ci-tests
@@ -283,7 +297,7 @@ test-ci: $(PROJECT_ENVIRONMENT)/bin/python
 
 SHARD_COUNT := 4
 
-ci-checks: $(PROJECT_ENVIRONMENT)/bin/python
+ci-checks: $(PROJECT_ENVIRONMENT)/bin/python runtime-wheels
 	mkdir -p .tool-cache/checks-report
 	$(PROJECT_ENVIRONMENT)/bin/python tools/preflight.py --root . --without-tests --json | tee .tool-cache/checks-report/preflight.json
 
@@ -291,7 +305,7 @@ shard-plan: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/ci_shards.py verify-matrix --root . --count $(SHARD_COUNT)
 	$(PROJECT_ENVIRONMENT)/bin/python tools/ci_shards.py plan --root . --count $(SHARD_COUNT) --timings .tool-cache/shard-timings/coverage.json --output .tool-cache/shard-plan
 
-test-shard: $(PROJECT_ENVIRONMENT)/bin/python docs
+test-shard: $(PROJECT_ENVIRONMENT)/bin/python docs runtime-wheels
 	$(PROJECT_ENVIRONMENT)/bin/python tools/ci_shards.py verify --root . --plan .tool-cache/shard-plan --shard "$(SHARD)"
 	mkdir -p .tool-cache/shard-report/coverage
 	COVERAGE_FILE=$(CURDIR)/.tool-cache/shard-report/coverage/data $(PROJECT_ENVIRONMENT)/bin/python -m coverage erase
@@ -337,7 +351,7 @@ release-statements: $(PROJECT_ENVIRONMENT)/bin/python .tool-cache/native-downloa
 # moved) with the one SOURCE_DATE_EPOCH the reproducibility check uses, required byte-identical, then
 # recorded in SHA256SUMS. The package SBOM is written from that manifest. Finally the wheel and a wheel
 # rebuilt from the unpacked sdist are installed outside the checkout and exercised. See RELEASING.md.
-dist: $(PROJECT_ENVIRONMENT)/bin/python
+dist: $(PROJECT_ENVIRONMENT)/bin/python runtime-wheels
 	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py version --root .
 	$(PROJECT_ENVIRONMENT)/bin/python tools/release_check.py fresh --directory .tool-cache/release
 	mkdir -p .tool-cache/release

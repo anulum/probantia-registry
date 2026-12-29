@@ -34,6 +34,7 @@ from release_assets import (
     write_sbom,
 )
 from release_check import ReleaseRefusal, check_version, expected_files, write_manifest
+from runtime_dependencies import read_locked
 
 ROOT = Path(__file__).resolve().parents[1]
 SURFACES = [
@@ -132,6 +133,39 @@ def test_the_sbom_describes_the_release_and_is_reproducible(
     with pytest.raises(ReleaseRefusal) as exists:
         write_sbom(release, dist, manifest, tmp_path / "one")
     assert (exists.value.code, exists.value.exit_code) == ("sbom_output_unavailable", 3)
+
+
+def test_the_sbom_names_what_the_package_needs_at_run_time(
+    release: Path, built: tuple[Path, Path]
+) -> None:
+    """Name a needed package of the real lock with the version and the wheel that were checked."""
+    path = release / "pyproject.toml"
+    declared = path.read_text().replace("dependencies = []", 'dependencies = ["packaging>=20"]', 1)
+    path.write_text(declared)
+    with pytest.raises(ReleaseRefusal) as refused:
+        package_sbom(release, *built)
+    assert (refused.value.path, refused.value.exit_code) == ("pylock.dev.toml", 3)
+    shutil.copyfile(ROOT / "pylock.dev.toml", release / "pylock.dev.toml")
+    [wheel] = read_locked(release)
+    document = package_sbom(release, *built)
+    validate_sbom(json.dumps(document))
+    purl = f"pkg:pypi/packaging@{wheel.version}"
+    assert document["components"] == [
+        {
+            "type": "library",
+            "bom-ref": purl,
+            "name": "packaging",
+            "version": wheel.version,
+            "scope": "required",
+            "hashes": [{"alg": "SHA-256", "content": wheel.sha256}],
+            "purl": purl,
+        }
+    ]
+    own = f"pkg:pypi/probantia-registry@{check_version(release)}"
+    assert document["dependencies"] == [
+        {"ref": own, "dependsOn": [purl]},
+        {"ref": purl, "dependsOn": []},
+    ]
 
 
 def test_the_sbom_changes_with_any_file(

@@ -13,6 +13,7 @@ meets the real host whenever the native tools are downloaded.
 
 from __future__ import annotations
 
+import hashlib
 import shutil
 import ssl
 import subprocess
@@ -25,8 +26,11 @@ from typing import cast
 
 import pytest
 
+from project_environment import DEFAULT, environment_executable
+
 ROOT = Path(__file__).resolve().parents[1]
 HOST = "raw.githubusercontent.com"
+INDEX = "files.pythonhosted.org"
 TARGET = ".tool-cache/native-downloads/osv-scanner_2.8.1_LICENSE"
 RETRIES = "--retry 5 --retry-max-time 240"
 
@@ -36,6 +40,7 @@ class _Server(ThreadingHTTPServer):
 
     answers: list[int]
     requests: int
+    file: bytes
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -46,7 +51,7 @@ class _Handler(BaseHTTPRequestHandler):
         server = cast(_Server, self.server)
         server.requests += 1
         status = server.answers.pop(0) if len(server.answers) > 1 else server.answers[0]
-        body = (ROOT / TARGET).read_bytes() if status == 200 else b"unavailable\n"
+        body = server.file if status == 200 else b"unavailable\n"
         self.send_response(status)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -55,13 +60,13 @@ class _Handler(BaseHTTPRequestHandler):
 
 @pytest.fixture(scope="module")
 def certificate(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Make a certificate for the host of the download, valid for one day and trusted by this test alone."""
+    """Make a certificate for the two hosts, valid for one day and trusted by this test alone."""
     folder = tmp_path_factory.mktemp("certificate")
     subprocess.run(
         [
             *("openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256"),
             *("-nodes", "-days", "1", "-subj", f"/CN={HOST}"),
-            *("-addext", f"subjectAltName=DNS:{HOST}"),
+            *("-addext", f"subjectAltName=DNS:{HOST},DNS:{INDEX}"),
             *("-keyout", str(folder / "key.pem"), "-out", str(folder / "certificate.pem")),
         ],
         check=True,
@@ -72,13 +77,13 @@ def certificate(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 @contextmanager
-def _serve(certificate: Path, answers: list[int]) -> Iterator[_Server]:
+def _serve(certificate: Path, answers: list[int], file: bytes) -> Iterator[_Server]:
     """Serve the planned answers over TLS on a free local port."""
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(certificate / "certificate.pem", certificate / "key.pem")
     with _Server(("127.0.0.1", 0), _Handler) as server:
-        server.answers, server.requests = answers, 0
+        server.answers, server.requests, server.file = answers, 0, file
         server.socket = context.wrap_socket(server.socket, server_side=True)
         thread = threading.Thread(target=server.serve_forever)
         thread.start()
@@ -87,6 +92,27 @@ def _serve(certificate: Path, answers: list[int]) -> Iterator[_Server]:
         finally:
             server.shutdown()
             thread.join()
+
+
+def _make(root: Path, certificate: Path, server: _Server, target: str) -> tuple[int, str]:
+    """Run a recipe that keeps its own address: curl's settings file leads the hosts to the server."""
+    (root / ".curlrc").write_text(
+        "".join(
+            f'connect-to = "{host}:443:127.0.0.1:{server.server_port}"\n' for host in (HOST, INDEX)
+        )
+        + f'cacert = "{certificate / "certificate.pem"}"\nretry-delay = 1\n',
+        encoding="utf-8",
+    )
+    result = subprocess.run(
+        ["/usr/bin/make", target],
+        cwd=root,
+        env={"PATH": "/usr/bin:/bin", "HOME": str(root), "CURL_HOME": str(root)},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=300,
+    )
+    return result.returncode, result.stderr
 
 
 @pytest.mark.parametrize(
@@ -99,27 +125,41 @@ def test_the_recipe_outlasts_a_short_failure_and_no_other(
 ) -> None:
     """Save the file after two failures; give up on a lasting failure and at once on an absent file."""
     shutil.copyfile(ROOT / "Makefile", tmp_path / "Makefile")
-    with _serve(certificate, answers) as server:
-        # The recipe keeps its own address: curl's settings file leads the host to the local server.
-        (tmp_path / ".curlrc").write_text(
-            f'connect-to = "{HOST}:443:127.0.0.1:{server.server_port}"\n'
-            f'cacert = "{certificate / "certificate.pem"}"\n'
-            "retry-delay = 1\n",
-            encoding="utf-8",
-        )
-        result = subprocess.run(
-            ["/usr/bin/make", TARGET],
-            cwd=tmp_path,
-            env={"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "CURL_HOME": str(tmp_path)},
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=300,
-        )
-    assert (result.returncode, server.requests) == (status, requests), result.stderr
+    with _serve(certificate, answers, (ROOT / TARGET).read_bytes()) as server:
+        returned, errors = _make(tmp_path, certificate, server, TARGET)
+    assert (returned, server.requests) == (status, requests), errors
     saved = {path.name: path.read_bytes() for path in (tmp_path / TARGET).parent.iterdir()}
     expected = {} if status else {Path(TARGET).name: (ROOT / TARGET).read_bytes()}
     assert saved == expected
+
+
+def test_the_pinned_wheels_are_fetched_once_and_compared(tmp_path: Path, certificate: Path) -> None:
+    """Fetch the wheel of a needed package, keep it on the next run and refuse other bytes."""
+    shutil.copyfile(ROOT / "Makefile", tmp_path / "Makefile")
+    shutil.copytree(
+        ROOT / "tools", tmp_path / "tools", ignore=shutil.ignore_patterns("__pycache__")
+    )
+    (tmp_path / DEFAULT).symlink_to((ROOT / environment_executable("python")).parent.parent)
+    file, name = b"the bytes of a wheel", "example_needed-1.2-py3-none-any.whl"
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\ndependencies = ["example-needed>=1"]\n', encoding="utf-8"
+    )
+    (tmp_path / "pylock.dev.toml").write_text(
+        '[[packages]]\nname = "example-needed"\nversion = "1.2"\n'
+        f'wheels = [{{ url = "https://{INDEX}/packages/0a/{name}", '
+        f'hashes = {{ sha256 = "{hashlib.sha256(file).hexdigest()}" }} }}]\n',
+        encoding="utf-8",
+    )
+    folder = tmp_path / ".tool-cache/runtime-wheels"
+    with _serve(certificate, [503, 200], file) as server:
+        for _ in range(2):
+            returned, errors = _make(tmp_path, certificate, server, "runtime-wheels")
+            assert (returned, server.requests) == (0, 2), errors
+        assert {path.name: path.read_bytes() for path in folder.iterdir()} == {name: file}
+        server.file = b"other bytes"
+        (folder / name).unlink()
+        assert _make(tmp_path, certificate, server, "runtime-wheels")[0] == 2
+        assert list(folder.iterdir()) == []
 
 
 @pytest.mark.parametrize(

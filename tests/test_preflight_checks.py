@@ -69,6 +69,7 @@ def test_real_guard_refusal_is_retained(tmp_path: Path, monkeypatch: pytest.Monk
         "check_repository_metadata.py",
         "repository_policy.py",
         "codemeta.py",
+        "runtime_dependencies.py",
         "process_exit.py",
     ):
         shutil.copyfile(ROOT / "tools" / name, tmp_path / "tools" / name)
@@ -138,7 +139,12 @@ def test_real_broken_source_cannot_forge_a_successful_child_report(
     (tmp_path / ".venv/bin/python").symlink_to(ROOT / environment_executable("python"))
     monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     (tmp_path / "tools").mkdir()
-    for name in ("repository_policy.py", "codemeta.py", "process_exit.py"):
+    for name in (
+        "repository_policy.py",
+        "codemeta.py",
+        "process_exit.py",
+        "runtime_dependencies.py",
+    ):
         shutil.copyfile(ROOT / "tools" / name, tmp_path / "tools" / name)
     source = (ROOT / "tools/check_repository_metadata.py").read_text()
     (tmp_path / "tools/check_repository_metadata.py").write_text(source + "\ninvalid syntax here\n")
@@ -163,7 +169,12 @@ def test_a_report_that_contradicts_its_exit_is_refused(
     (tmp_path / ".venv/bin/python").symlink_to(ROOT / environment_executable("python"))
     monkeypatch.delenv(SETTING, raising=False)  # this checkout has its own default environment
     (tmp_path / "tools").mkdir()
-    for name in ("repository_policy.py", "codemeta.py", "process_exit.py"):
+    for name in (
+        "repository_policy.py",
+        "codemeta.py",
+        "process_exit.py",
+        "runtime_dependencies.py",
+    ):
         shutil.copyfile(ROOT / "tools" / name, tmp_path / "tools" / name)
     source = (ROOT / "tools/check_repository_metadata.py").read_text()
     assert source.count(old) == 1

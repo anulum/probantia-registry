@@ -470,10 +470,13 @@ def test_codemeta_must_be_the_selection_from_its_inputs(candidate: Path) -> None
     ]
     shutil.copyfile(ROOT / "codemeta.json", codemeta)
     pyproject = candidate / "pyproject.toml"
-    pyproject.write_text(pyproject.read_text().replace("dependencies = []", 'dependencies = ["x"]'))
-    assert _api_report(candidate, 2)["reasons"] == [
-        {"path": "pyproject.toml", "code": "runtime_dependencies_not_described"}
-    ]
+    text = pyproject.read_text()
+    for declared, code in (
+        ('["x"]', "runtime_dependencies_not_described"),
+        ('["example-needed>=1"]', "runtime_dependencies_not_in_the_descriptor"),
+    ):
+        pyproject.write_text(text.replace("dependencies = []", f"dependencies = {declared}"))
+        assert _api_report(candidate, 2)["reasons"] == [{"path": "pyproject.toml", "code": code}]
 
 
 def test_the_packaged_descriptor_is_the_repository_descriptor() -> None:

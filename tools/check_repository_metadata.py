@@ -16,6 +16,7 @@ import json
 import os
 import stat
 import sys
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import NoReturn, TextIO
@@ -23,6 +24,7 @@ from typing import NoReturn, TextIO
 from codemeta import CodemetaRefusal, encode, select_codemeta
 from process_exit import run_main
 from repository_policy import admit_root
+from runtime_dependencies import declared_dependencies
 
 REPOSITORY_NAME = "PROBANTIA-REGISTRY"
 #: The lifecycle phases a published repository may declare, in order. A repository stays at
@@ -53,6 +55,8 @@ PLANNED_OWNED_SCHEMA_IDS = (
 )
 #: The closed maturity order of design D3; nothing above ``computational_prototype`` exists yet.
 MATURITY_ORDER = ("architecture_only", "computational_prototype")
+#: The packages of this programme that the package needs at run time, by their names.
+RUNTIME_DEPENDENCIES: tuple[str, ...] = ()
 #: The implemented capabilities, selected in source like every other descriptor field.
 CAPABILITIES: tuple[dict[str, object], ...] = ()
 #: Repository maturity follows from the capability inventory, never the reverse.
@@ -189,7 +193,9 @@ def repository_schema() -> dict[str, object]:
         },
         "claims": empty,
         "qualified_owned_schema_ids": {"const": list(QUALIFIED_OWNED_SCHEMA_IDS)},
-        "domain_runtime_dependencies": empty,
+        "domain_runtime_dependencies": (
+            {"const": list(RUNTIME_DEPENDENCIES)} if RUNTIME_DEPENDENCIES else empty
+        ),
         "planned_owned_schema_ids": {"const": list(PLANNED_OWNED_SCHEMA_IDS)},
         "tooling_python": {
             "type": "object",
@@ -222,7 +228,7 @@ def _selected_metadata() -> dict[str, object]:
         "capabilities": json.loads(json.dumps(CAPABILITIES)),
         "claims": [],
         "qualified_owned_schema_ids": list(QUALIFIED_OWNED_SCHEMA_IDS),
-        "domain_runtime_dependencies": [],
+        "domain_runtime_dependencies": list(RUNTIME_DEPENDENCIES),
         "planned_owned_schema_ids": list(PLANNED_OWNED_SCHEMA_IDS),
         "tooling_python": {
             "actual_version": "3.13.18",
@@ -403,10 +409,13 @@ def _codemeta_issues(root: Path) -> list[Issue]:
         return issues
     pyproject, citation, committed = (value for value in inputs if isinstance(value, bytes))
     try:
-        selected = encode(select_codemeta(pyproject, citation, EVIDENCE_MATURITY, PUBLIC_REMOTE))
+        selected = select_codemeta(pyproject, citation, EVIDENCE_MATURITY, PUBLIC_REMOTE)
+        declared = declared_dependencies(tomllib.loads(pyproject.decode("utf-8"))["project"])
     except CodemetaRefusal as refusal:
         return [Issue(refusal.path, refusal.code, refusal.exit_code)]
-    if committed != selected:
+    if tuple(one.name for one in declared) != RUNTIME_DEPENDENCIES:
+        return [Issue("pyproject.toml", "runtime_dependencies_not_in_the_descriptor", 2)]
+    if committed != encode(selected):
         return [Issue("codemeta.json", "codemeta_not_selected", 2)]
     return []
 

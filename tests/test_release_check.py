@@ -646,6 +646,7 @@ def test_preflight_refuses_a_version_split(tmp_path: Path, monkeypatch: pytest.M
         "project_environment.py",
         "check_repository_metadata.py",
         "codemeta.py",
+        "runtime_dependencies.py",
     ):
         shutil.copyfile(ROOT / "tools" / name, tmp_path / "tools" / name)
     for name in SURFACES:

@@ -8,11 +8,12 @@
 """Build and check the evidence assets of a release: the package SBOM and the PyPI provenance.
 
 ``sbom`` writes the CycloneDX 1.6 SBOM of one package release. It is built from
-``pyproject.toml`` and the manifest-verified distribution files only, so its bytes are the same for
-every build of the same tag: it carries no timestamp, and its serial number is derived from the
-package URL and the file digests. Each distribution file is named with its SHA-256. The SBOM is
-validated against the CycloneDX 1.6 schema before it is written. The package declares no runtime
-dependency; a declared one, also an optional one, is refused, because this SBOM would not describe it.
+``pyproject.toml``, ``pylock.dev.toml`` and the manifest-verified distribution files only, so its
+bytes are the same for every build of the same tag: it carries no timestamp, and its serial number
+is derived from the package URL and the file digests. Each distribution file is named with its
+SHA-256. The SBOM is validated against the CycloneDX 1.6 schema before it is written. A package that
+this one needs at run time is named with the version and the wheel that the checks of the release ran
+with. One in a form that this SBOM would not describe, such as an optional one, is refused.
 
 ``provenance`` checks the PEP 740 provenance that PyPI serves for each published file, as
 downloaded from PyPI's integrity API. Each file needs exactly one attestation bundle, published by
@@ -47,6 +48,7 @@ from release_check import (
     read_manifest,
     verify_manifest,
 )
+from runtime_dependencies import DependencyRefusal, read_locked
 
 REPOSITORY = "anulum/probantia-registry"
 PUBLISHER = {
@@ -112,7 +114,7 @@ def project_metadata(root: Path) -> tuple[str, str, str]:
     Returns
     -------
     tuple of str
-        The three fields of a project table without runtime dependencies; any other table is refused.
+        The three fields; a project table without one of them is refused.
     """
     try:
         project = tomllib.loads(
@@ -125,10 +127,28 @@ def project_metadata(root: Path) -> tuple[str, str, str]:
     fields = [project.get(key) for key in ("name", "license", "description")]
     if not all(isinstance(field, str) and field for field in fields):
         raise ReleaseRefusal("pyproject.toml", "project_metadata_not_selected")
-    if project.get("dependencies") != [] or project.get("optional-dependencies"):
-        raise ReleaseRefusal("pyproject.toml", "runtime_dependencies_not_described")
     name, licence, description = (str(field) for field in fields)
     return name, licence, description
+
+
+def _needed(root: Path) -> list[dict[str, object]]:
+    """Describe the pinned wheel of every package that this one needs at run time."""
+    try:
+        wheels = read_locked(root)
+    except DependencyRefusal as refused:
+        raise ReleaseRefusal(refused.path, refused.code, refused.exit_code) from refused
+    return [
+        {
+            "type": "library",
+            "bom-ref": f"pkg:pypi/{wheel.name}@{wheel.version}",
+            "name": wheel.name,
+            "version": wheel.version,
+            "scope": "required",
+            "hashes": [{"alg": "SHA-256", "content": wheel.sha256}],
+            "purl": f"pkg:pypi/{wheel.name}@{wheel.version}",
+        }
+        for wheel in wheels
+    ]
 
 
 def package_sbom(root: Path, dist: Path, manifest: Path) -> dict[str, object]:
@@ -146,8 +166,8 @@ def package_sbom(root: Path, dist: Path, manifest: Path) -> dict[str, object]:
     Returns
     -------
     dict
-        The SBOM document: the package with its licence, no runtime dependency and each
-        distribution file with its SHA-256.
+        The SBOM document: the package with its licence, each distribution file with its SHA-256
+        and every package that it needs at run time.
     """
     version = check_version(root)
     files = verify_manifest(dist, manifest)
@@ -155,6 +175,7 @@ def package_sbom(root: Path, dist: Path, manifest: Path) -> dict[str, object]:
         raise ReleaseRefusal("dist", "distribution_files_not_selected")
     digests = read_manifest(manifest)
     name, licence, description = project_metadata(Path(os.path.abspath(root)))
+    needed = _needed(root)
     purl = f"pkg:pypi/{name}@{version}"
     serial = uuid.uuid5(uuid.NAMESPACE_URL, purl + "#" + ",".join(digests[f] for f in files))
     references: list[dict[str, object]] = [
@@ -186,8 +207,11 @@ def package_sbom(root: Path, dist: Path, manifest: Path) -> dict[str, object]:
                 "externalReferences": references,
             }
         },
-        "components": [],
-        "dependencies": [{"ref": purl, "dependsOn": []}],
+        "components": needed,
+        "dependencies": [
+            {"ref": purl, "dependsOn": [one["bom-ref"] for one in needed]},
+            *({"ref": one["bom-ref"], "dependsOn": []} for one in needed),
+        ],
     }
 
 

@@ -118,6 +118,24 @@ def test_project_metadata_refusals(checkout: Path, old: str, new: str, code: str
     assert _refusal(checkout) == ("pyproject.toml", code)
 
 
+def test_a_runtime_dependency_is_stated_with_its_range(checkout: Path) -> None:
+    """State the packages that this one needs at run time, by name and with the accepted versions."""
+    _edit(
+        checkout / "pyproject.toml",
+        "dependencies = []",
+        'dependencies = ["example-needed>=1.2,<2", "another==3"]',
+    )
+    assert _select(checkout)["softwareRequirements"] == [
+        {
+            "@type": "SoftwareApplication",
+            "identifier": f"https://pypi.org/project/{name}/",
+            "name": name,
+            "version": versions,
+        }
+        for name, versions in (("another", "==3"), ("example-needed", ">=1.2,<2"))
+    ]
+
+
 def test_declared_keywords_are_carried_and_absent_keywords_omitted(checkout: Path) -> None:
     """Carry pyproject keywords as CodeMeta keywords, and state none that are not declared."""
     assert "keywords" not in _select(checkout)

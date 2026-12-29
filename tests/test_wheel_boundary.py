@@ -29,6 +29,7 @@ import pytest
 
 from project_environment import DEFAULT, SETTING, environment_executable
 from repro_build import export_index
+from runtime_dependencies import LOCK, WHEELS
 from temporary_directory import use_temporary_directory
 from wheel_boundary import (
     CASES,
@@ -150,12 +151,15 @@ def test_read_project(tmp_path: Path) -> None:
     assert read_project(tmp_path) == BoundaryIssue(
         "pyproject.toml", "project_metadata_unavailable", 3
     )
-    (tmp_path / "pyproject.toml").write_text(
-        '[project]\nname = "x-y"\nversion = "1"\nrequires-python = ">=3"\nlicense = "MIT"\n'
-    )
+    table = '[project]\nname = "x-y"\nversion = "1"\nrequires-python = ">=3"\nlicense = "MIT"\n'
+    (tmp_path / "pyproject.toml").write_text(table)
     plain = read_project(tmp_path)
     assert isinstance(plain, Project)
-    assert plain.scripts == ()
+    assert (plain.scripts, plain.dependencies) == ((), ())
+    (tmp_path / "pyproject.toml").write_text(table + 'dynamic = ["dependencies"]\n')
+    assert read_project(tmp_path) == BoundaryIssue(
+        "pyproject.toml", "runtime_dependencies_not_described"
+    )
 
 
 def test_outside_temporary(outside_base: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -223,6 +227,10 @@ def test_a_wheel_without_one_of_its_files_is_refused(
     ("changes", "code"),
     [
         ({DIST + "METADATA": _metadata(**{"Requires-Dist": "requests"})}, DEPENDENCY),
+        (
+            {DIST + "METADATA": _metadata(**{"Requires-Dist": "requests (>=2)"})},
+            "runtime_dependencies_differ",
+        ),
         ({DIST + "METADATA": _metadata(**{"requires-external": "C"})}, DEPENDENCY),
         ({DIST + "METADATA": _metadata(**{"Provides-Extra": "fast"})}, DEPENDENCY),
         (
@@ -421,6 +429,7 @@ def make_project(
     module: str = '__version__ = "1.0"\n',
     requires: str = ">=3.13",
     scripts: str = "",
+    dependencies: str = "[]",
     backend: str = "poetry.core.masonry.api",
     cases: Sequence[object] = (),
     locked: str = "",
@@ -435,7 +444,7 @@ def make_project(
         "pyproject.toml": (
             f'[build-system]\nrequires = ["poetry-core"]\nbuild-backend = "{backend}"\nbackend-path = ["."]\n'
             f'[project]\nname = "example-pkg"\nversion = "1.0"\nrequires-python = "{requires}"\n'
-            f'license = "AGPL-3.0-or-later"\nlicense-files = ["{licence}"]\n[project.scripts]\n{scripts}'
+            f'license = "AGPL-3.0-or-later"\nlicense-files = ["{licence}"]\ndependencies = {dependencies}\n[project.scripts]\n{scripts}'
             '[tool.poetry]\npackages = [{ include = "example_pkg", from = "src" }]\n'
         ),
         licence: (ROOT / licence).read_text(encoding="utf-8"),
@@ -472,6 +481,63 @@ def test_boundary_stops_at_build_and_install(tmp_path: Path) -> None:
     issues, facts = check_boundary(make_project(tmp_path / "later-python", requires=">=3.99"))
     assert issues == (BoundaryIssue("install", "wheel_install_failed"),)
     assert facts["wheel"] == "example_pkg-1.0-py3-none-any.whl"
+
+
+def _with_a_needed_package(root: Path, imports: str, requires: str = "") -> Path:
+    """Write a project that needs another package, with the pinned wheel of that one."""
+    project = make_project(
+        root,
+        module=f'import {imports}\n\n__version__ = "1.0"\n',
+        dependencies='["example-needed>=1,<2"]',
+        cases=[{"name": "none", "argv": ["absent"]}],
+    )
+    info = "example_needed-1.2.dist-info/"
+    members = {
+        "example_needed.py": b"",
+        info
+        + "METADATA": f"Metadata-Version: 2.4\nName: example-needed\nVersion: 1.2\n{requires}\n".encode(),
+        info
+        + "WHEEL": b"Wheel-Version: 1.0\nGenerator: test\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
+    }
+    wheel = project / WHEELS / "example_needed-1.2-py3-none-any.whl"
+    wheel.parent.mkdir(parents=True)
+    with zipfile.ZipFile(wheel, "w") as archive:
+        for name, data in members.items():
+            archive.writestr(name, data)
+        archive.writestr(
+            info + "RECORD", "".join(f"{name},,\n" for name in (*members, info + "RECORD"))
+        )
+    (project / LOCK).write_text(
+        '[[packages]]\nname = "example-needed"\nversion = "1.2"\n'
+        f'wheels = [{{ url = "https://files.pythonhosted.org/packages/0a/{wheel.name}", '
+        f'hashes = {{ sha256 = "{hashlib.sha256(wheel.read_bytes()).hexdigest()}" }} }}]\n',
+        encoding="utf-8",
+    )
+    return project
+
+
+@pytest.mark.usefixtures("outside_base")
+def test_a_needed_package_is_installed_from_its_pinned_wheel(tmp_path: Path) -> None:
+    """Install the package beside the one that it needs, and refuse one that would lack something.
+
+    The projects have no program, so a boundary that comes to its cases names the one it cannot run.
+    """
+    reached = (BoundaryIssue("none", "case_invalid", 4),)
+    sound = _with_a_needed_package(tmp_path / "sound", "example_needed")
+    issues, facts = check_boundary(sound, capabilities=[{"module": "example_pkg"}])
+    assert (issues, facts["wheel"]) == (reached, "example_pkg-1.0-py3-none-any.whl")
+    # Without the needed package the import fails, so the check above has really installed it.
+    other = _with_a_needed_package(tmp_path / "other", "another_needed")
+    assert BoundaryIssue("probe", "probe_report_invalid") in check_boundary(other)[0]
+    lacking = _with_a_needed_package(
+        tmp_path / "lacking", "example_needed", "Requires-Dist: another-needed>=1\n"
+    )
+    assert check_boundary(lacking)[0] == (BoundaryIssue("install", "wheel_install_failed"),)
+    wheel = "example_needed-1.2-py3-none-any.whl"
+    (sound / WHEELS / wheel).write_bytes(b"other bytes")
+    assert check_boundary(sound)[0] == (BoundaryIssue(wheel, "pinned_wheel_differs"),)
+    (sound / WHEELS / wheel).unlink()
+    assert check_boundary(sound)[0] == (BoundaryIssue(wheel, "pinned_wheel_not_downloaded", 3),)
 
 
 @pytest.mark.usefixtures("outside_base", "default_environment")

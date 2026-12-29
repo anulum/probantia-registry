@@ -13,12 +13,14 @@ import ast
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
 
+from runtime_dependencies import declared_dependencies
 from scheduled_workflow_rules import (
     FUZZ_IMAGES,
     LANES,
@@ -115,6 +117,8 @@ def test_the_lanes_run_every_test_that_needs_only_the_package() -> None:
     )
     helpers = {name for name in selected.split() if not name.startswith("test_")}
     offered = {package, *installed.split(), *(name.removesuffix(".py") for name in helpers)}
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    offered |= {one.name.replace("-", "_") for one in declared_dependencies(project)}
     fitting = {
         path.name
         for path in (ROOT / "tests").glob("test_*.py")

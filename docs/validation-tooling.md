@@ -255,9 +255,15 @@ The inventory check grounds each declared capability in tracked files without im
 
 ## Installed-artefact boundary
 
-The wheel is built offline with the hash-locked backend, installed into a fresh environment outside the checkout with no dependencies and no index, and exercised there. Each check runs in an isolated interpreter whose working directory is outside the checkout, and proves that the package came from the installed location. The wheel's members, metadata and record must match the project, its package files must be those of the checkout byte for byte, and a declared dependency is refused, because the installation would not notice it. The installed exports and commands must match the declared capability.
+The wheel is built offline with the hash-locked backend, installed into a fresh environment outside the checkout without an index, and exercised there. The packages that it needs at run time are installed beside it from their pinned wheels, and the installer then checks that nothing is missing. Each check runs in an isolated interpreter whose working directory is outside the checkout, and proves that the package came from the installed location. The wheel's members, metadata and record must match the project, its package files must be those of the checkout byte for byte, and the packages that it asks for must be the ones that the project declares. The installed exports and commands must match the declared capability.
 
 ::: wheel_boundary
+
+## Runtime dependencies
+
+A package that this one needs at run time is declared in `pyproject.toml` with the versions that it accepts, the lowest one included. Other forms are refused, because the metadata, the package SBOM and the installation check would not carry them: an extra, an environment marker, a direct address and an optional dependency. `pylock.dev.toml` must pin each one to exactly one wheel for every platform from the Python Package Index, in a version inside the declared range. `make runtime-wheels` downloads these wheels into `.tool-cache/runtime-wheels` and compares each with its pinned digest; the targets that install the built wheel do this first. The descriptor names the same packages. This package needs none today, so the list is empty and nothing is downloaded.
+
+::: runtime_dependencies
 
 ## Reproducible wheel
 
@@ -359,7 +365,7 @@ A release is admitted only when `repository-domain.json` declares the `release_o
 
 ## Release assets
 
-`make dist` also writes the package SBOM, `.tool-cache/release/assets/probantia_registry-<version>.cdx.json`, with `tools/release_assets.py sbom`. It is CycloneDX 1.6, built only from `pyproject.toml` and the manifest-verified distribution files: the package with its licence, no runtime dependency, and each distribution file with its SHA-256. It carries no timestamp, and its serial number is derived from the file digests, so every build of the same tag writes the same bytes. It is validated against the CycloneDX 1.6 schema before it is written, and a declared runtime dependency, also an optional one, is refused because the SBOM would not describe it. `tools/release_assets.py provenance` checks the PEP 740 provenance that PyPI serves for each published file. Each file needs exactly one attestation bundle from this repository's `publish.yml` in the `pypi` environment, naming exactly that file and its SHA-256 under PyPI's publish predicate. PyPI verified each signature against the trusted publisher at upload; the check binds what PyPI serves to the exact files and publisher and does not repeat the Sigstore verification.
+`make dist` also writes the package SBOM, `.tool-cache/release/assets/probantia_registry-<version>.cdx.json`, with `tools/release_assets.py sbom`. It is CycloneDX 1.6, built only from `pyproject.toml`, `pylock.dev.toml` and the manifest-verified distribution files: the package with its licence, each distribution file with its SHA-256, and each package that it needs at run time with the version and the digest of the pinned wheel. It carries no timestamp, and its serial number is derived from the file digests, so every build of the same tag writes the same bytes. It is validated against the CycloneDX 1.6 schema before it is written, and a runtime dependency in a form that it would not describe, such as an optional one, is refused. `tools/release_assets.py provenance` checks the PEP 740 provenance that PyPI serves for each published file. Each file needs exactly one attestation bundle from this repository's `publish.yml` in the `pypi` environment, naming exactly that file and its SHA-256 under PyPI's publish predicate. PyPI verified each signature against the trusted publisher at upload; the check binds what PyPI serves to the exact files and publisher and does not repeat the Sigstore verification.
 
 ::: release_assets
 
@@ -377,7 +383,7 @@ The `Package publication` workflow calls `release-build.yml` at one full commit 
 
 ## Software metadata
 
-`codemeta.json` describes the software in CodeMeta 2.0. It is never written by hand: `python tools/codemeta.py write` selects it from `pyproject.toml` (the version, the description, the licence, the supported Python range, the runtime dependencies, the project links and any declared keywords), `CITATION.cff` (the name, the release date, the concept DOI and the authors) and the descriptor (the evidence maturity, which sets the development status, and the public remote, which the repository link must equal). A term no committed input states is omitted. A declared runtime dependency, an evidence maturity without a development status, a repository link other than the public remote and a citation version other than the project version are refused. The repository-metadata check requires the committed file to equal this selection byte for byte, and the release gates read its version as one of the release surfaces.
+`codemeta.json` describes the software in CodeMeta 2.0. It is never written by hand: `python tools/codemeta.py write` selects it from `pyproject.toml` (the version, the description, the licence, the supported Python range, the runtime dependencies, the project links and any declared keywords), `CITATION.cff` (the name, the release date, the concept DOI and the authors) and the descriptor (the evidence maturity, which sets the development status, and the public remote, which the repository link must equal). A term no committed input states is omitted. A runtime dependency in a form that is not described, an evidence maturity without a development status, a repository link other than the public remote and a citation version other than the project version are refused. The repository-metadata check requires the committed file to equal this selection byte for byte, and the release gates read its version as one of the release surfaces.
 
 ::: codemeta
 

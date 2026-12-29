@@ -12,9 +12,10 @@ description, the licence, the supported Python range, the runtime dependencies, 
 and any declared keywords; ``CITATION.cff`` gives the name, the release date, the concept DOI and the authors, read
 with fixed line rules; the descriptor gives the evidence maturity, which sets the development
 status, and the public remote, which the repository link must equal. A term that no committed
-input states is omitted. A value that cannot be stated honestly is refused: a declared runtime
-dependency, an evidence maturity without a development status, a repository link that is not the
-public remote, a citation version that differs from the project version.
+input states is omitted. A value that cannot be stated honestly is refused: a runtime
+dependency in a form that is not described, an evidence maturity without a development status, a
+repository link that is not the public remote, a citation version that differs from the project
+version.
 
 The repository-metadata check requires the committed ``codemeta.json`` to equal this selection
 byte for byte. ``write`` writes the selection; it is the only way the file is produced.
@@ -36,6 +37,7 @@ from pathlib import Path
 from typing import NoReturn, TextIO
 
 from process_exit import run_main
+from runtime_dependencies import Dependency, DependencyRefusal, declared_dependencies
 
 NAME = "codemeta.json"
 #: CodeMeta 2.0, the context Software Heritage's metadata indexer reads; every term used here is in it.
@@ -91,7 +93,9 @@ class CodemetaRefusal(Exception):
         self.exit_code = exit_code
 
 
-def _project(pyproject: bytes) -> tuple[dict[str, str], dict[str, str], list[str]]:
+def _project(
+    pyproject: bytes,
+) -> tuple[dict[str, str], dict[str, str], list[str], tuple[Dependency, ...]]:
     try:
         project = tomllib.loads(pyproject.decode("utf-8")).get("project")
     except (UnicodeDecodeError, tomllib.TOMLDecodeError, RecursionError) as error:
@@ -104,8 +108,10 @@ def _project(pyproject: bytes) -> tuple[dict[str, str], dict[str, str], list[str
     selected = {key: value for key, value in fields.items() if isinstance(value, str) and value}
     if len(selected) != len(fields) or not SPDX_IDENTIFIER.fullmatch(selected["license"]):
         raise CodemetaRefusal("pyproject.toml", "project_metadata_not_selected")
-    if project.get("dependencies") != [] or project.get("optional-dependencies"):
-        raise CodemetaRefusal("pyproject.toml", "runtime_dependencies_not_described")
+    try:
+        needed = declared_dependencies(project)
+    except DependencyRefusal as refused:
+        raise CodemetaRefusal(refused.path, refused.code) from refused
     urls = project.get("urls")
     links = {
         key: value
@@ -121,7 +127,7 @@ def _project(pyproject: bytes) -> tuple[dict[str, str], dict[str, str], list[str
         isinstance(keyword, str) and keyword for keyword in keywords
     ):
         raise CodemetaRefusal("pyproject.toml", "project_keywords_not_selected")
-    return selected, links, keywords
+    return selected, links, keywords, needed
 
 
 def _citation(citation: bytes) -> tuple[dict[str, str], list[dict[str, str]]]:
@@ -149,6 +155,16 @@ def _citation(citation: bytes) -> tuple[dict[str, str], list[dict[str, str]]]:
     return fields, people
 
 
+def _requirement(dependency: Dependency) -> dict[str, str]:
+    """State one package that this one needs at run time, with the versions that it accepts."""
+    return {
+        "@type": "SoftwareApplication",
+        "identifier": f"https://pypi.org/project/{dependency.name}/",
+        "name": dependency.name,
+        "version": dependency.versions,
+    }
+
+
 def select_codemeta(
     pyproject: bytes, citation: bytes, evidence_maturity: str, public_remote: str
 ) -> dict[str, object]:
@@ -170,7 +186,7 @@ def select_codemeta(
     dict
         The CodeMeta 2.0 document.
     """
-    project, links, keywords = _project(pyproject)
+    project, links, keywords, needed = _project(pyproject)
     fields, people = _citation(citation)
     if fields["version"] != project["version"]:
         raise CodemetaRefusal("CITATION.cff", "citation_version_mismatch")
@@ -190,7 +206,7 @@ def select_codemeta(
         "name": fields["title"],
         "programmingLanguage": "Python",
         "runtimePlatform": "Python " + project["requires-python"],
-        "softwareRequirements": [],
+        "softwareRequirements": [_requirement(one) for one in needed],
         "version": project["version"],
     }
     for key, term in LINK_TERMS.items():

@@ -12,7 +12,8 @@ one source archive. The wheel is installed and exercised as it is, and a second 
 from the unpacked source archive and exercised the same way, so both published files are
 proven to install and work. The build uses the hash-locked backend already installed in the tool environment, so nothing is
 fetched. The wheel goes into a fresh environment in a temporary directory outside the
-checkout, with no dependencies and no index. Every check then runs in an isolated child
+checkout, without an index. The packages that it needs at run time are installed beside it from
+their pinned wheels, and nothing else may be missing. Every check then runs in an isolated child
 interpreter whose working directory is outside the checkout and whose environment has no
 ``PYTHONPATH``, and it proves that the package was imported from the installed location.
 """
@@ -46,6 +47,13 @@ from command_runner import ChildUnavailableError, run_child
 from process_exit import run_main
 from project_environment import environment_executable
 from repository_policy import InventoryIssue, admit_root
+from runtime_dependencies import (
+    Dependency,
+    DependencyRefusal,
+    declared_dependencies,
+    locked_wheels,
+    requirement,
+)
 
 GATE = "wheel_boundary"
 #: A fixed build date: 1980-01-01, the earliest ZIP timestamp, never the wall clock.
@@ -105,6 +113,7 @@ class Project:
     requires_python: str
     license_expression: str
     scripts: tuple[str, ...]
+    dependencies: tuple[Dependency, ...] = ()
 
 
 def read_project(root: Path) -> Project | BoundaryIssue:
@@ -131,7 +140,10 @@ def read_project(root: Path) -> Project | BoundaryIssue:
             requires_python=str(project["requires-python"]),
             license_expression=str(project["license"]),
             scripts=tuple(sorted(project.get("scripts", {}))),
+            dependencies=declared_dependencies(project),
         )
+    except DependencyRefusal as refused:
+        return BoundaryIssue(refused.path, refused.code)
     except (OSError, ValueError, RecursionError, KeyError, TypeError):
         return BoundaryIssue("pyproject.toml", "project_metadata_unavailable", 3)
 
@@ -222,8 +234,9 @@ _DAMAGED = (
     zlib.error,
 )
 
-#: The metadata fields that ask for something outside the wheel, or offer an extra that does.
-_DEPENDENCY_FIELDS = frozenset({"provides-extra", "requires-dist", "requires-external"})
+#: The metadata fields that ask for something that no package index has, or offer an extra.
+_UNDESCRIBED_FIELDS = frozenset({"provides-extra", "requires-external"})
+_NEEDED = "requires-dist"
 
 
 def _wheel_members(wheel: Path) -> list[tuple[str, bytes]] | None:
@@ -261,6 +274,23 @@ def _record_issues(members: Mapping[str, bytes], record_name: str) -> list[Bound
     return issues
 
 
+def _dependency_issues(
+    fields: Sequence[tuple[str, str, str]], project: Project, path: str
+) -> list[BoundaryIssue]:
+    """Compare what the wheel asks for with what the project declares."""
+    if any(name.lower() in _UNDESCRIBED_FIELDS for name, _, _ in fields):
+        return [BoundaryIssue(path, "runtime_dependencies_not_described")]
+    try:
+        asked = [
+            requirement(text.strip(), path) for name, _, text in fields if name.lower() == _NEEDED
+        ]
+    except DependencyRefusal as refused:
+        return [BoundaryIssue(path, refused.code)]
+    if sorted(asked, key=lambda one: one.name) != list(project.dependencies):
+        return [BoundaryIssue(path, "runtime_dependencies_differ")]
+    return []
+
+
 def inspect_wheel(
     wheel: Path, project: Project, package_files: Mapping[str, bytes]
 ) -> tuple[BoundaryIssue, ...]:
@@ -280,7 +310,8 @@ def inspect_wheel(
     tuple of BoundaryIssue
         Every member outside the package and its metadata, every repeated name,
         every missing, unexpected or changed package file, every metadata field that
-        differs, a declared dependency and every record entry that does not verify.
+        differs, a dependency that the project does not declare and every record entry that does not
+        verify.
     """
     dist_info = f"{project.import_name}-{project.version}.dist-info/"
     entries = _wheel_members(wheel)
@@ -331,15 +362,17 @@ def inspect_wheel(
             issues.append(
                 BoundaryIssue(dist_info + "METADATA", "metadata_" + key.lower().replace("-", "_"))
             )
-    # The installation below takes no dependency, so a declared one would stay unnoticed.
-    if any(name.lower() in _DEPENDENCY_FIELDS for name, _, _ in fields):
-        issues.append(BoundaryIssue(dist_info + "METADATA", "runtime_dependencies_not_described"))
+    issues.extend(_dependency_issues(fields, project, dist_info + "METADATA"))
     issues.extend(_record_issues(members, dist_info + "RECORD"))
     return tuple(issues)
 
 
 def _install(root: Path, wheel: Path, environment_dir: Path, cache: Path) -> Path | BoundaryIssue:
     environment = _environment(cache)
+    try:
+        needed = locked_wheels(root)
+    except DependencyRefusal as refused:
+        return BoundaryIssue(refused.path, refused.code, refused.exit_code)
     python = environment_dir / "bin" / "python"
     for command in (
         [
@@ -361,7 +394,17 @@ def _install(root: Path, wheel: Path, environment_dir: Path, cache: Path) -> Pat
             "--no-deps",
             "--python",
             str(python),
+            *map(str, needed),
             str(wheel),
+        ],
+        [
+            str(root / environment_executable("uv")),
+            "pip",
+            "check",
+            "--offline",
+            "--no-config",
+            "--python",
+            str(python),
         ],
     ):
         try:
