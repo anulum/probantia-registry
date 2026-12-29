@@ -7,7 +7,7 @@
 # PROBANTIA-REGISTRY — external link report verdict tests
 """Judge what the external link checker wrote about links that failed.
 
-The entries are those of lychee 0.24.2, recorded on 24 December 2026 from a local server that
+The entries are those of lychee 0.25.0, recorded on 29 December 2026 from a local server that
 gave each of these answers, with the addresses of real links put in. The check itself asks
 outside sites and runs in its own hosted job, which ends with this command.
 """
@@ -33,7 +33,8 @@ FORBIDDEN: dict[str, object] = {"text": "Rejected status code: 403 Forbidden", "
 MISSING: dict[str, object] = {"text": "Rejected status code: 404 Not Found", "code": 404}
 BROKEN: dict[str, object] = {"text": "Rejected status code: 500 Internal Server Error", "code": 500}
 NO_SERVER: dict[str, object] = {
-    "text": "Network error: Connection refused - server may be down or port blocked",
+    "text": "Network error: Connection refused - server may be down or port blocked"
+    " (error sending request for url (https://buymeacoffee.com/anulum))",
     "details": "Connection refused - server may be down or port blocked",
 }
 TIMEOUT: dict[str, object] = {"text": "Timeout", "details": "Request timed out"}
@@ -69,6 +70,7 @@ def _report(*errors: dict[str, object], timeouts: tuple[dict[str, object], ...] 
         "suggestion_map": {},
         "redirect_map": {},
         "excluded_map": {},
+        "unsupported_map": {},
         "duration": {"secs": 3, "nanos": 600000000},
         "detailed_stats": False,
     }

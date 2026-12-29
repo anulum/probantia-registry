@@ -223,14 +223,14 @@
     "archive_downloaded_or_executed": false
   },
   "lychee_archive": {
-    "version": "0.24.2",
-    "release_tag": "lychee-v0.24.2",
+    "version": "0.25.0",
+    "release_tag": "lychee-v0.25.0",
     "archive": "lychee-x86_64-unknown-linux-gnu.tar.gz",
-    "bytes": 7626970,
-    "github_release_digest": "sha256:1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a",
+    "bytes": 7918399,
+    "github_release_digest": "sha256:740b9737c542a8fb3f78e1c56542b72963b510c7183c2af15730d6f050d6481f",
     "binary_member": "lychee-x86_64-unknown-linux-gnu/lychee",
-    "binary_bytes": 19827680,
-    "binary_sha256": "87e6e75195df5753f08c53b5c0a13694b8328edd8df009914ae9e29b5000162d",
+    "binary_bytes": 20577960,
+    "binary_sha256": "31d7da1cbb7ecfc3485a990b7d9c2a18c386342667997f6c0ea11a37de501ca8",
     "licence_expression": "Apache-2.0 OR MIT",
     "licence_texts": "LICENSE-APACHE and LICENSE-MIT in the upstream repository at the release tag; the archive carries none"
   },
@@ -253,9 +253,9 @@
     "licence_texts": "LICENSE in the upstream repository github.com/semgrep/semgrep; the image is run, not redistributed"
   },
   "hadolint_image": {
-    "version": "2.17.0",
+    "version": "2.18.0",
     "image": "hadolint/hadolint",
-    "digest": "sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569",
+    "digest": "sha256:e4093683fae651e75680fc691340cc9c1b800f207c9f7a87e60d25658bd8ae57",
     "platform": "linux/amd64",
     "licence_expression": "GPL-3.0-only",
     "licence_texts": "LICENSE in the upstream repository github.com/hadolint/hadolint; the image is run, not redistributed"

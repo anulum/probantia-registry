@@ -96,8 +96,8 @@ native-tools: $(PROJECT_ENVIRONMENT)/bin/python .tool-cache/native-downloads/act
 
 .tool-cache/native-downloads/lychee-x86_64-unknown-linux-gnu.tar.gz:
 	mkdir -p .tool-cache/native-downloads
-	curl --fail --location --retry 5 --retry-max-time 240 --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 7626970 --output $@.part https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-unknown-linux-gnu.tar.gz || { rm -f -- $@.part; exit 1; }
-	printf '%s  %s\n' '1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
+	curl --fail --location --retry 5 --retry-max-time 240 --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 7918399 --output $@.part https://github.com/lycheeverse/lychee/releases/download/lychee-v0.25.0/lychee-x86_64-unknown-linux-gnu.tar.gz || { rm -f -- $@.part; exit 1; }
+	printf '%s  %s\n' '740b9737c542a8fb3f78e1c56542b72963b510c7183c2af15730d6f050d6481f' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
 	mv $@.part $@
 
 .tool-cache/native-downloads/codecovcli_11.4.0_linux:
@@ -115,7 +115,7 @@ coverage-uploader: .tool-cache/native-downloads/codecovcli_11.4.0_linux
 link-checker: .tool-cache/native-downloads/lychee-x86_64-unknown-linux-gnu.tar.gz
 	mkdir -p .tool-cache/link-check
 	tar --extract --gzip --file .tool-cache/native-downloads/lychee-x86_64-unknown-linux-gnu.tar.gz --directory .tool-cache/link-check --strip-components=1 lychee-x86_64-unknown-linux-gnu/lychee
-	printf '%s  %s\n' '87e6e75195df5753f08c53b5c0a13694b8328edd8df009914ae9e29b5000162d' .tool-cache/link-check/lychee | sha256sum --check --strict
+	printf '%s  %s\n' '31d7da1cbb7ecfc3485a990b7d9c2a18c386342667997f6c0ea11a37de501ca8' .tool-cache/link-check/lychee | sha256sum --check --strict
 
 link-check: link-checker
 	documents="$$(git ls-files '*.md')"; .tool-cache/link-check/lychee --config lychee.toml --no-progress -- $$documents
@@ -232,7 +232,7 @@ semgrep:
 # hadolint on the recipe of the fuzzing image, in its own container without network; a note fails like an error.
 .PHONY: container-recipe
 container-recipe:
-	docker run --rm --interactive --network none --read-only hadolint/hadolint@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569 hadolint --failure-threshold style - < .clusterfuzzlite/Dockerfile
+	docker run --rm --interactive --network none --read-only hadolint/hadolint@sha256:e4093683fae651e75680fc691340cc9c1b800f207c9f7a87e60d25658bd8ae57 hadolint --failure-threshold style - < .clusterfuzzlite/Dockerfile
 
 # Compile the changelog fragments into CHANGELOG.md under VERSION and remove them; their headers and repeated blank lines go.
 changelog: $(PROJECT_ENVIRONMENT)/bin/towncrier
