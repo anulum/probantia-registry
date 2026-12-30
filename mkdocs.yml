@@ -27,6 +27,7 @@ nav:
   - Validation tooling: validation-tooling.md
   - Command reference: api/command.md
   - Describe reference: api/describe.md
+  - What is proved: proofs.md
   - Tutorial: tutorials/first-report.md
   - Package description: package.md
   - Data and authority boundaries: THREAT_MODEL.md

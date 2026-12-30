@@ -18,7 +18,7 @@ from pathlib import Path
 
 MAX_BYTES = 2_097_152
 SELECTED_INPUTS = {
-    "mkdocs.yml": "7feea7df9a3ee1287ef27b6dcfd110f5d61de92f9242b6443d97beac9880e43e",
+    "mkdocs.yml": "eeac5498c634527697a4f292292cb59e03fc1d6041943a19762d7a847287d455",
     "tools/documentation_hooks.py": "1c3b9c36dbf88895ecb9f7f4c0e1f17b00444f5a052ab6b28a9755ab5c063ebd",
     "CITATION.cff": "b4982011bebe350b03eca4067ffff1b86f33a94462f3605ee13912ce92aab22f",
     ".zenodo.json": "e64bdda4ed7af015e2fbb58277c30e87de17187c76094c21e67ffd22393244cc",

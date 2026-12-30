@@ -74,11 +74,13 @@ SELECTED_ORIGINALS = {
     "docs/assets/fortis_studio_logo.jpg": "2ca030309b1c4a8dafcf0cf9de57d2b44fa6ff7725aa915ddb1bdd4718dc9b06",
     "docs/assets/probantia_registry_header.png": "f8bcab5004f79b944f81f44105d752c69c7fbf8d6dd26310f49ad8a00b75940f",
     "docs/assets/protoscience_logo.png": "2d6a47a48250952212f9502d1f74801f3911547650b0091826b9ae24b97b5550",
+    # The one line that Lean reads as the name of a release; it admits no comment.
+    "proofs/lean-toolchain": "8fb7c58358b1b6d48fcc33c9b1346e0b3e1e0fca517e1e3c0f8d36860b75c205",
     # The PEP 561 typing marker: exactly empty, so it carries no licence text and REUSE skips it.
     "src/probantia_registry/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
 }
 COMMENT_SUFFIXES = frozenset(
-    {".py", ".md", ".yml", ".yaml", ".toml", ".cff", ".in", ".txt", ".sh", ".ini"}
+    {".py", ".md", ".yml", ".yaml", ".toml", ".cff", ".in", ".txt", ".sh", ".ini", ".lean"}
 )
 COMMENT_NAMES = frozenset(
     {".editorconfig", ".gitattributes", ".gitignore", "Makefile", "CODEOWNERS", "Dockerfile"}
@@ -197,10 +199,10 @@ def _copyrights(year: int) -> list[str]:
     return [f"1996-{year} {OWNER} (concepts)", f"2020-{year} {OWNER} (code)"]
 
 
-def _header_years(text: str, markdown: bool, sidecar: bool, years: range) -> list[int]:
+def _header_years(name: str, text: str, sidecar: bool, years: range) -> list[int]:
     """Return the one admitted end year of a valid header, or nothing."""
     lines = text.splitlines()
-    if markdown:
+    if name.lower().endswith(".md"):
         if not lines or lines[0] != "<!--" or len(lines) < 9 or lines[8] != "-->":
             return []
         fields = lines[1:8]
@@ -209,9 +211,10 @@ def _header_years(text: str, markdown: bool, sidecar: bool, years: range) -> lis
     else:
         if lines and lines[0].startswith("#!"):
             lines = lines[1:]
-        if any(not line.startswith("# ") for line in lines[:7]):
+        before = "-- " if name.endswith(".lean") else "# "
+        if any(not line.startswith(before) for line in lines[:7]):
             return []
-        fields = [line.removeprefix("# ") for line in lines[:7]]
+        fields = [line.removeprefix(before) for line in lines[:7]]
     if (
         len(fields) != 7
         or not fields[6].startswith(PROJECT_PREFIX)
@@ -257,11 +260,11 @@ def _json_document(data: bytes) -> object:
 
 def _text_issues(name: str, text: str, years: range, *, sidecar: bool) -> list[SourceIssue]:
     reasons: list[SourceIssue] = []
-    stated = _header_years(text, name.lower().endswith(".md"), sidecar, years)
+    stated = _header_years(name, text, sidecar, years)
     if not stated:
         reasons.append(SourceIssue(name, "native_header_invalid"))
     # In Markdown a hash sign stands in headings and prose; a declaration there has its own line or its own comment.
-    before = r"<!--\s*" if name.lower().endswith(".md") else r"#\s*"
+    before = {".md": r"<!--\s*", ".lean": r"--\s*"}.get(Path(name).suffix.lower(), r"#\s*")
     declarations = re.findall(
         rf"(?m)(?:^\s*|{before}){re.escape(LICENCE_TAG)}:\s*(.+?)\s*(?:-->)?\s*$", text
     )

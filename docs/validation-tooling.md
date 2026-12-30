@@ -129,6 +129,10 @@ The commit-msg hook conventional-subject runs tools/check_commit_subject.py on t
 
 `make semgrep`, the first of the two commands of the Semgrep workflow, runs the local rules in .semgrep.yml: no shell subprocess, no eval or exec, no unsafe YAML load, no pickle, no racy temporary name and no os.system. It first tests every rule on a planted violation, then requires no finding in any tracked Python file and that Semgrep really scanned each of them. The version that Semgrep reports must be the one that workflow-provenance.json records for the image. Semgrep runs in its container, selected by digest, without network, with a read-only file system and read-only inputs. It needs Docker, so it is not part of the preflight.
 
+## Proofs
+
+`make proofs`, the only command of the Proofs workflow, builds the statements that [What is proved](proofs.md) names, with a pinned release of Lean. It ends with an error for a warning, an unfinished proof, a proof that rests on an axiom outside Lean's own library, a finished term that Lean's checker refuses, and a case that the proved functions answer otherwise than `tests/proved_cases.json`. The tests give the same cases to the package. The build unpacks to about 3.5 GB, so it is not part of the preflight.
+
 ## Source analysis
 
 The source-analysis workflow runs CodeQL, from a bundle selected by digest, over `src`, `tools`, `tests` and `benchmarks`. The analysis itself ends successfully whatever it finds, and also when it could not parse a file. Its last step therefore reads the report and decides: any result fails the job, and so do a file the analysis could not read, a maintained Python file it does not name, and a report that is absent, broken or without rules. The verdict names rule, path and line and repeats no message. The findings are not uploaded, because the repository's default CodeQL setup already publishes its own.

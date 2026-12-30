@@ -100,6 +100,12 @@ native-tools: $(PROJECT_ENVIRONMENT)/bin/python .tool-cache/native-downloads/act
 	printf '%s  %s\n' '740b9737c542a8fb3f78e1c56542b72963b510c7183c2af15730d6f050d6481f' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
 	mv $@.part $@
 
+.tool-cache/native-downloads/lean-4.37.1-linux.tar.zst:
+	mkdir -p .tool-cache/native-downloads
+	curl --fail --location --retry 5 --retry-max-time 240 --proto '=https' --tlsv1.2 --max-time 300 --max-filesize 661235214 --output $@.part https://github.com/leanprover/lean4/releases/download/v4.37.1/lean-4.37.1-linux.tar.zst || { rm -f -- $@.part; exit 1; }
+	printf '%s  %s\n' 'dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
+	mv $@.part $@
+
 .tool-cache/native-downloads/codecovcli_11.4.0_linux:
 	mkdir -p .tool-cache/native-downloads
 	curl --fail --location --retry 5 --retry-max-time 240 --proto '=https' --tlsv1.2 --max-time 180 --max-filesize 18466856 --output $@.part https://github.com/codecov/codecov-cli/releases/download/v11.4.0/codecovcli_linux || { rm -f -- $@.part; exit 1; }
@@ -187,7 +193,7 @@ PACKAGE_OPTIONS_locked := --constraints requirements-dev.txt
 PACKAGE_OPTIONS_lowest := --resolution lowest-direct --constraints requirements-dev.txt
 # typeguard 4.8.0 imports a name that CPython 3.16 reports as deprecated, which the tests treat as an error.
 PACKAGE_OPTIONS_newest := --resolution highest --refresh 'typeguard!=4.8.0; python_version >= "3.16"'
-PACKAGE_TESTS := test_command.py test_describe.py test_properties.py test_report_snapshots.py test_strict_json.py
+PACKAGE_TESTS := test_command.py test_describe.py test_properties.py proved_cases.json test_proved_functions.py test_report_snapshots.py test_strict_json.py
 PACKAGE_ROOT := .tool-cache/package-tests
 
 package-lane:
@@ -211,7 +217,7 @@ benchmarks: $(PROJECT_ENVIRONMENT)/bin/python
 	mkdir -p .tool-cache/reports
 	PYTHONPATH=src:tools $(PROJECT_ENVIRONMENT)/bin/python benchmarks/measure.py --output .tool-cache/reports/benchmarks.json
 
-.PHONY: style shell-check semgrep changelog
+.PHONY: style shell-check semgrep proofs changelog
 
 # Spelling, YAML, Markdown, prose and TOML form of every tracked file, and the changelog fragments' names and types.
 style: $(PROJECT_ENVIRONMENT)/bin/python native-tools-check shell-check
@@ -229,6 +235,10 @@ shell-check:
 
 semgrep:
 	bash tools/semgrep_check.sh
+
+# Lean and the proofs unpack to about four gigabytes, so this runs in a workflow of its own.
+proofs: .tool-cache/native-downloads/lean-4.37.1-linux.tar.zst
+	bash tools/lean_proofs.sh
 
 # hadolint on the recipe of the fuzzing image, in its own container without network; a note fails like an error.
 .PHONY: container-recipe

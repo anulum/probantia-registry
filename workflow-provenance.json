@@ -234,6 +234,17 @@
     "licence_expression": "Apache-2.0 OR MIT",
     "licence_texts": "LICENSE-APACHE and LICENSE-MIT in the upstream repository at the release tag; the archive carries none"
   },
+  "lean_archive": {
+    "version": "4.37.1",
+    "release_tag": "v4.37.1",
+    "commit": "6be762c4573d467cf3159beda61a8e74cc269a36",
+    "archive": "lean-4.37.1-linux.tar.zst",
+    "bytes": 661235214,
+    "github_release_digest": "sha256:dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1",
+    "licence_expression": "Apache-2.0",
+    "licence_texts": "LICENSE and LICENSES in the archive; the program is run, not redistributed",
+    "signature": "the release publishes none"
+  },
   "coverage_uploader": {
     "version": "11.4.0",
     "release_tag": "v11.4.0",
@@ -355,7 +366,11 @@
       "site-publication": [
         "github.com:443"
       ],
-      "none": []
+      "none": [],
+      "proofs": [
+        "github.com:443",
+        "release-assets.githubusercontent.com:443"
+      ]
     },
     "audit_mode_kept_for": [
       "publish.yml publish",

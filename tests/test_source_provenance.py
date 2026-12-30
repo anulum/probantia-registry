@@ -112,6 +112,8 @@ def test_actual_source_and_repeated_public_command_are_read_only(candidate: Path
         ("README.md", "-->", "not closed"),
         ("README.md", "<!--", ""),
         ("tools/check_repository_metadata.py", "# ORCID:", "# Identifier:"),
+        ("proofs/Proofs/Describe.lean", "-- ORCID:", "# ORCID:"),
+        ("proofs/lakefile.toml", "# ORCID:", "-- ORCID:"),
         (
             "repository-domain.json.license",
             "Commercial license available",
@@ -228,6 +230,14 @@ def test_markdown_declares_its_licence_on_a_line_or_in_a_comment(candidate: Path
     assert _api(candidate, 0) == []
     page.write_text(f"{before}\nText. <!-- {LICENCE_TAG}: MIT -->\n", encoding="utf-8")
     assert _api(candidate, 2) == [{"path": "README.md", "code": "licence_declaration_conflict"}]
+
+
+def test_a_proof_declares_its_licence_once_in_its_own_comments(candidate: Path) -> None:
+    """Refuse a second declaration behind the comment sign of the language of the proofs."""
+    name = "proofs/Proofs/Describe.lean"
+    path = candidate / name
+    path.write_text(path.read_text(encoding="utf-8") + f"\n-- {LICENCE_TAG}: MIT\n")
+    assert _api(candidate, 2) == [{"path": name, "code": "licence_declaration_conflict"}]
 
 
 def test_real_shebang_and_unicode_source_name_keep_native_header_semantics(candidate: Path) -> None:
