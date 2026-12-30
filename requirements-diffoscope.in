@@ -8,5 +8,5 @@
 
 # Used only when the second build of a release differs from the first. The tool is published as source, so its build
 # backend is part of the lock.
-diffoscope==343
+diffoscope==344
 setuptools==84.2.1
