@@ -1,12 +1,71 @@
 {
-  "capabilities": [],
+  "capabilities": [
+    {
+      "capability_id": "append-only-history",
+      "evidence": {
+        "coverage_scope": "src/probantia_registry",
+        "test_modules": [
+          "tests/test_history.py",
+          "tests/test_history_properties.py",
+          "tests/test_store_command.py"
+        ],
+        "validation_anchor": "append-only-history"
+      },
+      "maturity": "computational_prototype",
+      "module": "probantia_registry.history",
+      "public_entry_points": [
+        "Change",
+        "HistoryReport",
+        "check_history"
+      ],
+      "schema_ids_qualified": []
+    },
+    {
+      "capability_id": "record-store",
+      "evidence": {
+        "coverage_scope": "src/probantia_registry",
+        "test_modules": [
+          "tests/test_event_reference.py",
+          "tests/test_store.py",
+          "tests/test_store_states.py"
+        ],
+        "validation_anchor": "record-store"
+      },
+      "maturity": "computational_prototype",
+      "module": "probantia_registry.store",
+      "public_entry_points": [
+        "Store",
+        "Stored"
+      ],
+      "schema_ids_qualified": []
+    },
+    {
+      "capability_id": "store-validation",
+      "evidence": {
+        "coverage_scope": "src/probantia_registry",
+        "test_modules": [
+          "tests/test_store_command.py",
+          "tests/test_validation.py",
+          "tests/test_validation_properties.py"
+        ],
+        "validation_anchor": "store-validation"
+      },
+      "maturity": "computational_prototype",
+      "module": "probantia_registry.validation",
+      "public_entry_points": [
+        "StoreReport",
+        "validate_store"
+      ],
+      "schema_ids_qualified": []
+    }
+  ],
   "claims": [],
-  "evidence_maturity": "architecture_only",
+  "evidence_maturity": "computational_prototype",
   "lifecycle": "release_or_deployment",
   "qualified_owned_schema_ids": [],
   "repository_name": "PROBANTIA-REGISTRY",
   "source_metadata": {
     "path": "repository-domain.json",
-    "sha256": "34f40a45776e530980b1f4c495bf37bfa59389d97076aeecdf877255127da44e"
+    "sha256": "772be244b3fe3ab5e041edc26d4d0e2f5b25017333425f976577790bd91211bf"
   }
 }

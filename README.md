@@ -35,17 +35,31 @@ Probantia Registry is being built as the append-only, content-addressed record g
 
 Probantia Registry is part of the **Scientific Discovery and Experimentation** group (SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION). The [group and project map](https://github.com/anulum/probantia/blob/main/docs/ecosystem.md) shows the group's seven repositories, their dependencies and where this repository sits.
 
-**What this checkout holds:** the package `probantia-registry`, which prints the declared design and implements none of it, with the repository's validation tooling and documentation. Full foundation qualification is in progress.
+**What this checkout holds:** the package `probantia-registry` with its first capabilities, the store of records, the check of a whole store and the check of its git history, and the repository's validation tooling and documentation. The package is a prototype, and full foundation qualification is in progress.
 
 There is no append, project or withdraw command, no registered record format, and no stored record, roster or public projection.
 
 **What does not exist yet:**
 
-- a record store or its CI;
-- a disposition or intake-provenance record;
+- a CI job that checks a store in this repository;
+- a check of receipts, signatures or the order in time;
+- the effect of a withdrawal, or an intake-provenance record;
 - a roster or public projection;
 - a registered record schema;
 - any stored record.
+
+## The store
+
+A store is a folder in which every record is one file, named by the SHA-256 of its bytes, beside a sidecar that `sha256sum --check` reads. Records are written once and never replaced. A program writes them with `probantia_registry.store`; the command checks a store and its git history:
+
+```text
+probantia-registry store validate records
+probantia-registry store check records HEAD
+```
+
+`validate` reads every file, verifies every edge against its two nodes and names what is absent, repeated or runs in a circle. `check` also compares every commit with its parents and names each record that was ever rewritten, deleted, renamed or replaced by a link, also when a merge hides it. Both list everything they find and exit 0 when the store is sound, 2 for findings and 3 when something could not be read.
+
+There is no list of what must be in a store. A record that was deleted and that nothing names can therefore be seen only in the history. The [store reference](docs/api/store.md) lists every reason and what the checks cannot see.
 
 ## Boundary
 
@@ -61,7 +75,7 @@ There is no append, project or withdraw command, no registered record format, an
 | Roster | Every attempted case in a frozen scope at a registry head, inside a databank or outside it |
 | Public projection | A sealed, generated view with three public states: public body, restricted shown by digest only, and absent |
 
-**Static imports allowed by the design, none of them made yet:** only Probantia Admission and Congruentia Benchmark, for their validators in CI. A dependency between the group's repositories is a pinned local release (a wheel and its digest), never a sibling path or an editable install, and it points one way only.
+**Static imports allowed by the design:** only Probantia Admission and Congruentia Benchmark, for their validators. The package imports the record package of Probantia Admission, which the installer brings with it, and nothing from Congruentia Benchmark yet. A dependency between the group's repositories is a pinned local release (a wheel and its digest), never a sibling path or an editable install, and it points one way only.
 
 **Records read without importing their code:**
 
@@ -88,7 +102,7 @@ Repository controls inspect:
 - native documentation and repository inventory;
 - preflight orchestration.
 
-Metadata declares architecture-only maturity with empty implemented domain capability and claim inventories.
+Metadata declares the maturity of a prototype with three implemented capabilities and an empty claim inventory.
 
 - Use the exact environment in [Contributing](CONTRIBUTING.md).
 - Full CI and preflight belong in CI or in an explicitly admitted pre-push environment.
@@ -102,7 +116,7 @@ None of the planned record schemas is registered or qualified by this foundation
 
 ## Documentation and support
 
-The [documentation](https://anulum.github.io/probantia-registry/) has a tutorial, the command reference and the validation tooling. Read also [Architecture](ARCHITECTURE.md), [support](SUPPORT.md), [security reporting](SECURITY.md) and [citation metadata](CITATION.cff). Each release is archived on Zenodo. The DOI badge links the concept DOI, which always resolves to the newest archived release.
+The [documentation](https://anulum.github.io/probantia-registry/) has two tutorials, the command and store references and the validation tooling. Read also [Architecture](ARCHITECTURE.md), [support](SUPPORT.md), [security reporting](SECURITY.md) and [citation metadata](CITATION.cff). Each release is archived on Zenodo. The DOI badge links the concept DOI, which always resolves to the newest archived release.
 
 **Not claimed:**
 

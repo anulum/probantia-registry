@@ -10,9 +10,14 @@ PROBANTIA-REGISTRY — package description
 
 # Probantia Registry
 
-Probantia Registry is the repository of a planned part of the Probantia evidence programme. This package is architecture only: it implements no capability yet, and it publishes the repository's declared design so that the design can be inspected from the package itself.
+Probantia Registry is the repository of a part of the Probantia evidence programme. This package holds its first capabilities: a store that keeps scientific records as files named by their digests, the check of a whole store, and the check that its git history only ever added records. It is a prototype, and it judges neither what a record says nor any signature.
 
-- The command `probantia-registry describe` prints the declared design as one JSON report: the repository, the lifecycle, the architecture-only maturity, no capability and no claim, the seven planned record schemas, the public remote and the concept DOI. It exits 0 when described, 2 when the packaged descriptor is refused, 3 when it is unavailable or the report cannot be written and 4 for an invalid invocation.
+- The module `probantia_registry.store` writes and reads the nodes and edges of the record graph, references to the events that announced them, and archived bytes. It needs Linux and a file system that can hold a file without a name.
+- The command `probantia-registry store validate` checks every file of a store and holds the records against each other: absent nodes, edges that contradict their nodes, repeated edges, circles and missing decisions.
+- The command `probantia-registry store check` does the same and then compares every commit of the store's git history with its parents. It needs git at `/usr/bin/git`.
+- Both exit 0 when the store is sound, 2 for findings, 3 when the store or its history could not be read or the report cannot be written, and 4 for an invalid invocation.
+- The package reads records with `probantia_admission.record`. It needs `probantia-admission`, from 0.1.0 and below 0.2, which the installer brings with it.
+- The command `probantia-registry describe` prints the declared state as one JSON report: the repository, the lifecycle, the prototype maturity, the implemented capabilities, no claim, no qualified and the seven planned record schemas, the public remote and the concept DOI. It exits 0 when described, 2 when the packaged descriptor is refused, 3 when it is unavailable or the report cannot be written and 4 for an invalid invocation.
 - The planned record schemas are declarations, not registered or qualified formats.
 
 The package makes no claim about any result of the planned capabilities. Source, documentation, the validation gates and the archived releases are in the repository at <https://github.com/anulum/probantia-registry>. The licence is AGPL-3.0-or-later; a commercial licence is available.

@@ -12,7 +12,9 @@ PROBANTIA-REGISTRY — repository foundation
 
 ## Current executable tooling
 
-**What it contains:** the repository's metadata, source-provenance, workflow, dependency-alignment, documentation, inventory and preflight controls.
+**The package** holds three capabilities. [The store](api/store.md) writes and reads one record at a time. The check of a whole store reads every file and holds the records against each other. The check of the history compares every commit with its parents. The modules depend on each other in one direction only: the command, the capabilities, the rules between records, the files, the findings.
+
+**What the tooling contains:** the repository's metadata, source-provenance, workflow, dependency-alignment, documentation, inventory and preflight controls.
 
 **What each control does:** it inspects its fixed, declared local scope.
 
@@ -32,9 +34,19 @@ Foundation qualification is in progress.
 | Roster | Every attempted case | Scope digest and registry head |
 | Public projection | What the public may see | Three states, rights per audience, sealed snapshot digest |
 
+The store holds what is there of these records today: nodes with their parents, freezes and their amendments, attempts, dispositions and receipts, in the form that Probantia Admission defines. The rights field, the journal checkpoint, the signature of an event and every record from the attempt index downwards that is a view or a schema of its own are planned.
+
+## The store in one folder
+
+- **One file, one name.** A file is named by the digest of its bytes, so two writers of one record write the same file, and other bytes cannot take its place unnoticed.
+- **A sidecar beside every file.** It repeats the digest in a form that common tools read, and it makes an interrupted writing visible.
+- **Edges are records.** Whoever wants to know what follows from a record reads the edges; a record never says what came after it.
+- **Events stay outside.** A reference names the event that announced a node. The event does not replace the node.
+- **Two checks, because each sees what the other cannot.** The files show that something named is absent. The history shows that something was there.
+
 ## Isolation
 
-- **Data, not code.** The repository holds records; its code is limited to CI validation, intake provenance, the projection generator and the command that prints the declared design.
+- **Data, not code.** The repository holds records; its code is limited to the store and its checks, intake provenance, the projection generator and the command that prints the declared state.
 - **Low-entropy restricted material** is published only as salted or keyed digests.
 - **Dependencies.** A dependency between the group's repositories is a pinned local release (a wheel and its digest), never a sibling path or an editable install, and it points one way only.
 

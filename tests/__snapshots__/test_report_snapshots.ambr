@@ -4,9 +4,10 @@
   exit 0
   usage: probantia-registry GROUP ARGUMENTS
   groups:
-    describe  print the declared design (architecture only)
+    describe  print the declared state of the project
+    store     check a store of records and its git history
   Run 'probantia-registry GROUP --help' for a group's usage.
-  Exit 0 described, 2 refused, 3 unavailable input, 4 invalid invocation.
+  Exit 0 done or sound, 2 refused or findings, 3 could not be read, 4 invalid invocation.
   
   '''
 # ---
@@ -14,7 +15,7 @@
   '''
   exit 0
   usage: probantia-registry describe
-  Print the declared design as one JSON report; it takes no arguments.
+  Print the declared state as one JSON report; it takes no arguments.
   Exit 0 described, 2 refused, 3 unavailable input, 4 invalid invocation.
   
   '''
@@ -29,7 +30,30 @@
 # name: test_the_report_is_the_recorded_one[describe]
   '''
   exit 0
-  {"capabilities": [], "claims": [], "concept_doi": "10.5281/zenodo.24906279", "distribution": "probantia-registry", "evidence_maturity": "architecture_only", "lifecycle": "release_or_deployment", "planned_owned_schema_ids": ["probantia_registry.record_node.v1", "probantia_registry.freeze_chain.v1", "probantia_registry.attempt_index.v1", "probantia_registry.disposition_event.v1", "probantia_registry.intake_provenance.v1", "probantia_registry.roster.v1", "probantia_registry.public_projection.v1"], "public_remote": "https://github.com/anulum/probantia-registry", "repository": "PROBANTIA-REGISTRY", "statement": "Architecture only: this package describes the repository's declared design. It implements no capability and makes no claim.", "status": "described", "version": "VERSION"}
+  {"capabilities": ["append-only-history", "record-store", "store-validation"], "claims": [], "concept_doi": "10.5281/zenodo.24906279", "distribution": "probantia-registry", "evidence_maturity": "computational_prototype", "lifecycle": "release_or_deployment", "planned_owned_schema_ids": ["probantia_registry.record_node.v1", "probantia_registry.freeze_chain.v1", "probantia_registry.attempt_index.v1", "probantia_registry.disposition_event.v1", "probantia_registry.intake_provenance.v1", "probantia_registry.roster.v1", "probantia_registry.public_projection.v1"], "public_remote": "https://github.com/anulum/probantia-registry", "qualified_owned_schema_ids": [], "repository": "PROBANTIA-REGISTRY", "statement": "Prototype: this package keeps records in a folder and checks the folder and its git history. It has no list of what must be there, judges no result and makes no claim.", "status": "described", "version": "VERSION"}
+  
+  '''
+# ---
+# name: test_the_report_is_the_recorded_one[store --help]
+  '''
+  exit 0
+  usage: probantia-registry store validate STORE
+         probantia-registry store check STORE HEAD [BASE]
+  Exit 0 sound, 2 findings, 3 could not be read, 4 invalid invocation.
+  
+  '''
+# ---
+# name: test_the_report_is_the_recorded_one[store validate no-such-store]
+  '''
+  exit 3
+  {"code": "store_unavailable", "status": "unavailable"}
+  
+  '''
+# ---
+# name: test_the_report_is_the_recorded_one[store validate]
+  '''
+  exit 4
+  {"code": "invalid_arguments", "status": "invalid_invocation"}
   
   '''
 # ---

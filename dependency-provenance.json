@@ -2,10 +2,10 @@
   "format": "probantia-registry.development-dependency-provenance.v1",
   "graph_validation": {
     "all_active_constraints_satisfied": true,
-    "direct_count": 43,
-    "installed_count": 160,
-    "method": "Own current installed METADATA: independent packaging requirement/marker evaluation, fixed-point active-extra closure and all edge/version checks from the 43 direct inputs.",
-    "reachable_count": 160
+    "direct_count": 44,
+    "installed_count": 161,
+    "method": "Own current installed METADATA: independent packaging requirement/marker evaluation, fixed-point active-extra closure and all edge/version checks from the 44 direct inputs.",
+    "reachable_count": 161
   },
   "packages": [
     {
@@ -3465,6 +3465,29 @@
       "version": "4.7.0"
     },
     {
+      "active_dependencies": [],
+      "active_extras": [],
+      "installed_metadata_path": "probantia_admission-0.1.0.dist-info/METADATA",
+      "installed_metadata_sha256": "866d29f87556deb44a2707d408d116cbfa8c9bacd8d819eca94e6dd52ae4a80b",
+      "licence_classifiers": [],
+      "licence_expression": "AGPL-3.0-or-later",
+      "licence_label": null,
+      "name": "probantia-admission",
+      "purpose": "The records of a study: runtime dependency of the package, pinned here for every check.",
+      "requires_dist": [],
+      "requires_python": ">=3.13.16,<3.16",
+      "role": "direct",
+      "source_artifact": {
+        "bytes": 107853,
+        "filename": "probantia_admission-0.1.0-py3-none-any.whl",
+        "kind": "bdist_wheel",
+        "sha256": "50c00f15011a9c8aaaa366044fdd2d74a48be3e59cefe61592ac8254e9de2a13",
+        "url": "https://files.pythonhosted.org/packages/9d/7e/aff7b9e695f0ee18dc006b1f846a32b907ef9bec38e7acfb7703c53759a0/probantia_admission-0.1.0-py3-none-any.whl"
+      },
+      "source_metadata_observation_sha256": "db222d69564a04fc30f3537f531ac971e2aca5b2ef4da0ccdeafc914e094f5e1",
+      "version": "0.1.0"
+    },
+    {
       "active_dependencies": [
         {
           "requirement": "defusedxml (>=0.7.1,<0.8.0)",
@@ -5807,7 +5830,9 @@
     "Executable-file presence does not prove command behaviour.",
     "Hosted workflow execution and complete foundation remain separately qualified."
   ],
-  "runtime_dependencies": [],
+  "runtime_dependencies": [
+    "probantia-admission"
+  ],
   "scope": "Selected development inputs and installed METADATA; not payload integrity or vulnerability qualification.",
   "selection": {
     "console_scripts": [
@@ -5849,11 +5874,11 @@
       ".github/workflows/scorecard.yml": "3b279e379681c90f7b014b01bd50bb79f86400cd8c3029aa3cd5f73887564691",
       ".github/workflows/security-audit.yml": "18f736a3dd1b180ec9ce9a55d3614bb1442ba1701c14e493332c78307c25dcac",
       ".pre-commit-config.yaml": "2524d307d39c249733cd2a38d04c0d2335bad089c1e7f94a6af79e55a1aab42e",
-      "Makefile": "87c9e3da96f6b10d0ac6c24081d5103e22e4e999323f1fcb1dd54b74f0d15206",
+      "Makefile": "c3d14aa2922be237738a869f83a911309093960be5d99982f90172d51ac19b92",
       "native-tool-provenance.json": "6ee7555bbbe7e857747f40c678e148713c9d752a41d863cd612220ab5e0f17d0",
-      "pyproject.toml": "87462a1e7e665de5d72ccbb57e1dfda22e8102a45a6aa5fb633f5151b26d41b0",
-      "requirements-dev.in": "da8547f4b00935150e6c8265d1b12f20580138e1cb4ba64de7bfa50b307dd548",
-      "requirements-dev.txt": "b4710aba7aadd7979d1fd67dac0c917f598b34134162e8f508c60c11373af05d",
+      "pyproject.toml": "deeaec56b80ae84ca68895efd36051dd9628863db0be6246e721ae28683d0a69",
+      "requirements-dev.in": "f4d7c325462d72ee19bd5243a1fc5dca45d73ada031b0ab9d481268db1f23ed9",
+      "requirements-dev.txt": "fa4255894b713fbbf19279ec1749945f5e461a301296cb5d66dc2a9dcfdc12e1",
       "requirements-diffoscope.in": "b75b7c8edc0bc08a3a02a012f1d657c721c2b499add0e0ff56b41b3eb29e81b0",
       "requirements-diffoscope.txt": "861a45f1688970c9c80b7305e43eb44af36d160df7f233857e2bbddeae88733f",
       "requirements-fuzz.in": "c16c093ad410d434533e993ab24f56fb8431ed4326c76550a99b7b0f2456ca7b",
@@ -6022,7 +6047,8 @@
       "inversion-1.0.1.dist-info/METADATA": "a1cc72b3a1dc52df1d7dd1fd83bcb2a339449067d71831f17b0000824934a592",
       "mike-2.2.0.dist-info/METADATA": "3fbf8775d93c211c603140aff8f79bb229b3683a789e0070be334b244501bd4c",
       "verspec-0.2.1.dist-info/METADATA": "ed56970a6e83547c88214391df682e69a03811075edc22b354276c2058ed5e80",
-      "syrupy-8.0.2.dist-info/METADATA": "3bff0df60c38caa5d88c5afd741989f9c36001da67c0325c299799a2ab77d285"
+      "syrupy-8.0.2.dist-info/METADATA": "3bff0df60c38caa5d88c5afd741989f9c36001da67c0325c299799a2ab77d285",
+      "probantia_admission-0.1.0.dist-info/METADATA": "866d29f87556deb44a2707d408d116cbfa8c9bacd8d819eca94e6dd52ae4a80b"
     }
   },
   "source_observation": "Official source-artifact identities retained from the selected graph; every artifact hash occurs in the actual development lock."

@@ -4,12 +4,14 @@
 # © Code 2020–2026 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
-# PROBANTIA-REGISTRY — time the strict JSON reader and writer beside the standard library
-"""Time the package's strict JSON reader and canonical writer beside the standard library.
+# PROBANTIA-REGISTRY — time the strict JSON functions and the check of a store beside the standard library
+"""Time the strict JSON reader, the canonical writer and the check of a store beside the standard library.
 
 Every row is one operation with one implementation on one fixed document. The two implementations are not equivalent:
 the strict reader also refuses duplicate names, fractions, unpaired surrogates and deep nesting, and the canonical writer orders
-names by UTF-16 code unit. The pair shows what those checks cost; it is no comparison of products.
+names by UTF-16 code unit. The check of a store also parses every record and holds the records against each other, where
+the standard library only reads the same files and computes their digests. The pair shows what those checks cost; it is no
+comparison of products. Writing a store is not timed, because it waits for the disk.
 
 The report records the command, the processors the process may use, the load, the frequency governor, the hardware and the
 versions. It states ``isolated: false``: neither a hosted runner nor a shared workstation keeps other work away. A
@@ -19,25 +21,34 @@ figure from one report is valid for that report only.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import platform
 import statistics
 import sys
+import tempfile
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from probantia_admission.payload import Hypothesis, ProtocolFrame, ReplayCapsule
+from probantia_admission.record import ArtifactIdentity, Edge, Node
+
 from command_runner import ChildUnavailableError, run_child
 from probantia_registry import __version__
 from probantia_registry._strict_json import JsonValue, canonical_bytes, parse_strict
+from probantia_registry.store import Store
+from probantia_registry.validation import validate_store
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "json-timing-report.v1"
 #: The number of records in each document.
 RECORDS = (1, 16, 256)
+#: The number of hypotheses in each store.
+HYPOTHESES = (1, 8, 64)
 MAX_BYTES = 1 << 20
 CPU_INFORMATION = Path("/proc/cpuinfo")
 GOVERNOR = Path("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor")
@@ -50,11 +61,11 @@ class Operation:
     Parameters
     ----------
     name : str
-        What the call does: ``read`` or ``write``.
+        What the call does: ``read``, ``write`` or ``validate``.
     implementation : str
         ``package`` or ``standard library``.
     document_bytes : int
-        The size of the document in its canonical form.
+        The size of the document in its canonical form; for ``validate`` of every file of the store.
     call : collections.abc.Callable
         The call without arguments; its result is discarded.
     """
@@ -92,8 +103,61 @@ def document(records: int) -> JsonValue:
     }
 
 
-def operations() -> list[Operation]:
-    """Return every timed call: both implementations of reading and writing for each document.
+def fill_store(root: Path, hypotheses: int) -> None:
+    """Write a sound store, the same on every machine.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        An existing empty folder.
+    hypotheses : int
+        The number of hypotheses; an edge joins each of them to one frame.
+    """
+    author = ArtifactIdentity("json-timing", "1.0.0", "0" * 40, "role-au1")
+    capsule = ReplayCapsule("wheelhouse", "3" * 64, 315532800, "1.0.0")
+    store = Store(root)
+    frame = store.write_record(Node(author, ProtocolFrame("0.1", "1" * 64, "2" * 64, (), capsule)))
+    for index in range(hypotheses):
+        said = Hypothesis(f"Mode {index} is damped.", "One model.", "A review.")
+        made = store.write_record(Node(author, said))
+        store.write_record(Edge(author, "frames", made.sha256, frame.sha256, None))
+
+
+def store_operations(root: Path) -> list[Operation]:
+    """Return the timed calls on one store.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        A store that is not changed any more.
+
+    Returns
+    -------
+    list of Operation
+        The check of the store, and reading the same files with their digests.
+    """
+    files = sorted(path for path in root.glob("*/*"))
+
+    def validate() -> object:
+        return validate_store(root)
+
+    def read_files() -> object:
+        return [hashlib.sha256(path.read_bytes()).digest() for path in files]
+
+    size = sum(path.stat().st_size for path in files)
+    return [
+        Operation("validate", "package", size, validate),
+        Operation("validate", "standard library", size, read_files),
+    ]
+
+
+def operations(folder: Path) -> list[Operation]:
+    """Return every timed call: both implementations of each operation.
+
+    Parameters
+    ----------
+    folder : pathlib.Path
+        An empty folder for the stores, which must stay until the last call.
 
     Returns
     -------
@@ -124,6 +188,11 @@ def operations() -> list[Operation]:
             Operation("write", "package", len(data), write),
             Operation("write", "standard library", len(data), write_standard),
         ]
+    for hypotheses in HYPOTHESES:
+        root = folder / str(hypotheses)
+        root.mkdir()
+        fill_store(root, hypotheses)
+        rows += store_operations(root)
     return rows
 
 
@@ -277,7 +346,11 @@ def report(command: Sequence[str], *, warm_up: int, samples: int, rounds: int) -
         implementation.
     """
     before = os.getloadavg()
-    rows = [measure(row, warm_up=warm_up, samples=samples, rounds=rounds) for row in operations()]
+    with tempfile.TemporaryDirectory() as folder:
+        rows = [
+            measure(row, warm_up=warm_up, samples=samples, rounds=rounds)
+            for row in operations(Path(folder))
+        ]
     return {
         "schema": SCHEMA,
         "command": list(command),
@@ -314,7 +387,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         Zero once the report is written. The process ends with 2 for arguments that are refused and
         with 3 for a report that cannot be written.
     """
-    parser = argparse.ArgumentParser(description="Time the strict JSON reader and writer.")
+    parser = argparse.ArgumentParser(
+        description="Time the strict JSON functions and the check of a store."
+    )
     parser.add_argument("--output", type=Path, required=True, help="the report to write")
     parser.add_argument("--warm-up", type=int, default=50, help="calls not kept per round")
     parser.add_argument("--samples", type=int, default=400, help="calls kept per round")

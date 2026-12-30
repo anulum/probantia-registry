@@ -18,11 +18,13 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from typing import get_args
 
 import pytest
 from jsonschema import Draft202012Validator
 
 from check_repository_metadata import (
+    CAPABILITIES,
     PLANNED_OWNED_SCHEMA_IDS,
     SCOPE,
     capability_invariant_issues,
@@ -30,9 +32,13 @@ from check_repository_metadata import (
     repository_schema,
     validate_repository_metadata,
 )
+from declared_dependencies import DECLARED
 from documentation_policy import CONCEPT_DOI as DOCUMENTED_DOI
 from probantia_registry import __version__, describe
 from probantia_registry.describe import CONCEPT_DOI, DISTRIBUTION, REPOSITORY
+from probantia_registry.event_reference import EVENT_KINDS
+from probantia_registry.findings import REASONS, HistoryCode
+from probantia_registry.history import CHANGE_REASONS
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "tools" / "check_repository_metadata.py"
@@ -46,7 +52,7 @@ INPUTS = (
 )
 
 
-#: A capability entry of the selected shape. This repository declares none, so the maturity cases add this one.
+#: A capability entry of the selected shape that this repository does not declare.
 SAMPLE_CAPABILITY = {
     "capability_id": "example-capability",
     "evidence": {
@@ -150,8 +156,12 @@ def test_schema_generation_is_valid_and_has_no_persistent_mutable_selection() ->
         ("lifecycle", "local_scaffold", []),
         ("public_remote", "https://github.com/anulum/another-project", []),
         ("public_remote", "https://github.com/anulum/PROBANTIA-REGISTRY", []),
-        ("evidence_maturity", "qualified", ["maturity_capability_mismatch"]),
-        ("capabilities", ["run"], []),
+        (
+            "evidence_maturity",
+            "qualified",
+            ["maturity_capability_mismatch", "capability_maturity_exceeds_repository"],
+        ),
+        ("capabilities", ["run"], ["maturity_capability_mismatch"]),
         ("claims", ["equivalent"], []),
         (
             "qualified_owned_schema_ids",
@@ -175,12 +185,16 @@ def test_schema_generation_is_valid_and_has_no_persistent_mutable_selection() ->
         ("tooling_python.development_lock_sha256", "0" * 64, []),
         ("schema_id", "unselected-evidence-format", []),
         ("claims", None, []),
-        ("capabilities", False, []),
-        ("evidence_maturity", "computational_prototype", ["maturity_capability_mismatch"]),
+        ("capabilities", False, ["maturity_capability_mismatch"]),
+        (
+            "evidence_maturity",
+            "architecture_only",
+            ["maturity_capability_mismatch", "capability_maturity_exceeds_repository"],
+        ),
         (
             "capabilities",
-            [SAMPLE_CAPABILITY],
-            ["maturity_capability_mismatch", "capability_maturity_exceeds_repository"],
+            [{**entry, "maturity": "qualified"} for entry in CAPABILITIES],
+            ["capability_maturity_exceeds_repository"],
         ),
     ],
 )
@@ -203,6 +217,18 @@ def test_each_selected_identity_claim_and_toolchain_boundary_refuses(
     assert report["reasons"] == [
         *({"path": INPUTS[0], "code": code} for code in invariants),
         {"path": INPUTS[0], "code": "metadata_not_selected"},
+    ]
+
+
+def test_a_capability_that_is_not_selected_refuses(candidate: Path) -> None:
+    """Refuse another capability also when it has the form that the schema asks for."""
+    target = candidate / INPUTS[0]
+    metadata: dict[str, object] = json.loads(target.read_text())
+    metadata["capabilities"] = [SAMPLE_CAPABILITY]
+    target.write_text(json.dumps(metadata))
+    assert Draft202012Validator(repository_schema()).is_valid(metadata)
+    assert _api_report(candidate, 2)["reasons"] == [
+        {"path": INPUTS[0], "code": "metadata_not_selected"}
     ]
 
 
@@ -475,7 +501,7 @@ def test_codemeta_must_be_the_selection_from_its_inputs(candidate: Path) -> None
         ('["x"]', "runtime_dependencies_not_described"),
         ('["example-needed>=1"]', "runtime_dependencies_not_in_the_descriptor"),
     ):
-        pyproject.write_text(text.replace("dependencies = []", f"dependencies = {declared}"))
+        pyproject.write_text(text.replace(DECLARED, f"dependencies = {declared}"))
         assert _api_report(candidate, 2)["reasons"] == [{"path": "pyproject.toml", "code": code}]
 
 
@@ -503,3 +529,26 @@ def test_the_reference_names_every_code_of_the_command(tmp_path: Path) -> None:
             reported[json.loads(stream.getvalue())["code"]] = str(exit_code)
     page = (ROOT / "docs" / "api" / "describe.md").read_text(encoding="utf-8")
     assert dict(re.findall(r"^\| `(\w+)` \| (\d) \|", page, re.MULTILINE)) == reported
+
+
+def test_the_store_reference_names_every_reason_event_and_code() -> None:
+    """Keep the four tables of the store reference equal to the words of the package, in order."""
+    page = (ROOT / "docs" / "api" / "store.md").read_text(encoding="utf-8")
+    assert _first_column(page, "Reason") == list(REASONS)
+    assert _first_column(page, "Change") == list(CHANGE_REASONS)
+    assert _first_column(page, "Event") == list(EVENT_KINDS)
+    assert _first_column(page, "Code") == [
+        "store_unavailable",
+        "store_too_large",
+        *get_args(HistoryCode.__value__),
+        "invalid_arguments",
+    ]
+
+
+def _first_column(page: str, title: str) -> list[str]:
+    """Return the words in the first column of the one table whose header starts with the title."""
+    [rows] = re.findall(
+        rf"^\| {title} \|.*\n\|[ :|-]+\|\n((?:\| `\w+` \|.*\n)+)", page, re.MULTILINE
+    )
+    words: list[str] = re.findall(r"^\| `(\w+)` \|", rows, re.MULTILINE)
+    return words

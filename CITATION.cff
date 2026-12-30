@@ -6,7 +6,7 @@
 # Contact: www.anulum.li | protoscience@anulum.li
 # PROBANTIA-REGISTRY — repository foundation
 cff-version: 1.2.0
-message: Cite this release when using its architectural material.
+message: Cite this release when you use the package or its architectural material.
 title: Probantia Registry
 version: 0.0.2
 date-released: '2026-12-08'

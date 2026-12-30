@@ -18,10 +18,10 @@ from pathlib import Path
 
 MAX_BYTES = 2_097_152
 SELECTED_INPUTS = {
-    "mkdocs.yml": "eeac5498c634527697a4f292292cb59e03fc1d6041943a19762d7a847287d455",
+    "mkdocs.yml": "ec0c4d63e7fed2b7cd0ce44aecc695f113ea7ef1d6dcaf05e2c69f22bf09f700",
     "tools/documentation_hooks.py": "1c3b9c36dbf88895ecb9f7f4c0e1f17b00444f5a052ab6b28a9755ab5c063ebd",
-    "CITATION.cff": "b4982011bebe350b03eca4067ffff1b86f33a94462f3605ee13912ce92aab22f",
-    ".zenodo.json": "e64bdda4ed7af015e2fbb58277c30e87de17187c76094c21e67ffd22393244cc",
+    "CITATION.cff": "54685a1735e8a7789618e903aff051c52025c568851abc0f301aa71a5229b316",
+    ".zenodo.json": "106624525f2d87bc02f3f576bf29f8baaa58ecaf51c14116d2335553b315d1aa",
 }
 ROOT_DOCUMENTS = frozenset(
     {
@@ -100,6 +100,12 @@ API_MODULES = frozenset(
         "guard_mutation",
         "probantia_registry.describe",
         "probantia_registry.command",
+        "probantia_registry.event_reference",
+        "probantia_registry.findings",
+        "probantia_registry.history",
+        "probantia_registry.store",
+        "probantia_registry.store_command",
+        "probantia_registry.validation",
     }
 )
 #: Documented modules that live in ``benchmarks``; every other bare name is a tool.

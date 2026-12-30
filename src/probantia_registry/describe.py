@@ -4,14 +4,14 @@
 # © Code 2020–2026 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
-# PROBANTIA-REGISTRY — declared design
-"""Describe the repository's declared design, as the package ships it, and claim nothing more.
+# PROBANTIA-REGISTRY — declared state
+"""Describe the repository's declared state, as the package ships it, and claim nothing more.
 
 The package carries the repository descriptor ``repository-domain.json`` as the data file
 ``descriptor.json``. :func:`describe` reads it strictly and checks the fields that bound what the
-package may say: this repository, the architecture-only maturity, no capability, no qualified schema
-and no claim. The description adds the planned record schemas, the public remote and the concept DOI.
-The package implements none of the repository's planned capabilities, and its report says so.
+package may say: this repository, the prototype maturity, the implemented capabilities, no
+qualified schema and no claim. The description adds the planned record schemas, the public remote
+and the concept DOI, and says what the package does not do.
 """
 
 from __future__ import annotations
@@ -25,24 +25,27 @@ from pathlib import Path
 from typing import TextIO
 
 from probantia_registry import __version__
-from probantia_registry._strict_json import StrictJsonError, parse_strict
+from probantia_registry._strict_json import JsonValue, StrictJsonError, parse_strict
 
 __all__ = ["CONCEPT_DOI", "DISTRIBUTION", "REPOSITORY", "DescriptorError", "describe", "main"]
 
-#: The repository whose design the package describes.
+#: The repository whose state the package describes.
 REPOSITORY = "PROBANTIA-REGISTRY"
 #: The distribution and command name.
 DISTRIBUTION = "probantia-registry"
 #: The concept DOI of the repository's Zenodo archive; it resolves to the newest archived release.
 CONCEPT_DOI = "10.5281/zenodo.24906279"
+#: The implemented capabilities; a descriptor that names others is refused.
+CAPABILITIES = ("append-only-history", "record-store", "store-validation")
+MATURITY = "computational_prototype"
 MAX_DESCRIPTOR_BYTES = 65_536
 STATEMENT = (
-    "Architecture only: this package describes the repository's declared design. "
-    "It implements no capability and makes no claim."
+    "Prototype: this package keeps records in a folder and checks the folder and its git history. "
+    "It has no list of what must be there, judges no result and makes no claim."
 )
 _USAGE = (
     "usage: probantia-registry describe\n"
-    "Print the declared design as one JSON report; it takes no arguments.\n"
+    "Print the declared state as one JSON report; it takes no arguments.\n"
     "Exit 0 described, 2 refused, 3 unavailable input, 4 invalid invocation.\n"
 )
 
@@ -68,6 +71,12 @@ class DescriptorError(Exception):
         return self.code
 
 
+def _capability_ids(value: JsonValue | None) -> list[JsonValue]:
+    """Return the identifier of each declared capability, and null for what is no capability."""
+    entries = value if isinstance(value, list) else [None]
+    return [entry.get("capability_id") if isinstance(entry, dict) else None for entry in entries]
+
+
 def describe(data: bytes) -> dict[str, object]:
     """Check one descriptor document and return the description the command prints.
 
@@ -79,9 +88,9 @@ def describe(data: bytes) -> dict[str, object]:
     Returns
     -------
     dict[str, object]
-        The repository, distribution, version, lifecycle, evidence maturity, capabilities,
-        claims, planned record schemas, public remote, concept DOI and the statement that the
-        package is architecture only.
+        The repository, distribution, version, lifecycle, evidence maturity, the identifiers of
+        the capabilities, the claims, the qualified and the planned record schemas, the public
+        remote, the concept DOI and a statement of what the package does.
 
     Raises
     ------
@@ -92,8 +101,8 @@ def describe(data: bytes) -> dict[str, object]:
     --------
     >>> from importlib import resources
     >>> packaged = resources.files("probantia_registry").joinpath("descriptor.json").read_bytes()
-    >>> describe(packaged)["evidence_maturity"]
-    'architecture_only'
+    >>> describe(packaged)["capabilities"]
+    ['append-only-history', 'record-store', 'store-validation']
     >>> describe(b"[]")
     Traceback (most recent call last):
     ...
@@ -110,8 +119,8 @@ def describe(data: bytes) -> dict[str, object]:
     remote = value.get("public_remote")
     bounded = (
         value.get("repository_name") == REPOSITORY
-        and value.get("evidence_maturity") == "architecture_only"
-        and value.get("capabilities") == []
+        and value.get("evidence_maturity") == MATURITY
+        and _capability_ids(value.get("capabilities")) == list(CAPABILITIES)
         and value.get("qualified_owned_schema_ids") == []
         and value.get("claims") == []
     )
@@ -128,9 +137,10 @@ def describe(data: bytes) -> dict[str, object]:
         "distribution": DISTRIBUTION,
         "version": __version__,
         "lifecycle": lifecycle,
-        "evidence_maturity": "architecture_only",
-        "capabilities": [],
+        "evidence_maturity": MATURITY,
+        "capabilities": list(CAPABILITIES),
         "claims": [],
+        "qualified_owned_schema_ids": [],
         "planned_owned_schema_ids": planned,
         "public_remote": remote,
         "concept_doi": CONCEPT_DOI,
@@ -160,7 +170,7 @@ def main(
     output: TextIO | None = None,
     package: Traversable | Path | None = None,
 ) -> int:
-    """Print the declared design and return the exit code.
+    """Print the declared state and return the exit code.
 
     Parameters
     ----------

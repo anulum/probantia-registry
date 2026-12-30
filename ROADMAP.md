@@ -19,11 +19,13 @@ PROBANTIA-REGISTRY — repository foundation
 - native documentation;
 - dedicated validation tools.
 
-**Domain capabilities and claims:** empty.
+**Domain capabilities:** the [store of records](docs/api/store.md), the check of a whole store and the check of its git history, as prototypes.
+
+**Claims:** empty.
 
 ## Capability milestones
 
-1. **Record nodes, freeze chains and attempt indexes** with CI validation.
+1. **Freeze chains and attempt indexes** as views of the stored records, and the CI job that checks the store of this repository.
 2. **Disposition events and intake provenance.**
 3. **Rosters at a registry head** and the **public projection generator,** with the joint withdrawal and restart test.
 

@@ -8,7 +8,7 @@
 
 
 # Development-only tools: static quality, real CLI tests, strict rendering,
-# licensing, dependency security and source inventories. No domain dependencies.
+# licensing, dependency security and source inventories.
 bandit==1.9.4
 basedpyright==1.40.3
 check-wheel-contents==0.6.3
@@ -56,3 +56,6 @@ poetry-core==2.5.0
 
 # Parallel execution for the real public-boundary test suite.
 pytest-xdist==3.9.0
+
+# The package that this one needs at run time, in the version that every check uses.
+probantia-admission==0.1.0

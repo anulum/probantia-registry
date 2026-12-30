@@ -5,10 +5,12 @@
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # PROBANTIA-REGISTRY — package identity
-"""Probantia Registry: the repository's declared design, described by its package.
+"""Probantia Registry: a store of scientific records that only ever grows, and its checks.
 
-The package is architecture only. Its one command, :mod:`probantia_registry.describe`, prints the
-declared design and claims nothing more.
+:mod:`probantia_registry.store` writes and reads records in a folder,
+:mod:`probantia_registry.validation` checks a whole store, and :mod:`probantia_registry.history`
+checks in its git history that records were only added. :mod:`probantia_registry.describe` prints
+the repository's declared state.
 """
 
 __all__ = ["__version__"]

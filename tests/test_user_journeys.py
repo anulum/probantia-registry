@@ -4,8 +4,8 @@
 # © Code 2020–2026 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
-# PROBANTIA-REGISTRY — journeys of a user, a peer system, a visitor and a contributor
-"""Follow four people from their first step to their last, with real commands, files, processes and HTTP.
+# PROBANTIA-REGISTRY — journeys of a user, a peer system, a keeper of records, a visitor and a contributor
+"""Follow five people from their first step to their last, with real commands, files, processes and HTTP.
 
 A journey takes its commands from the page the person reads, so the page and the behaviour cannot drift apart. Every step
 uses what the step before it left behind. Nothing comes from the network: files that the locked environment and the
@@ -28,6 +28,7 @@ from typing import Any
 from urllib.parse import urljoin
 from urllib.request import urlopen
 
+import probantia_admission
 import pytest
 
 from project_environment import environment_executable
@@ -47,12 +48,28 @@ IDENTITY = {
 PEER = """
 import json, sys
 report, design = (json.load(open(name, encoding="utf-8")) for name in sys.argv[1:])
+design["capabilities"] = [entry["capability_id"] for entry in design["capabilities"]]
 pairs = {"repository": "repository_name", "public_remote": "public_remote", "lifecycle": "lifecycle",
          "evidence_maturity": "evidence_maturity", "capabilities": "capabilities", "claims": "claims",
+         "qualified_owned_schema_ids": "qualified_owned_schema_ids",
          "planned_owned_schema_ids": "planned_owned_schema_ids"}
 differing = sorted(name for name, source in pairs.items() if report[name] != design[source])
 print(json.dumps(differing))
 raise SystemExit(1 if differing else 0)
+"""
+#: What the keeper's own program does: it writes a hypothesis, a frame and the edge between them.
+KEEPER = """
+import json, pathlib
+from probantia_admission.payload import Hypothesis, ProtocolFrame, ReplayCapsule
+from probantia_admission.record import ArtifactIdentity, Edge, Node
+from probantia_registry.store import Store
+author = ArtifactIdentity("example-producer", "1.0.0", "0" * 40, "role-a1")
+capsule = ReplayCapsule("wheelhouse", "3" * 64, 315532800, "1.0.0")
+store = Store(pathlib.Path("records"))
+idea = store.write_record(Node(author, Hypothesis("The mode is damped.", "One model.", "A review.")))
+frame = store.write_record(Node(author, ProtocolFrame("0.1", "1" * 64, "2" * 64, (), capsule)))
+edge = store.write_record(Edge(author, "frames", idea.sha256, frame.sha256, None))
+print(json.dumps({"frame": frame.path, "frame_sha256": frame.sha256, "edge": edge.path}))
 """
 
 
@@ -104,12 +121,15 @@ def installed(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, dict[str,
         base,
         {"PATH": "/usr/bin:/bin", "HOME": str(base)},
     )
-    # The index would serve the build backend that pyproject.toml names; the locked environment holds the same files.
+    # The index would serve the build backend that pyproject.toml names, and the release of the record package; the environment of the tests holds the same files.
     packages = next((own / "lib").glob("python3.*/site-packages"))
     locked = next((ENVIRONMENT / "lib").glob("python3.*/site-packages"))
     shutil.copytree(locked / "poetry/core", packages / "poetry/core")
-    for metadata in locked.glob("poetry_core-*.dist-info"):
-        shutil.copytree(metadata, packages / metadata.name)
+    records = Path(probantia_admission.__file__).parent
+    shutil.copytree(records, packages / records.name, ignore=shutil.ignore_patterns("__pycache__"))
+    for name in ("poetry_core", "probantia_admission"):
+        for metadata in locked.glob(f"{name}-*.dist-info"):
+            shutil.copytree(metadata, packages / metadata.name)
     variables = {
         "PATH": f"{own / 'bin'}:/usr/bin:/bin",
         "HOME": str(base),
@@ -160,6 +180,46 @@ def test_a_peer_system_checks_the_report_it_is_handed(
     report["planned_owned_schema_ids"].append("one.more/1")
     (receiver / "report.json").write_text(json.dumps(report), encoding="utf-8")
     assert json.loads(_run(peer, receiver, {}, expected=1).stdout) == ["planned_owned_schema_ids"]
+
+
+def test_a_keeper_of_records_finds_what_somebody_deleted(
+    installed: tuple[Path, dict[str, str], str], tmp_path: Path
+) -> None:
+    """Write a store, commit it and check it with the lines of the README, before and after a deletion."""
+    _, variables, _ = installed
+    variables = {**variables, **IDENTITY}
+    validate, check = _printed_commands("README.md", "The store")
+
+    def reported(line: str, expected: int) -> dict[str, Any]:
+        ended = _run(["/bin/bash", "-c", line], tmp_path, variables, expected=expected)
+        report: dict[str, Any] = json.loads(ended.stdout)
+        return report
+
+    def commit(message: str) -> None:
+        for arguments in (["add", "--all"], ["commit", "--quiet", "--message", message]):
+            _run(["/usr/bin/git", *arguments], tmp_path, variables)
+
+    (tmp_path / "records").mkdir()
+    _run(["/usr/bin/git", "init", "--quiet"], tmp_path, variables)
+    python = str(shutil.which("python", path=variables["PATH"]))
+    written = json.loads(_run([python, "-I", "-c", KEEPER], tmp_path, variables).stdout)
+    commit("records: a hypothesis and its frame")
+    assert reported(validate, 0)["counts"]["nodes"] == 2
+    assert reported(check, 0)["history"]["commits"] == 1
+    for name in (written["frame"], f"{written['frame']}.sha256"):
+        (tmp_path / "records" / name).unlink()
+    [finding] = reported(validate, 2)["findings"]
+    assert finding == {
+        "path": written["edge"],
+        "reason": "absent_node",
+        "about": written["frame_sha256"],
+    }
+    commit("records: tidy up")
+    changes = reported(check, 2)["history"]["changes"]
+    assert [(one["path"], one["reason"]) for one in changes] == [
+        (written["frame"], "deleted"),
+        (f"{written['frame']}.sha256", "deleted"),
+    ]
 
 
 class _Page(HTMLParser):

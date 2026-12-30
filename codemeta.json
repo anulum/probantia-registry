@@ -11,8 +11,8 @@
   ],
   "codeRepository": "https://github.com/anulum/probantia-registry",
   "datePublished": "2026-12-08",
-  "description": "The declared design of an append-only, content-addressed scientific record graph; architecture only, with a describe command.",
-  "developmentStatus": "https://www.repostatus.org/#concept",
+  "description": "A store of scientific records that only ever grows: content-addressed files with sidecars, the checks of a whole store, and the check of its git history.",
+  "developmentStatus": "https://www.repostatus.org/#wip",
   "identifier": "https://doi.org/10.5281/zenodo.24906279",
   "issueTracker": "https://github.com/anulum/probantia-registry/issues",
   "license": "https://spdx.org/licenses/AGPL-3.0-or-later",
@@ -20,7 +20,14 @@
   "programmingLanguage": "Python",
   "runtimePlatform": "Python >=3.13.16,<3.16",
   "softwareHelp": "https://anulum.github.io/probantia-registry/",
-  "softwareRequirements": [],
+  "softwareRequirements": [
+    {
+      "@type": "SoftwareApplication",
+      "identifier": "https://pypi.org/project/probantia-admission/",
+      "name": "probantia-admission",
+      "version": ">=0.1.0,<0.2"
+    }
+  ],
   "url": "https://github.com/anulum/probantia-registry",
   "version": "0.0.2"
 }

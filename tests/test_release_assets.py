@@ -22,6 +22,7 @@ from typing import Any
 
 import pytest
 
+from declared_dependencies import DECLARED
 from release_assets import (
     PUBLISH_PREDICATE,
     PUBLISHER,
@@ -45,6 +46,7 @@ SURFACES = [
     ".zenodo.json",
     "codemeta.json",
     "repository-domain.json",
+    "pylock.dev.toml",
 ]
 
 
@@ -128,7 +130,11 @@ def test_the_sbom_describes_the_release_and_is_reproducible(
         if reference["type"] == "distribution"
     }
     assert files == _digests(manifest)
-    assert document["dependencies"] == [{"ref": component["purl"], "dependsOn": []}]
+    needed = [f"pkg:pypi/{wheel.name}@{wheel.version}" for wheel in read_locked(release)]
+    assert document["dependencies"] == [
+        {"ref": component["purl"], "dependsOn": needed},
+        *({"ref": one, "dependsOn": []} for one in needed),
+    ]
     assert "timestamp" not in json.dumps(document)
     with pytest.raises(ReleaseRefusal) as exists:
         write_sbom(release, dist, manifest, tmp_path / "one")
@@ -140,8 +146,9 @@ def test_the_sbom_names_what_the_package_needs_at_run_time(
 ) -> None:
     """Name a needed package of the real lock with the version and the wheel that were checked."""
     path = release / "pyproject.toml"
-    declared = path.read_text().replace("dependencies = []", 'dependencies = ["packaging>=20"]', 1)
+    declared = path.read_text().replace(DECLARED, 'dependencies = ["packaging>=20"]', 1)
     path.write_text(declared)
+    (release / "pylock.dev.toml").unlink()
     with pytest.raises(ReleaseRefusal) as refused:
         package_sbom(release, *built)
     assert (refused.value.path, refused.value.exit_code) == ("pylock.dev.toml", 3)
@@ -187,13 +194,13 @@ def test_the_sbom_changes_with_any_file(
     ("line", "replacement", "code"),
     [
         (
-            "dependencies = []",
+            DECLARED,
             'dependencies = ["jsonschema"]',
             "runtime_dependencies_not_described",
         ),
         (
-            "dependencies = []",
-            'dependencies = []\noptional-dependencies = {fast = ["orjson"]}',
+            DECLARED,
+            f'{DECLARED}\noptional-dependencies = {{fast = ["orjson"]}}',
             "runtime_dependencies_not_described",
         ),
         ('license = "AGPL-3.0-or-later"', "license = 3", "project_metadata_not_selected"),

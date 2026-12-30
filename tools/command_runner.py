@@ -7,14 +7,14 @@
 # PROBANTIA-REGISTRY — bounded process launcher
 """Launch one source-selected argument vector as a bounded direct child, without a shell.
 
-This module is the repository's only process launcher. The repository controls pass it argument
-vectors chosen by repository source, never by received input. Its two scanner exceptions are
-documented here and nowhere else in the maintained tools.
+This module is the only process launcher of the repository controls; the installed package has one
+of its own. The controls pass it argument vectors chosen by repository source, never by received
+input. Its two scanner exceptions are documented here and nowhere else in the maintained tools.
 """
 
 from __future__ import annotations
 
-import subprocess  # nosec B404  # The repository's single reviewed process launcher.
+import subprocess  # nosec B404  # The controls' single reviewed process launcher.
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import BinaryIO

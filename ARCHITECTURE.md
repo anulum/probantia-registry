@@ -14,17 +14,17 @@ PROBANTIA-REGISTRY — repository foundation
 
 The checkout contains:
 
-- the package `probantia-registry`, whose command prints the declared design;
+- the package `probantia-registry` with the store of records, the check of a whole store and the check of its git history, and a command for both checks and for the declared state;
 - repository validation tooling;
 - dedicated tests;
 - workflow definitions;
 - native documentation.
 
-No domain component of Probantia Registry is implemented yet. The metadata keeps domain capabilities, claims and qualified record formats empty.
+The three capabilities are prototypes. The metadata keeps claims and qualified record formats empty.
 
 ## Intended data flow
 
-1. **Append.** A record is appended with its parents, rights field and journal checkpoint; CI validates it.
+1. **Append.** A record is appended with its parents, rights field and journal checkpoint; CI validates it. The [store](docs/api/store.md) writes a record and checks the whole; the journal checkpoint and the CI job are planned.
 2. **Index.** Freeze chains and attempt indexes link every attempt, refusal and repair.
 3. **Dispose.** Withdrawals and restorations are signed events by the authority named in the trust policy; a restore needs a new admission.
 4. **Project.** A sealed public projection is generated at a registry head for each audience.

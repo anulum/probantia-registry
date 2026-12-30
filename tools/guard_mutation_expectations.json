@@ -71,7 +71,7 @@
       ]
     },
     {
-      "decisions": 13,
+      "decisions": 15,
       "guards": [
         {
           "count": 2,
@@ -87,6 +87,230 @@
       "path": "src/probantia_registry/describe.py",
       "tests": [
         "tests/test_describe.py"
+      ]
+    },
+    {
+      "decisions": 6,
+      "guards": [
+        {
+          "count": 1,
+          "function": "_finished",
+          "kind": "continue"
+        },
+        {
+          "count": 1,
+          "function": "_finished",
+          "kind": "break"
+        }
+      ],
+      "path": "src/probantia_registry/_cycles.py",
+      "tests": [
+        "tests/test_validation.py"
+      ]
+    },
+    {
+      "decisions": 14,
+      "guards": [
+        {
+          "count": 1,
+          "function": "_content",
+          "kind": "return"
+        },
+        {
+          "count": 2,
+          "function": "_folder_of",
+          "kind": "return"
+        },
+        {
+          "count": 1,
+          "function": "_sidecar_findings",
+          "kind": "return"
+        }
+      ],
+      "path": "src/probantia_registry/_entries.py",
+      "tests": [
+        "tests/test_store.py",
+        "tests/test_validation.py"
+      ]
+    },
+    {
+      "guards": [
+        {
+          "count": 2,
+          "function": "Repository.ask",
+          "kind": "raise"
+        }
+      ],
+      "path": "src/probantia_registry/_git.py",
+      "tests": [
+        "tests/test_history.py"
+      ]
+    },
+    {
+      "decisions": 33,
+      "guards": [
+        {
+          "count": 1,
+          "function": "_named_nodes",
+          "kind": "continue"
+        },
+        {
+          "count": 1,
+          "function": "_verified",
+          "kind": "continue"
+        }
+      ],
+      "path": "src/probantia_registry/_graph_rules.py",
+      "tests": [
+        "tests/test_validation.py"
+      ]
+    },
+    {
+      "decisions": 2,
+      "guards": [
+        {
+          "count": 4,
+          "function": "Folder.read",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "Folder.folder",
+          "kind": "raise"
+        }
+      ],
+      "path": "src/probantia_registry/_store_files.py",
+      "tests": [
+        "tests/test_store.py",
+        "tests/test_validation.py"
+      ]
+    },
+    {
+      "guards": [
+        {
+          "count": 3,
+          "function": "_members",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "_digest",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "_one_of",
+          "kind": "return"
+        },
+        {
+          "count": 1,
+          "function": "parse_event_reference",
+          "kind": "raise"
+        }
+      ],
+      "path": "src/probantia_registry/event_reference.py",
+      "tests": [
+        "tests/test_event_reference.py"
+      ]
+    },
+    {
+      "decisions": 3,
+      "guards": [],
+      "path": "src/probantia_registry/findings.py",
+      "tests": [
+        "tests/test_store.py",
+        "tests/test_validation.py"
+      ]
+    },
+    {
+      "decisions": 38,
+      "guards": [
+        {
+          "count": 1,
+          "function": "_altered",
+          "kind": "return"
+        },
+        {
+          "count": 1,
+          "function": "_unpaired",
+          "kind": "return"
+        },
+        {
+          "count": 1,
+          "function": "_commit",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "check_history",
+          "kind": "raise"
+        }
+      ],
+      "path": "src/probantia_registry/history.py",
+      "tests": [
+        "tests/test_history.py"
+      ]
+    },
+    {
+      "decisions": 5,
+      "guards": [
+        {
+          "count": 1,
+          "function": "_require",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
+          "function": "Store.write_original",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
+          "function": "Store.read",
+          "kind": "raise"
+        }
+      ],
+      "path": "src/probantia_registry/store.py",
+      "tests": [
+        "tests/test_store.py"
+      ]
+    },
+    {
+      "decisions": 9,
+      "guards": [
+        {
+          "count": 1,
+          "function": "_unavailable",
+          "kind": "return"
+        },
+        {
+          "count": 2,
+          "function": "main",
+          "kind": "return"
+        }
+      ],
+      "path": "src/probantia_registry/store_command.py",
+      "tests": [
+        "tests/test_store_command.py"
+      ]
+    },
+    {
+      "decisions": 12,
+      "guards": [
+        {
+          "count": 1,
+          "function": "_Reading.names",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "_Reading.read",
+          "kind": "continue"
+        }
+      ],
+      "path": "src/probantia_registry/validation.py",
+      "tests": [
+        "tests/test_validation.py"
       ]
     }
   ]

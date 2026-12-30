@@ -17,10 +17,10 @@ open Proofs.Canonical (Value)
 def repository : String := "PROBANTIA-REGISTRY"
 
 /-- How far the package is. -/
-def maturity : String := "architecture_only"
+def maturity : String := "computational_prototype"
 
 /-- The implemented capabilities. -/
-def capabilities : List String := []
+def capabilities : List String := ["append-only-history", "record-store", "store-validation"]
 
 /-- The schemas that these capabilities own. -/
 def qualified : List String := []

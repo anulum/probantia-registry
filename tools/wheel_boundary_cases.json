@@ -9,9 +9,13 @@
       "files": {},
       "name": "describe",
       "report": {
-        "capabilities": [],
+        "capabilities": [
+          "append-only-history",
+          "record-store",
+          "store-validation"
+        ],
         "claims": [],
-        "evidence_maturity": "architecture_only",
+        "evidence_maturity": "computational_prototype",
         "repository": "PROBANTIA-REGISTRY",
         "status": "described"
       }
@@ -25,6 +29,88 @@
       "exit": 4,
       "files": {},
       "name": "describe-extra-argument",
+      "report": {
+        "code": "invalid_arguments",
+        "status": "invalid_invocation"
+      }
+    },
+    {
+      "argv": [
+        "probantia-registry",
+        "store",
+        "validate",
+        "."
+      ],
+      "exit": 0,
+      "files": {},
+      "name": "store-validate-empty",
+      "report": {
+        "counts": {
+          "edges": 0,
+          "event_references": 0,
+          "nodes": 0,
+          "originals": 0,
+          "unarchived": 0
+        },
+        "findings": [],
+        "status": "sound"
+      }
+    },
+    {
+      "argv": [
+        "probantia-registry",
+        "store",
+        "validate",
+        "."
+      ],
+      "exit": 2,
+      "files": {
+        "notes.txt": "No record.\n"
+      },
+      "name": "store-validate-strange-file",
+      "report": {
+        "counts": {
+          "edges": 0,
+          "event_references": 0,
+          "nodes": 0,
+          "originals": 0,
+          "unarchived": 0
+        },
+        "findings": [
+          {
+            "about": null,
+            "path": "notes.txt",
+            "reason": "unexpected_entry"
+          }
+        ],
+        "status": "findings"
+      }
+    },
+    {
+      "argv": [
+        "probantia-registry",
+        "store",
+        "validate",
+        "absent"
+      ],
+      "exit": 3,
+      "files": {},
+      "name": "store-validate-absent",
+      "report": {
+        "code": "store_unavailable",
+        "status": "unavailable"
+      }
+    },
+    {
+      "argv": [
+        "probantia-registry",
+        "store",
+        "check",
+        "."
+      ],
+      "exit": 4,
+      "files": {},
+      "name": "store-check-without-commit",
       "report": {
         "code": "invalid_arguments",
         "status": "invalid_invocation"

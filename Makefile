@@ -193,7 +193,7 @@ PACKAGE_OPTIONS_locked := --constraints requirements-dev.txt
 PACKAGE_OPTIONS_lowest := --resolution lowest-direct --constraints requirements-dev.txt
 # typeguard 4.8.0 imports a name that CPython 3.16 reports as deprecated, which the tests treat as an error.
 PACKAGE_OPTIONS_newest := --resolution highest --refresh 'typeguard!=4.8.0; python_version >= "3.16"'
-PACKAGE_TESTS := test_command.py test_describe.py test_properties.py proved_cases.json test_proved_functions.py test_report_snapshots.py test_strict_json.py
+PACKAGE_TESTS := git_repositories.py study_records.py test_command.py test_describe.py test_event_reference.py test_history.py test_history_properties.py test_properties.py proved_cases.json test_proved_functions.py test_report_snapshots.py test_store.py test_store_command.py test_store_states.py test_strict_json.py test_validation.py test_validation_properties.py
 PACKAGE_ROOT := .tool-cache/package-tests
 
 package-lane:
@@ -212,7 +212,8 @@ package-tests: package-lane packaging
 	cd $(PACKAGE_ROOT) && TMPDIR=$(CURDIR)/$(PACKAGE_ROOT)/tmp environment/bin/python -I -c 'import pathlib, sysconfig, probantia_registry as package; site = pathlib.Path(sysconfig.get_path("purelib")); raise SystemExit(not pathlib.Path(package.__file__).is_relative_to(site))'
 	cd $(PACKAGE_ROOT) && TMPDIR=$(CURDIR)/$(PACKAGE_ROOT)/tmp environment/bin/python -I -m pytest -q -p no:cacheprovider tests
 
-# One timing report of the strict JSON reader and writer beside the standard library, with the machine's facts.
+# One timing report of the strict JSON reader and writer and of the check of a store beside the standard library, with
+# the machine's facts.
 benchmarks: $(PROJECT_ENVIRONMENT)/bin/python
 	mkdir -p .tool-cache/reports
 	PYTHONPATH=src:tools $(PROJECT_ENVIRONMENT)/bin/python benchmarks/measure.py --output .tool-cache/reports/benchmarks.json

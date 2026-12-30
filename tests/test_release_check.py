@@ -155,7 +155,7 @@ def test_the_first_released_section_needs_a_real_date(release: Path, heading: st
         ("CHANGELOG.md", "## [0.1.0]", "## [90.1.0]"),
         ("CITATION.cff", "\nversion: ", "\nversion: 9"),
         (".zenodo.json", '"version": "', '"version": "9'),
-        ("codemeta.json", '"version": "', '"version": "9'),
+        ("codemeta.json", '\n  "version": "', '\n  "version": "9'),
     ],
 )
 def test_each_surface_mismatch_is_refused_by_name(

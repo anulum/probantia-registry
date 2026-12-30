@@ -13,7 +13,7 @@ build-backend = "poetry.core.masonry.api"
 [project]
 name = "probantia-registry"
 version = "0.0.2"
-description = "The declared design of an append-only, content-addressed scientific record graph; architecture only, with a describe command."
+description = "A store of scientific records that only ever grows: content-addressed files with sidecars, the checks of a whole store, and the check of its git history."
 readme = "docs/package.md"
 requires-python = ">=3.13.16,<3.16"
 license = "AGPL-3.0-or-later"
@@ -24,7 +24,7 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
 ]
-dependencies = []
+dependencies = ["probantia-admission>=0.1.0,<0.2"]
 
 [project.urls]
 Homepage = "https://github.com/anulum/probantia-registry"
@@ -81,6 +81,7 @@ dev = [
     "zizmor==1.34.0",
     "poetry-core==2.5.0",
     "pytest-xdist==3.9.0",
+    "probantia-admission==0.1.0",
 ]
 
 [tool.ruff]
@@ -126,13 +127,18 @@ known_first_party = ["probantia_registry"]
 root_package = "probantia_registry"
 
 [[tool.importlinter.contracts]]
-name = "Probantia Registry: the command above the capability above the strict JSON reader"
+name = "Probantia Registry: the command above the capabilities above their files above the strict JSON reader"
 type = "layers"
 containers = ["probantia_registry"]
 exhaustive = true
 layers = [
     "command",
-    "describe",
+    "describe | store_command",
+    "history | store | validation",
+    "_git | _graph_rules",
+    "_cycles | _entries",
+    "_store_files | event_reference",
+    "_command_report | findings",
     "_strict_json",
 ]
 

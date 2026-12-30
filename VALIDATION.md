@@ -15,8 +15,8 @@ This checkout's repository foundation is under qualification. Another repository
 **Not qualified here:**
 
 - any record schema;
-- any store, roster or projection;
-- any stored record.
+- any roster or projection;
+- any stored record; this repository keeps none yet.
 
 ## Maintained scope
 
@@ -31,6 +31,50 @@ The Python repository controls and their dedicated tests are enrolled in:
 
 **Test surface:** each repository control exposes a public entry point tested on both success and refusal paths.
 
+## Record store
+
+The first implemented capability writes and reads one record at a time: `probantia_registry.store`, with the event references of `probantia_registry.event_reference`.
+
+**What its tests establish** (`tests/test_store.py`, `tests/test_event_reference.py`, `tests/test_store_states.py`):
+
+- each of the 21 kinds of node, an edge of each of the 25 kinds, a reference to each of the six kinds of event and archived bytes are stored once and read back, and `sha256sum` accepts every sidecar;
+- other bytes under a name, another sidecar, a link, a folder, a pipe, a socket, a second name and one byte too many are refused in reading and in writing, and a refused writing changes nothing;
+- a record without its sidecar is not read, and writing the same record again completes it;
+- four programs that write one store at the same time leave each file once;
+- for drawn sequences of writing, damaging and removing, every reading and every writing agree with a model of the files;
+- an event reference is read only in its one form, and no drawn change of its bytes passes for another reference.
+
+**Limits.** That a file and its folder are synchronised with the disk is not shown by a test, because only a crash of the system would show it. The records of the tests are invented.
+
+## Store validation
+
+The second implemented capability is the check of a whole store, `probantia_registry.validation`, run as `probantia-registry store validate`.
+
+**What its tests establish** (`tests/test_validation.py`, `tests/test_validation_properties.py`, `tests/test_store_command.py`):
+
+- an invented study with every kind of node, edge and event is sound, whether the store wrote it or plain file operations did;
+- each reason of the report is given for a fault made for it, with the file, and the whole list of findings is compared each time;
+- each node of the study, taken out alone, is named by every record that holds its digest in a field that names a node;
+- one drawn byte changed anywhere in a sound store, or a file cut short, is always found;
+- the edges on a circle are named, and no others, in drawn graphs and in a ring longer than the interpreter's call depth;
+- a writer that is killed leaves at most a record without its sidecar, which the check names and the same writing completes.
+
+**Limits.** The check has no list of what must be there. It verifies no signature, reads no event, compares no times, and does not derive a receipt from its submission.
+
+## Append-only history
+
+The third implemented capability is the check of a store's git history, `probantia_registry.history`, run with the second as `probantia-registry store check`.
+
+**What its tests establish** (`tests/test_history.py`, `tests/test_history_properties.py`, `tests/test_store_command.py`), all on real repositories:
+
+- a rewrite, a deletion, a renaming, another mode, a link in place of a record, a new file that is no plain file, and a record without its sidecar are each found in the commit that made them;
+- a deletion on a branch is found although the merge brings the record back, and a merge that drops or changes a record by itself is found as well;
+- drawn histories with branches and merges are judged like a plain rule that compares the files of each commit with those of its parents;
+- settings of the user and of the repository, replaced and grafted commits and foreign environment variables hide nothing;
+- a shallow clone, a missing object, an unknown commit, an answer that is too long and a run that takes too long are never called sound.
+
+**Limits.** The check sees one folder and the commits that the repository holds. A record that was never committed leaves no trace. `BASE` is trusted.
+
 ## Local and CI entry points
 
 - **Environment:** the selected interpreter and hash-locked dependencies in [Contributing](CONTRIBUTING.md).
@@ -44,7 +88,7 @@ The Python repository controls and their dedicated tests are enrolled in:
 - **Projections.** A projection is correct only for the rights and audience it was generated for.
 - **Workflows.** A static workflow policy check is not hosted execution.
 
-**Proved statements.** Nine statements about the canonical form, integers, exit codes and the packaged descriptor are proved with Lean, and the tests compare the package with the proved functions on 261 cases. The page `docs/proofs.md` names each statement and what stays outside.
+**Proved statements.** Nine statements about the canonical form, integers, exit codes and the packaged descriptor are proved with Lean, and the tests compare the package with the proved functions on 268 cases. The page `docs/proofs.md` names each statement and what stays outside.
 
 **The maintained repository controls do not establish:**
 

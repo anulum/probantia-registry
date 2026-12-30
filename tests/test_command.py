@@ -20,8 +20,6 @@ from typing import Any
 
 import pytest
 
-import probantia_registry
-from probantia_registry import command
 from probantia_registry.command import main, run
 
 INVALID = {"code": "invalid_arguments", "status": "invalid_invocation"}
@@ -41,7 +39,8 @@ def test_help_lists_the_groups() -> None:
         assert main([flag], output=stream) == 0
         usage = stream.getvalue()
         assert usage.startswith("usage: probantia-registry GROUP ARGUMENTS\n")
-        assert "  describe  print the declared design (architecture only)\n" in usage
+        assert "  describe  print the declared state of the project\n" in usage
+        assert "  store     check a store of records and its git history\n" in usage
 
 
 def test_a_missing_or_unknown_group_is_an_invalid_invocation() -> None:
@@ -64,6 +63,13 @@ def test_the_describe_group_receives_the_remaining_arguments() -> None:
     assert _run(["describe", "now"]) == (4, INVALID)
 
 
+def test_the_store_group_receives_the_remaining_arguments(tmp_path: Path) -> None:
+    """Pass everything after ``store`` to the store command unchanged."""
+    code, report = _run(["store", "validate", str(tmp_path)])
+    assert (code, report["status"]) == (0, "sound")
+    assert _run(["store"]) == _run(["store", "validate"]) == (4, INVALID)
+
+
 def test_a_failing_destination_is_unavailable() -> None:
     """Return 3 or higher when the usage or report cannot be written."""
     closed = io.StringIO()
@@ -83,7 +89,7 @@ def _process(
     command_line = [sys.executable, "-c", PROCESS, *arguments]
     return subprocess.run(
         ["/bin/sh", "-c", 'exec "$@" >&-', "sh", *command_line] if closed else command_line,
-        env={**os.environ, "PYTHONPATH": str(Path(command.__file__).parents[1])},
+        env={**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, sys.path))},
         stdout=output,
         stderr=subprocess.PIPE,
         text=True,
@@ -143,7 +149,7 @@ def test_the_main_function_takes_the_arguments_and_the_output_of_its_process() -
             "import probantia_registry.command as m; raise SystemExit(m.main())",
             "-h",
         ],
-        env={**os.environ, "PYTHONPATH": str(Path(probantia_registry.__file__).parents[1])},
+        env={**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, sys.path))},
         capture_output=True,
         text=True,
         check=False,

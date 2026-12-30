@@ -1,4 +1,20 @@
 {
   "description": "Reviewed equivalent mutants; each entry needs a justification and a reviewer. Empty at the start.",
-  "equivalents": []
+  "equivalents": [
+    {
+      "justification": "The filter leaves out the parts of a record that are no text. The set from which they are taken holds digests only, and what is no text never equals one.",
+      "mutant_id": "src/probantia_registry/_graph_rules.py::_artefacts#decision4::filter0:removed",
+      "reviewer": "Arcane Sapience"
+    },
+    {
+      "justification": "The guard only saves a question to git when every new file came with its partner. Without it the answer of git is read and nothing in it is used, because the list of lonely names is empty.",
+      "mutant_id": "src/probantia_registry/history.py::_unpaired#0::remove",
+      "reviewer": "Arcane Sapience"
+    },
+    {
+      "justification": "The filter leaves out a name whose partner was added in the same commit. Without it git is asked, and the answer names that partner, because a commit holds every file that it adds. So no finding arises either way.",
+      "mutant_id": "src/probantia_registry/history.py::_unpaired#decision1::filter0:removed",
+      "reviewer": "Arcane Sapience"
+    }
+  ]
 }

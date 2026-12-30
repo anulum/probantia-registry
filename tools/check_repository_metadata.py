@@ -34,7 +34,7 @@ LIFECYCLES = ("public_repository", "release_or_deployment")
 LIFECYCLE = "release_or_deployment"
 #: The canonical public remote: the lower-case repository name under the owner account.
 PUBLIC_REMOTE = "https://github.com/anulum/probantia-registry"
-LOCK_SHA256 = "b4710aba7aadd7979d1fd67dac0c917f598b34134162e8f508c60c11373af05d"
+LOCK_SHA256 = "fa4255894b713fbbf19279ec1749945f5e461a301296cb5d66dc2a9dcfdc12e1"
 MAX_INPUT_BYTES = 1_048_576
 
 
@@ -56,9 +56,58 @@ PLANNED_OWNED_SCHEMA_IDS = (
 #: The closed maturity order of design D3; nothing above ``computational_prototype`` exists yet.
 MATURITY_ORDER = ("architecture_only", "computational_prototype")
 #: The packages of this programme that the package needs at run time, by their names.
-RUNTIME_DEPENDENCIES: tuple[str, ...] = ()
+RUNTIME_DEPENDENCIES: tuple[str, ...] = ("probantia-admission",)
 #: The implemented capabilities, selected in source like every other descriptor field.
-CAPABILITIES: tuple[dict[str, object], ...] = ()
+CAPABILITIES: tuple[dict[str, object], ...] = (
+    {
+        "capability_id": "append-only-history",
+        "evidence": {
+            "coverage_scope": "src/probantia_registry",
+            "test_modules": [
+                "tests/test_history.py",
+                "tests/test_history_properties.py",
+                "tests/test_store_command.py",
+            ],
+            "validation_anchor": "append-only-history",
+        },
+        "maturity": "computational_prototype",
+        "module": "probantia_registry.history",
+        "public_entry_points": ["Change", "HistoryReport", "check_history"],
+        "schema_ids_qualified": [],
+    },
+    {
+        "capability_id": "record-store",
+        "evidence": {
+            "coverage_scope": "src/probantia_registry",
+            "test_modules": [
+                "tests/test_event_reference.py",
+                "tests/test_store.py",
+                "tests/test_store_states.py",
+            ],
+            "validation_anchor": "record-store",
+        },
+        "maturity": "computational_prototype",
+        "module": "probantia_registry.store",
+        "public_entry_points": ["Store", "Stored"],
+        "schema_ids_qualified": [],
+    },
+    {
+        "capability_id": "store-validation",
+        "evidence": {
+            "coverage_scope": "src/probantia_registry",
+            "test_modules": [
+                "tests/test_store_command.py",
+                "tests/test_validation.py",
+                "tests/test_validation_properties.py",
+            ],
+            "validation_anchor": "store-validation",
+        },
+        "maturity": "computational_prototype",
+        "module": "probantia_registry.validation",
+        "public_entry_points": ["StoreReport", "validate_store"],
+        "schema_ids_qualified": [],
+    },
+)
 #: Repository maturity follows from the capability inventory, never the reverse.
 EVIDENCE_MATURITY = MATURITY_ORDER[1] if CAPABILITIES else MATURITY_ORDER[0]
 #: The sorted union of every capability's qualified schema identifiers.

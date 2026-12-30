@@ -155,14 +155,14 @@ def nearSchemas : List (Option Value) := near schemas [.string "x", .null, numbe
 def replaced (key : String) (value : Option Value) : List (String × Value) :=
   descriptor.filterMap fun entry => if entry.1 == key then value.map (key, ·) else some entry
 
-/-- A package without schemas of its own does not mention them in its report. -/
+/-- A package that implements nothing does not mention its schemas in the report. -/
 def describeCase (value : Value) : Value :=
   line "describe" value (match Describe.describe value with
     | some report => .object ([("repository", .string report.repository), ("evidence_maturity", .string report.maturity),
         ("capabilities", strings report.capabilities), ("claims", strings report.claims),
         ("lifecycle", .string report.lifecycle), ("planned_owned_schema_ids", strings report.planned),
         ("public_remote", .string report.remote)] ++
-        if report.qualified.isEmpty then [] else [("qualified_owned_schema_ids", strings report.qualified)])
+        if report.capabilities.isEmpty then [] else [("qualified_owned_schema_ids", strings report.qualified)])
     | none => refused "descriptor_not_selected")
 
 /-- Every value once, by its canonical text. -/

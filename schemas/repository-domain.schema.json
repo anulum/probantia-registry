@@ -104,8 +104,9 @@
       "type": "array"
     },
     "domain_runtime_dependencies": {
-      "maxItems": 0,
-      "type": "array"
+      "const": [
+        "probantia-admission"
+      ]
     },
     "evidence_maturity": {
       "enum": [
@@ -152,7 +153,7 @@
           "const": "3.13"
         },
         "development_lock_sha256": {
-          "const": "b4710aba7aadd7979d1fd67dac0c917f598b34134162e8f508c60c11373af05d"
+          "const": "fa4255894b713fbbf19279ec1749945f5e461a301296cb5d66dc2a9dcfdc12e1"
         },
         "supported_range": {
           "const": ">=3.13.16,<3.16"

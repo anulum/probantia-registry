@@ -16,6 +16,7 @@ import resource
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -30,6 +31,7 @@ from codemeta import (
     select_codemeta,
     write_codemeta,
 )
+from declared_dependencies import DECLARED
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUTS = ("pyproject.toml", "CITATION.cff", "repository-domain.json", "codemeta.json")
@@ -73,7 +75,11 @@ def test_the_committed_document_is_the_selection(checkout: Path) -> None:
     assert document["@context"] == CONTEXT
     assert document["developmentStatus"] == DEVELOPMENT_STATUS[EVIDENCE_MATURITY]
     assert document["codeRepository"] == PUBLIC_REMOTE
-    assert document["softwareRequirements"] == []
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    requirements = document["softwareRequirements"]
+    assert isinstance(requirements, list)
+    stated = [one["name"] + one["version"] for one in requirements]
+    assert stated == project["dependencies"]
 
 
 def test_write_reproduces_the_committed_bytes(checkout: Path) -> None:
@@ -100,10 +106,10 @@ def test_the_canonical_form_keeps_text_and_sorts_keys() -> None:
         ('description = "', 'description = "" #', "project_metadata_not_selected"),
         ('license = "AGPL-3.0-or-later"', 'license = "AGPL 3"', "project_metadata_not_selected"),
         ('license = "AGPL-3.0-or-later"', "license = 3", "project_metadata_not_selected"),
-        ("dependencies = []", 'dependencies = ["x"]', "runtime_dependencies_not_described"),
+        (DECLARED, 'dependencies = ["x"]', "runtime_dependencies_not_described"),
         (
-            "dependencies = []",
-            'dependencies = []\noptional-dependencies = {fast = ["x"]}',
+            DECLARED,
+            f'{DECLARED}\noptional-dependencies = {{fast = ["x"]}}',
             "runtime_dependencies_not_described",
         ),
         ("[project.urls]", "[project.links]", "project_links_not_selected"),
@@ -122,7 +128,7 @@ def test_a_runtime_dependency_is_stated_with_its_range(checkout: Path) -> None:
     """State the packages that this one needs at run time, by name and with the accepted versions."""
     _edit(
         checkout / "pyproject.toml",
-        "dependencies = []",
+        DECLARED,
         'dependencies = ["example-needed>=1.2,<2", "another==3"]',
     )
     assert _select(checkout)["softwareRequirements"] == [
@@ -139,9 +145,7 @@ def test_a_runtime_dependency_is_stated_with_its_range(checkout: Path) -> None:
 def test_declared_keywords_are_carried_and_absent_keywords_omitted(checkout: Path) -> None:
     """Carry pyproject keywords as CodeMeta keywords, and state none that are not declared."""
     assert "keywords" not in _select(checkout)
-    _edit(
-        checkout / "pyproject.toml", "dependencies = []", 'dependencies = []\nkeywords = ["a", "b"]'
-    )
+    _edit(checkout / "pyproject.toml", DECLARED, f'{DECLARED}\nkeywords = ["a", "b"]')
     assert _select(checkout)["keywords"] == ["a", "b"]
 
 
@@ -150,8 +154,8 @@ def test_malformed_keywords_are_refused(checkout: Path, keywords: str) -> None:
     """Refuse keywords that are not a list of non-empty strings."""
     _edit(
         checkout / "pyproject.toml",
-        "dependencies = []",
-        f"dependencies = []\nkeywords = {keywords}",
+        DECLARED,
+        f"{DECLARED}\nkeywords = {keywords}",
     )
     assert _refusal(checkout) == ("pyproject.toml", "project_keywords_not_selected")
 
@@ -287,7 +291,7 @@ def test_cli_reports_written_refused_invalid_and_unwritable(checkout: Path) -> N
         {"path": "CITATION.cff", "code": "input_unavailable"}
     ]
     shutil.copyfile(ROOT / "CITATION.cff", checkout / "CITATION.cff")
-    _edit(checkout / "pyproject.toml", "dependencies = []", 'dependencies = ["x"]')
+    _edit(checkout / "pyproject.toml", DECLARED, 'dependencies = ["x"]')
     stream = io.StringIO()
     assert main(["write", "--root", str(checkout)], output=stream) == 2
     assert json.loads(stream.getvalue())["status"] == "refused"

@@ -32,6 +32,7 @@ SURFACES = [
     ".zenodo.json",
     "codemeta.json",
     "repository-domain.json",
+    "pylock.dev.toml",
     ANALYSES,
 ]
 MOMENT = "2026-03-01T01:30:00+02:00"

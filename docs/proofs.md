@@ -14,7 +14,7 @@ Some statements that this documentation makes about the package are proved with 
 
 A proof speaks about a function written in Lean, not about the Python text. Two things join them:
 
-- **The same cases.** The proved functions answer 261 cases, which make up small complete families: for example every order of four keys, or a descriptor with each of its fields left out or replaced by other values. The answers are tracked in `tests/proved_cases.json`. A test gives every case to the functions of the package and compares the answers, on every supported CPython.
+- **The same cases.** The proved functions answer 268 cases, which make up small complete families: for example every order of four keys, or a descriptor with each of its fields left out or replaced by other values. The answers are tracked in `tests/proved_cases.json`. A test gives every case to the functions of the package and compares the answers, on every supported CPython.
 - **The same check for both.** The workflow *Proofs* builds the proofs with a pinned release of Lean, lets Lean compute the answers again and refuses a tracked file that differs.
 
 ## The statements
@@ -29,9 +29,9 @@ The names stand in `proofs/Proofs/`, below the namespace `Proofs`.
 | A report that is not written never lowers the exit code. | `ExitCode.emit_never_lowers` | the command |
 | A report that is not written gives 3 or higher; one that is written keeps the code. | `ExitCode.emit_exact` | the command |
 | The process ends with no less than the command said, and with 3 or higher without its output. | `ExitCode.run_exact` | the installed command |
-| An accepted descriptor names this repository, the maturity `architecture_only`, no capability, no qualified schema and no claim. | `Describe.described_bounded` | `describe` |
+| An accepted descriptor names this repository, the maturity `computational_prototype`, exactly the capabilities that the package implements, no qualified schema and no claim. | `Describe.described_bounded` | `describe` |
 | A descriptor that differs in one of these five fields is refused. | `Describe.other_refused` | `describe` |
-| Every report names this repository, the maturity `architecture_only`, no capability and no claim. | `Describe.report_exact` | `describe` |
+| Every report names this repository, the maturity `computational_prototype`, exactly the implemented capabilities, no qualified schema and no claim. | `Describe.report_exact` | `describe` |
 
 Three of them have a condition, which the package checks by itself:
 

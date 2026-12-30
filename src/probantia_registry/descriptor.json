@@ -1,8 +1,69 @@
 {
-  "capabilities": [],
+  "capabilities": [
+    {
+      "capability_id": "append-only-history",
+      "evidence": {
+        "coverage_scope": "src/probantia_registry",
+        "test_modules": [
+          "tests/test_history.py",
+          "tests/test_history_properties.py",
+          "tests/test_store_command.py"
+        ],
+        "validation_anchor": "append-only-history"
+      },
+      "maturity": "computational_prototype",
+      "module": "probantia_registry.history",
+      "public_entry_points": [
+        "Change",
+        "HistoryReport",
+        "check_history"
+      ],
+      "schema_ids_qualified": []
+    },
+    {
+      "capability_id": "record-store",
+      "evidence": {
+        "coverage_scope": "src/probantia_registry",
+        "test_modules": [
+          "tests/test_event_reference.py",
+          "tests/test_store.py",
+          "tests/test_store_states.py"
+        ],
+        "validation_anchor": "record-store"
+      },
+      "maturity": "computational_prototype",
+      "module": "probantia_registry.store",
+      "public_entry_points": [
+        "Store",
+        "Stored"
+      ],
+      "schema_ids_qualified": []
+    },
+    {
+      "capability_id": "store-validation",
+      "evidence": {
+        "coverage_scope": "src/probantia_registry",
+        "test_modules": [
+          "tests/test_store_command.py",
+          "tests/test_validation.py",
+          "tests/test_validation_properties.py"
+        ],
+        "validation_anchor": "store-validation"
+      },
+      "maturity": "computational_prototype",
+      "module": "probantia_registry.validation",
+      "public_entry_points": [
+        "StoreReport",
+        "validate_store"
+      ],
+      "schema_ids_qualified": []
+    }
+  ],
   "claims": [],
-  "domain_runtime_dependencies": [],
-  "evidence_maturity": "architecture_only",
+  "domain_runtime_dependencies": [
+    "probantia-admission"
+  ],
+  "evidence_maturity": "computational_prototype",
   "lifecycle": "release_or_deployment",
   "owner_group": "SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION",
   "planned_owned_schema_ids": [
@@ -20,7 +81,7 @@
   "tooling_python": {
     "actual_version": "3.13.18",
     "design_baseline": "3.13",
-    "development_lock_sha256": "b4710aba7aadd7979d1fd67dac0c917f598b34134162e8f508c60c11373af05d",
+    "development_lock_sha256": "fa4255894b713fbbf19279ec1749945f5e461a301296cb5d66dc2a9dcfdc12e1",
     "supported_range": ">=3.13.16,<3.16"
   }
 }

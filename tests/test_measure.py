@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
@@ -23,30 +24,51 @@ import pytest
 from command_runner import run_child
 from measure import (
     CPU_INFORMATION,
+    HYPOTHESES,
     RECORDS,
     Operation,
+    fill_store,
     first_value,
     main,
     measure,
     operations,
     revision,
+    store_operations,
     summary,
 )
 from probantia_registry import __version__
+from probantia_registry.validation import StoreReport
 
 ROOT = Path(__file__).resolve().parents[1]
 FEW = ["--warm-up", "1", "--samples", "4", "--rounds", "2"]
 
 
-def test_both_implementations_do_the_same_work() -> None:
+def test_both_implementations_do_the_same_work(tmp_path: Path) -> None:
     """Return the same value and the same bytes from both implementations of every document."""
-    rows = operations()
-    assert len(rows) == 4 * len(RECORDS)
+    rows = operations(tmp_path)
+    assert len(rows) == 4 * len(RECORDS) + 2 * len(HYPOTHESES)
+    assert {row.name for row in rows[4 * len(RECORDS) :]} == {"validate"}
     assert len({(row.name, row.implementation, row.document_bytes) for row in rows}) == len(rows)
+    rows = rows[: 4 * len(RECORDS)]
     for package, standard in zip(rows[::2], rows[1::2], strict=True):
         assert (package.name, package.document_bytes) == (standard.name, standard.document_bytes)
         assert (package.implementation, standard.implementation) == ("package", "standard library")
         assert package.call() == standard.call()
+
+
+def test_a_whole_sound_store_is_checked(tmp_path: Path) -> None:
+    """Time a check that finds nothing, and beside it the digests of exactly the same files."""
+    for hypotheses in HYPOTHESES:
+        root = tmp_path / str(hypotheses)
+        root.mkdir()
+        fill_store(root, hypotheses)
+        package, standard = store_operations(root)
+        assert package.call() == StoreReport(hypotheses + 1, hypotheses, 0, 0, 0, ())
+        files = sorted(path for path in root.rglob("*") if path.is_file())
+        read = [hashlib.sha256(path.read_bytes()).digest() for path in files]
+        assert standard.call() == read and len(read) == 2 * (2 * hypotheses + 1)
+        size = sum(path.stat().st_size for path in files)
+        assert package.document_bytes == standard.document_bytes == size
 
 
 def test_every_call_is_made_and_only_the_kept_ones_are_timed() -> None:
@@ -99,7 +121,7 @@ def test_the_report_names_its_origin(tmp_path: Path) -> None:
     assert machine["processors"] and machine["platform"] and machine["architecture"]
     assert machine["python"].startswith("CPython 3.")
     assert len(machine["load_before"]) == len(machine["load_after"]) == 3
-    assert len(report["rows"]) == 4 * len(RECORDS)
+    assert len(report["rows"]) == 4 * len(RECORDS) + 2 * len(HYPOTHESES)
     for row in report["rows"]:
         order = ["minimum_ns", "p50_ns", "p95_ns", "p99_ns", "maximum_ns"]
         figures = [row[name] for name in order]

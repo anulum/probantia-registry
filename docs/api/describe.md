@@ -8,9 +8,9 @@ Contact: www.anulum.li | protoscience@anulum.li
 PROBANTIA-REGISTRY — describe reference
 -->
 
-# Declared design
+# Declared state
 
-The `describe` group of the [`probantia-registry` command](command.md) prints the repository's declared design as the package ships it: the repository, the distribution and version, the lifecycle, the architecture-only maturity, no capability and no claim, the planned record schemas, the public remote and the concept DOI, with a statement that the package is architecture only. It reads the packaged descriptor strictly and refuses one that names another repository, a capability, a qualified schema or a claim.
+The `describe` group of the [`probantia-registry` command](command.md) prints the repository's declared state as the package ships it: the repository, the distribution and version, the lifecycle, the prototype maturity, the implemented capabilities, no claim, no qualified and the planned record schemas, the public remote and the concept DOI, with a statement of what the package does and does not do. It reads the packaged descriptor strictly and refuses one that names another repository, maturity or capability, a qualified schema or a claim.
 
 ```text
 probantia-registry describe
@@ -20,7 +20,7 @@ It prints one JSON report and exits 0 when described, 2 when the packaged descri
 
 | Code in the report | Exit code | Meaning |
 | --- | --- | --- |
-| `descriptor_not_selected` | 2 | The descriptor names another repository, a capability, a qualified schema or a claim, or one of its fields has another type. |
+| `descriptor_not_selected` | 2 | The descriptor names another repository, maturity or capability, a qualified schema or a claim, or one of its fields has another type. |
 | `descriptor_not_strict_json` | 2 | The descriptor is not strict JSON. |
 | `descriptor_unavailable` | 3 | The package holds no readable descriptor. |
 | `invalid_arguments` | 4 | The command was called with an argument it does not take. |

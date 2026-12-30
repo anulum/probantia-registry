@@ -7,27 +7,29 @@
 # PROBANTIA-REGISTRY — command line
 """Run the ``probantia-registry`` command: one entry point, one subcommand group per part.
 
-The command carries the project's name. Its one group is ``describe``:
+The command carries the project's name. Its two groups are ``describe`` and ``store``:
 
 .. code-block:: text
 
     probantia-registry describe
+    probantia-registry store validate STORE
+    probantia-registry store check STORE HEAD [BASE]
 
-Everything after the group name goes unchanged to the group's own entry point, here
-:func:`probantia_registry.describe.main`. That entry point writes the report and chooses the
-exit code.
+Everything after the group name goes unchanged to the group's own entry point,
+:func:`probantia_registry.describe.main` or :func:`probantia_registry.store_command.main`. That
+entry point writes the report and chooses the exit code.
 """
 
 from __future__ import annotations
 
 import io
-import json
 import os
 import sys
 from collections.abc import Sequence
 from typing import Protocol, TextIO
 
-from probantia_registry import describe
+from probantia_registry import describe, store_command
+from probantia_registry._command_report import emit, invalid_invocation
 
 __all__ = ["main", "run"]
 
@@ -40,25 +42,15 @@ class _Group(Protocol):
         ...
 
 
-_GROUPS: dict[str, _Group] = {"describe": describe.main}
-
-
-def _emit(output: TextIO, text: str, code: int) -> int:
-    """Write and flush the usage or the invocation report; a failing destination gives 3 or higher."""
-    try:
-        output.write(text)
-        output.flush()
-    except (OSError, ValueError):
-        return max(3, code)
-    return code
-
+_GROUPS: dict[str, _Group] = {"describe": describe.main, "store": store_command.main}
 
 _USAGE = (
     "usage: probantia-registry GROUP ARGUMENTS\n"
     "groups:\n"
-    "  describe  print the declared design (architecture only)\n"
+    "  describe  print the declared state of the project\n"
+    "  store     check a store of records and its git history\n"
     "Run 'probantia-registry GROUP --help' for a group's usage.\n"
-    "Exit 0 described, 2 refused, 3 unavailable input, 4 invalid invocation.\n"
+    "Exit 0 done or sound, 2 refused or findings, 3 could not be read, 4 invalid invocation.\n"
 )
 
 
@@ -68,7 +60,7 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
     Parameters
     ----------
     argv : Sequence[str] | None
-        The group name followed by that group's arguments, for example ``describe``.
+        The group name followed by that group's arguments, for example ``store validate STORE``.
         Defaults to the process arguments. ``--help`` prints the groups.
     output : TextIO | None
         Report destination, defaulting to standard output. It is passed on to the group.
@@ -88,11 +80,10 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
     stream = sys.stdout if output is None else output
     arguments = list(sys.argv[1:] if argv is None else argv)
     if arguments in (["--help"], ["-h"]):
-        return _emit(stream, _USAGE, 0)
+        return emit(stream, _USAGE, 0)
     group = _GROUPS.get(arguments[0]) if arguments else None
     if group is None:
-        report = {"code": "invalid_arguments", "status": "invalid_invocation"}
-        return _emit(stream, json.dumps(report, sort_keys=True, ensure_ascii=False) + "\n", 4)
+        return invalid_invocation(stream)
     return group(arguments[1:], output=stream)
 
 
