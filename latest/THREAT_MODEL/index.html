@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Architecture and repository foundation for an append-only scientific record graph and its generated public projection">
+        <meta name="description" content="An append-only store of scientific records, its checks, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling">
       
       
       
@@ -306,6 +306,87 @@
   
   
     <li class="md-nav__item">
+      <a href="../api/store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Store reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/questions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Question reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/chronology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chronology reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api/describe/" class="md-nav__link">
         
   
@@ -368,6 +449,87 @@
     
   
     Tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/keep-a-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Store tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/ask-a-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Question tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/show-the-order/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chronology tutorial
   
 
     
@@ -485,6 +647,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-store" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The store
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#future-domain-inputs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -567,10 +740,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_17" >
         
           
-          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_17" id="__nav_17_label" tabindex="0">
             
   
   
@@ -588,8 +761,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_11">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_17_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_17">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -868,6 +1041,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-store" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The store
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#future-domain-inputs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -933,6 +1117,12 @@ PROBANTIA-REGISTRY — repository foundation
 <p><strong>Received inputs.</strong> Descriptors, dependency receipts and generated inventories cannot nominate an acceptance policy or an executable.</p>
 <p><strong>Bounded checks.</strong> Controls inspect bounded local paths and emit fixed diagnostics.</p>
 <p>Foundation qualification is in progress.</p>
+<h2 id="the-store">The store</h2>
+<p><strong>Files.</strong> Every file of a store is received data. The package opens each folder and file without following a link, reads only regular files with one name and at most 16 MiB, and parses them strictly. A finding names the file and a fixed reason; it repeats digests and names of kinds, never the content of a record. The name of a file that does not belong into a store is repeated in the report, with every byte that is no text escaped.</p>
+<p><strong>History.</strong> The check of the history starts one program, <code>/usr/bin/git</code>, with fixed arguments. The names of commits that a caller gives reach it on its standard input and are never options. The settings of the user and of the machine, replaced commits, grafts and the fetching of missing objects are switched off. The settings of the repository itself stay in force, so check a repository that somebody else prepared in a fresh clone of your own.</p>
+<p><strong>Questions.</strong> An answer is taken from the records of one sound store and shows all of them to whoever may read the store. It is no selection for a public, and it does not say whether a withdrawn record may be used. A record that lies there without a connection is listed, so nobody can hide a result by leaving out an edge. A record that was never written cannot be listed.</p>
+<p><strong>Order.</strong> Whoever writes records can write any time and any anchor tier into them. The answer about the order of a registration and an opening therefore rests on archived evidence only. A tier above the clock and the journal of one computer comes only from a head of a log that the reader names in a file of their own. The signatures of a log are not checked, and two heads of one log are not compared: a reader who trusts a head that nobody published is deceived by it.</p>
+<p><strong>Who may write.</strong> A store has no access control. Whoever may write to the folder can damage it, and the checks then name the damage. Whoever may replace the whole history can also replace what <code>HEAD</code> means; keep the commit that was checked last outside the repository and give it as <code>BASE</code>.</p>
 <h2 id="future-domain-inputs">Future domain inputs</h2>
 <p><strong>Supplied data, with no authority.</strong> The following inputs are treated strictly as supplied data:</p>
 <ul>
@@ -959,7 +1149,7 @@ PROBANTIA-REGISTRY — repository foundation
 <tbody>
 <tr>
 <td>A rewrite of history after a record was cited</td>
-<td>Records are append-only and content-addressed; a correction is a new record</td>
+<td>Records are append-only and content-addressed; a correction is a new record. The <a href="../api/store/">check of the history</a> names every record that was changed, removed or renamed</td>
 </tr>
 <tr>
 <td>A restricted record leaked through a public tombstone or link</td>
@@ -977,6 +1167,8 @@ PROBANTIA-REGISTRY — repository foundation
 </table>
 <h2 id="residuals-named-not-removed">Residuals named, not removed</h2>
 <ul>
+<li><strong>No list of what must exist.</strong> A deleted record that no other record names is seen only in the git history, and one that was never committed is not seen at all.</li>
+<li><strong>One path.</strong> The history of a store that moves to another folder begins there.</li>
 <li><strong>Copies already distributed.</strong> A withdrawal cannot recall copies of a previous public projection.</li>
 </ul>
 <p><strong>Not claimed:</strong> no isolation, physical, statistical, safety or durability guarantee is claimed by this foundation.</p>

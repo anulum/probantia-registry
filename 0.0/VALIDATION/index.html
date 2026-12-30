@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Architecture and repository foundation for an append-only scientific record graph and its generated public projection">
+        <meta name="description" content="An append-only store of scientific records, its checks, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling">
       
       
       
@@ -304,6 +304,87 @@
   
   
     <li class="md-nav__item">
+      <a href="../api/store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Store reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/questions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Question reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/chronology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chronology reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api/describe/" class="md-nav__link">
         
   
@@ -366,6 +447,87 @@
     
   
     Tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/keep-a-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Store tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/ask-a-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Question tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/show-the-order/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chronology tutorial
   
 
     
@@ -476,10 +638,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_17" checked>
         
           
-          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_17" id="__nav_17_label" tabindex="0">
             
   
   
@@ -497,8 +659,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_11">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_17_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_17">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -782,6 +944,61 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#record-store" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Record store
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#store-validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Store validation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#append-only-history" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Append-only history
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#record-queries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Record queries
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#registration-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Registration order
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#local-and-ci-entry-points" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -857,6 +1074,61 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#record-store" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Record store
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#store-validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Store validation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#append-only-history" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Append-only history
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#record-queries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Record queries
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#registration-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Registration order
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#local-and-ci-entry-points" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -910,8 +1182,8 @@ PROBANTIA-REGISTRY — repository foundation
 <p><strong>Not qualified here:</strong></p>
 <ul>
 <li>any record schema;</li>
-<li>any store, roster or projection;</li>
-<li>any stored record.</li>
+<li>any roster or projection;</li>
+<li>any stored record; this repository keeps none yet.</li>
 </ul>
 <h2 id="maintained-scope">Maintained scope</h2>
 <p>The Python repository controls and their dedicated tests are enrolled in:</p>
@@ -923,6 +1195,64 @@ PROBANTIA-REGISTRY — repository foundation
 </ul>
 <p><strong>Coverage target:</strong> full meaningful coverage of every maintained source file.</p>
 <p><strong>Test surface:</strong> each repository control exposes a public entry point tested on both success and refusal paths.</p>
+<h2 id="record-store">Record store</h2>
+<p>The first implemented capability writes and reads one record at a time: <code>probantia_registry.store</code>, with the event references of <code>probantia_registry.event_reference</code>.</p>
+<p><strong>What its tests establish</strong> (<code>tests/test_store.py</code>, <code>tests/test_store_add.py</code>, <code>tests/test_event_reference.py</code>, <code>tests/test_store_states.py</code>):</p>
+<ul>
+<li>each of the 21 kinds of node, an edge of each of the 25 kinds, a reference to each of the six kinds of event and archived bytes are stored once and read back, and <code>sha256sum</code> accepts every sidecar;</li>
+<li>other bytes under a name, another sidecar, a link, a folder, a pipe, a socket, a second name and one byte too many are refused in reading and in writing, and a refused writing changes nothing;</li>
+<li>a record without its sidecar is not read, and writing the same record again completes it;</li>
+<li>four programs that write one store at the same time leave each file once;</li>
+<li>for drawn sequences of writing, damaging and removing, every reading and every writing agree with a model of the files;</li>
+<li>an event reference is read only in its one form, and no drawn change of its bytes passes for another reference;</li>
+<li><code>store add</code> with the files of a whole study makes the same store as plain file operations do, and one refused or missing file keeps every other one out;</li>
+<li>a file that goes away after the check, taken away in a real process at the first writing, ends the command, and the report says what had been written.</li>
+</ul>
+<p><strong>Limits.</strong> That a file and its folder are synchronised with the disk is not shown by a test, because only a crash of the system would show it. The records of the tests are invented.</p>
+<h2 id="store-validation">Store validation</h2>
+<p>The second implemented capability is the check of a whole store, <code>probantia_registry.validation</code>, run as <code>probantia-registry store validate</code>.</p>
+<p><strong>What its tests establish</strong> (<code>tests/test_validation.py</code>, <code>tests/test_validation_properties.py</code>, <code>tests/test_store_command.py</code>):</p>
+<ul>
+<li>an invented study with every kind of node, edge and event is sound, whether the store wrote it or plain file operations did;</li>
+<li>each reason of the report is given for a fault made for it, with the file, and the whole list of findings is compared each time;</li>
+<li>each node of the study, taken out alone, is named by every record that holds its digest in a field that names a node;</li>
+<li>one drawn byte changed anywhere in a sound store, or a file cut short, is always found;</li>
+<li>the edges on a circle are named, and no others, in drawn graphs and in a ring longer than the interpreter's call depth;</li>
+<li>a writer that is killed leaves at most a record without its sidecar, which the check names and the same writing completes.</li>
+</ul>
+<p><strong>Limits.</strong> The check has no list of what must be there. It verifies no signature, reads no event, compares no times, and does not derive a receipt from its submission.</p>
+<h2 id="append-only-history">Append-only history</h2>
+<p>The third implemented capability is the check of a store's git history, <code>probantia_registry.history</code>, run with the second as <code>probantia-registry store check</code>.</p>
+<p><strong>What its tests establish</strong> (<code>tests/test_history.py</code>, <code>tests/test_history_properties.py</code>, <code>tests/test_store_command.py</code>), all on real repositories:</p>
+<ul>
+<li>a rewrite, a deletion, a renaming, another mode, a link in place of a record, a new file that is no plain file, and a record without its sidecar are each found in the commit that made them;</li>
+<li>a deletion on a branch is found although the merge brings the record back, and a merge that drops or changes a record by itself is found as well;</li>
+<li>drawn histories with branches and merges are judged like a plain rule that compares the files of each commit with those of its parents;</li>
+<li>settings of the user and of the repository, replaced and grafted commits and foreign environment variables hide nothing;</li>
+<li>a shallow clone, a missing object, an unknown commit, an answer that is too long and a run that takes too long are never called sound.</li>
+</ul>
+<p><strong>Limits.</strong> The check sees one folder and the commits that the repository holds. A record that was never committed leaves no trace. <code>BASE</code> is trusted.</p>
+<h2 id="record-queries">Record queries</h2>
+<p>The fourth implemented capability answers what became of a hypothesis, what was tried in an experiment and on what a version of a model rests: <code>probantia_registry.questions</code>, run as <code>probantia-registry query</code>.</p>
+<p><strong>What its tests establish</strong> (<code>tests/test_questions.py</code>, <code>tests/test_question_properties.py</code>, <code>tests/test_records.py</code>, <code>tests/test_query_command.py</code>):</p>
+<ul>
+<li>an invented campaign with a supported, a refuted, an undecided, a failed and a never submitted attempt is answered as expectations written by hand say, whichever version of its hypothesis or frame is asked about;</li>
+<li>in drawn stores every hypothesis, frame, request, attempt, verdict, outcome, evaluation, receipt, cost and disposition stands in an answer or among the records that nothing connects;</li>
+<li>in drawn stores the counts equal a second count over the plain JSON files that shares no code with the package, and their parts add up;</li>
+<li>in drawn histories each commit answers like a store that was only ever given the files of that commit;</li>
+<li>a store with a fault, a deletion before or after the commit, a folder that is not the newest state, an unknown digest, a digest of another kind and an unknown model version each give the refusal made for them, and never a part of an answer.</li>
+</ul>
+<p><strong>Limits.</strong> The campaign and the drawn stores are invented. An answer knows no order in time beyond the times that receipts and dispositions state, and does not say whether a record may still be used. A record that nobody wrote is missing without a trace.</p>
+<h2 id="registration-order">Registration order</h2>
+<p>The fifth implemented capability derives whether a forecast was registered before its outcomes were opened, and which anchor tier shows it: <code>probantia_registry.chronology</code>, run as <code>probantia-registry query chronology</code>.</p>
+<p><strong>What its tests establish</strong> (<code>tests/test_chronology.py</code>, <code>tests/test_chronology_properties.py</code>, <code>tests/test_evidence.py</code>, <code>tests/test_log_proof.py</code>):</p>
+<ul>
+<li>in stores on the disk, each of the fifteen grounds is given for a store made for it: among them an old event of another forecast, a proof for another entry, a proof with a wrong or a missing digest, a head that the opening does not name, and a head that nobody trusts;</li>
+<li>every entry of every log with up to 64 entries is followed to its root, over a tree that the tests build in another way than the package follows it;</li>
+<li>in drawn stores, evidence that is taken away never raises the ceiling that Probantia Admission derives from the answer, whatever the evaluator and the custodian are;</li>
+<li>in drawn stores, the answer for all openings together never gives a higher ceiling than the answer for one of them alone, and an opening whose side is not known makes no difference to the ceiling.</li>
+</ul>
+<p><strong>Limits.</strong> The stores, the events and the logs are invented. That a head was published before the opening is the word of the reader, and that an opening was recorded when it happened is the word of the custodian. Signatures of a log are not checked, and two heads of one log are not compared.</p>
 <h2 id="local-and-ci-entry-points">Local and CI entry points</h2>
 <ul>
 <li><strong>Environment:</strong> the selected interpreter and hash-locked dependencies in <a href="../CONTRIBUTING/">Contributing</a>.</li>
@@ -936,7 +1266,7 @@ PROBANTIA-REGISTRY — repository foundation
 <li><strong>Projections.</strong> A projection is correct only for the rights and audience it was generated for.</li>
 <li><strong>Workflows.</strong> A static workflow policy check is not hosted execution.</li>
 </ul>
-<p><strong>Proved statements.</strong> Nine statements about the canonical form, integers, exit codes and the packaged descriptor are proved with Lean, and the tests compare the package with the proved functions on 261 cases. The page <code>docs/proofs.md</code> names each statement and what stays outside.</p>
+<p><strong>Proved statements.</strong> Nine statements about the canonical form, integers, exit codes and the packaged descriptor are proved with Lean, and the tests compare the package with the proved functions on 268 cases. The page <code>docs/proofs.md</code> names each statement and what stays outside.</p>
 <p><strong>The maintained repository controls do not establish:</strong></p>
 <ul>
 <li>domain correctness;</li>

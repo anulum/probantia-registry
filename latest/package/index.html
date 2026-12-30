@@ -6,14 +6,14 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Architecture and repository foundation for an append-only scientific record graph and its generated public projection">
+        <meta name="description" content="An append-only store of scientific records, its checks, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling">
       
       
       
         <link rel="canonical" href="https://anulum.github.io/probantia-registry/0.0/package/">
       
       
-        <link rel="prev" href="../tutorials/first-report/">
+        <link rel="prev" href="../tutorials/show-the-order/">
       
       
         <link rel="next" href="../THREAT_MODEL/">
@@ -306,6 +306,87 @@
   
   
     <li class="md-nav__item">
+      <a href="../api/store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Store reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/questions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Question reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/chronology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chronology reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api/describe/" class="md-nav__link">
         
   
@@ -368,6 +449,87 @@
     
   
     Tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/keep-a-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Store tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/ask-a-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Question tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/show-the-order/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chronology tutorial
   
 
     
@@ -486,10 +648,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_17" >
         
           
-          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_17" id="__nav_17_label" tabindex="0">
             
   
   
@@ -507,8 +669,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_11">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_17_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_17">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -795,9 +957,17 @@ PROBANTIA-REGISTRY — package description
 -->
 
 <h1 id="probantia-registry">Probantia Registry</h1>
-<p>Probantia Registry is the repository of a planned part of the Probantia evidence programme. This package is architecture only: it implements no capability yet, and it publishes the repository's declared design so that the design can be inspected from the package itself.</p>
+<p>Probantia Registry is the repository of a part of the Probantia evidence programme. This package holds its first capabilities: a store that keeps scientific records as files named by their digests, the check of a whole store, the check that its git history only ever added records, questions to the records, and the order of a registration and an opening. It is a prototype, and it judges neither what a record says nor any signature.</p>
 <ul>
-<li>The command <code>probantia-registry describe</code> prints the declared design as one JSON report: the repository, the lifecycle, the architecture-only maturity, no capability and no claim, the seven planned record schemas, the public remote and the concept DOI. It exits 0 when described, 2 when the packaged descriptor is refused, 3 when it is unavailable or the report cannot be written and 4 for an invalid invocation.</li>
+<li>The module <code>probantia_registry.store</code> writes and reads the nodes and edges of the record graph, references to the events that announced them, and archived bytes. It needs Linux and a file system that can hold a file without a name.</li>
+<li>The command <code>probantia-registry store add</code> takes files with records, event references or archived bytes into a store, all of them or, when one is refused, none.</li>
+<li>The command <code>probantia-registry store validate</code> checks every file of a store and holds the records against each other: absent nodes, edges that contradict their nodes, repeated edges, circles and missing decisions.</li>
+<li>The command <code>probantia-registry store check</code> does the same and then compares every commit of the store's git history with its parents. It needs git at <code>/usr/bin/git</code>.</li>
+<li>The command <code>probantia-registry query</code> says what became of a hypothesis, what was tried in an experiment and on what a version of a model rests, today or at an earlier commit. Failures, refusals and verdicts against the hypothesis stand in every answer. A store with a fault gives none. It exits 0 for an answer and 2 when the store cannot give one.</li>
+<li>The command <code>probantia-registry query chronology</code> derives whether a forecast was registered before its outcomes were opened, from archived evidence and from a file in which the reader names the published heads of logs. An order that the evidence does not show stays unresolved, whatever the records say about themselves.</li>
+<li>The three <code>store</code> commands exit 0 when everything was added or the store is sound, 2 for a refused file or for findings, 3 when a file, the store or its history could not be read or the report cannot be written, and 4 for an invalid invocation.</li>
+<li>The package reads records with <code>probantia_admission.record</code>. It needs <code>probantia-admission</code>, from 0.1.0 and below 0.2, which the installer brings with it.</li>
+<li>The command <code>probantia-registry describe</code> prints the declared state as one JSON report: the repository, the lifecycle, the prototype maturity, the implemented capabilities, no claim, no qualified and the seven planned record schemas, the public remote and the concept DOI. It exits 0 when described, 2 when the packaged descriptor is refused, 3 when it is unavailable or the report cannot be written and 4 for an invalid invocation.</li>
 <li>The planned record schemas are declarations, not registered or qualified formats.</li>
 </ul>
 <p>The package makes no claim about any result of the planned capabilities. Source, documentation, the validation gates and the archived releases are in the repository at <a href="https://github.com/anulum/probantia-registry">https://github.com/anulum/probantia-registry</a>. The licence is AGPL-3.0-or-later; a commercial licence is available.</p>

@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Architecture and repository foundation for an append-only scientific record graph and its generated public projection">
+        <meta name="description" content="An append-only store of scientific records, its checks, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling">
       
       
       
@@ -307,6 +307,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-store-in-one-folder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The store in one folder
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#isolation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -397,6 +408,87 @@
   
   
     <li class="md-nav__item">
+      <a href="../api/store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Store reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/questions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Question reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/chronology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chronology reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api/describe/" class="md-nav__link">
         
   
@@ -459,6 +551,87 @@
     
   
     Tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/keep-a-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Store tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/ask-a-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Question tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/show-the-order/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chronology tutorial
   
 
     
@@ -567,10 +740,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_17" >
         
           
-          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_17" id="__nav_17_label" tabindex="0">
             
   
   
@@ -588,8 +761,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_11">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_17_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_17">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -879,6 +1052,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-store-in-one-folder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The store in one folder
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#isolation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -929,7 +1113,8 @@ PROBANTIA-REGISTRY — repository foundation
 
 <h1 id="repository-architecture">Repository architecture</h1>
 <h2 id="current-executable-tooling">Current executable tooling</h2>
-<p><strong>What it contains:</strong> the repository's metadata, source-provenance, workflow, dependency-alignment, documentation, inventory and preflight controls.</p>
+<p><strong>The package</strong> holds five capabilities. <a href="../api/store/">The store</a> writes and reads one record at a time, and its command takes files from outside. The check of a whole store reads every file and holds the records against each other. The check of the history compares every commit with its parents. <a href="../api/questions/">Questions</a> find what became of a hypothesis, an experiment or a model version, today or at an earlier commit. <a href="../api/chronology/">The order</a> of a registration and an opening is derived from archived evidence and from the heads of logs that the reader trusts. The modules depend on each other in one direction only: the command, the order, the questions, the checks, the rules between records, the files, the findings.</p>
+<p><strong>What the tooling contains:</strong> the repository's metadata, source-provenance, workflow, dependency-alignment, documentation, inventory and preflight controls.</p>
 <p><strong>What each control does:</strong> it inspects its fixed, declared local scope.</p>
 <p><strong>What received metadata cannot do:</strong> select another acceptance policy or grant domain authority.</p>
 <p>Foundation qualification is in progress.</p>
@@ -980,9 +1165,18 @@ PROBANTIA-REGISTRY — repository foundation
 </tr>
 </tbody>
 </table>
+<p>The store holds what is there of these records today: nodes with their parents, freezes and their amendments, attempts, dispositions and receipts, in the form that Probantia Admission defines. The rights field, the journal checkpoint, the signature of an event and every record from the attempt index downwards that is a view or a schema of its own are planned.</p>
+<h2 id="the-store-in-one-folder">The store in one folder</h2>
+<ul>
+<li><strong>One file, one name.</strong> A file is named by the digest of its bytes, so two writers of one record write the same file, and other bytes cannot take its place unnoticed.</li>
+<li><strong>A sidecar beside every file.</strong> It repeats the digest in a form that common tools read, and it makes an interrupted writing visible.</li>
+<li><strong>Edges are records.</strong> Whoever wants to know what follows from a record reads the edges; a record never says what came after it.</li>
+<li><strong>Events stay outside.</strong> A reference names the event that announced a node. The event does not replace the node.</li>
+<li><strong>Two checks, because each sees what the other cannot.</strong> The files show that something named is absent. The history shows that something was there.</li>
+</ul>
 <h2 id="isolation">Isolation</h2>
 <ul>
-<li><strong>Data, not code.</strong> The repository holds records; its code is limited to CI validation, intake provenance, the projection generator and the command that prints the declared design.</li>
+<li><strong>Data, not code.</strong> The repository holds records; its code is limited to the store and its checks, intake provenance, the projection generator and the command that prints the declared state.</li>
 <li><strong>Low-entropy restricted material</strong> is published only as salted or keyed digests.</li>
 <li><strong>Dependencies.</strong> A dependency between the group's repositories is a pinned local release (a wheel and its digest), never a sibling path or an editable install, and it points one way only.</li>
 </ul>

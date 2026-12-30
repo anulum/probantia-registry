@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Architecture and repository foundation for an append-only scientific record graph and its generated public projection">
+        <meta name="description" content="An append-only store of scientific records, its checks, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling">
       
       
       
@@ -306,6 +306,87 @@
   
   
     <li class="md-nav__item">
+      <a href="../api/store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Store reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/questions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Question reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/chronology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chronology reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api/describe/" class="md-nav__link">
         
   
@@ -467,6 +548,87 @@
   
   
     <li class="md-nav__item">
+      <a href="../tutorials/keep-a-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Store tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/ask-a-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Question tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/show-the-order/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chronology tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../package/" class="md-nav__link">
         
   
@@ -556,10 +718,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_17" >
         
           
-          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_17" id="__nav_17_label" tabindex="0">
             
   
   
@@ -577,8 +739,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_11">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_17_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_17">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -909,7 +1071,7 @@ PROBANTIA-REGISTRY — what is proved about the package
 <p>Some statements that this documentation makes about the package are proved with <a href="https://lean-lang.org/">Lean</a> for every input, and not only tried on examples. This page names each of them, the function of the package that it is about, and what the proofs leave open.</p>
 <p>A proof speaks about a function written in Lean, not about the Python text. Two things join them:</p>
 <ul>
-<li><strong>The same cases.</strong> The proved functions answer 261 cases, which make up small complete families: for example every order of four keys, or a descriptor with each of its fields left out or replaced by other values. The answers are tracked in <code>tests/proved_cases.json</code>. A test gives every case to the functions of the package and compares the answers, on every supported CPython.</li>
+<li><strong>The same cases.</strong> The proved functions answer 268 cases, which make up small complete families: for example every order of four keys, or a descriptor with each of its fields left out or replaced by other values. The answers are tracked in <code>tests/proved_cases.json</code>. A test gives every case to the functions of the package and compares the answers, on every supported CPython.</li>
 <li><strong>The same check for both.</strong> The workflow <em>Proofs</em> builds the proofs with a pinned release of Lean, lets Lean compute the answers again and refuses a tracked file that differs.</li>
 </ul>
 <h2 id="the-statements">The statements</h2>
@@ -954,7 +1116,7 @@ PROBANTIA-REGISTRY — what is proved about the package
 <td>the installed command</td>
 </tr>
 <tr>
-<td>An accepted descriptor names this repository, the maturity <code>architecture_only</code>, no capability, no qualified schema and no claim.</td>
+<td>An accepted descriptor names this repository, the maturity <code>computational_prototype</code>, exactly the capabilities that the package implements, no qualified schema and no claim.</td>
 <td><code>Describe.described_bounded</code></td>
 <td><code>describe</code></td>
 </tr>
@@ -964,7 +1126,7 @@ PROBANTIA-REGISTRY — what is proved about the package
 <td><code>describe</code></td>
 </tr>
 <tr>
-<td>Every report names this repository, the maturity <code>architecture_only</code>, no capability and no claim.</td>
+<td>Every report names this repository, the maturity <code>computational_prototype</code>, exactly the implemented capabilities, no qualified schema and no claim.</td>
 <td><code>Describe.report_exact</code></td>
 <td><code>describe</code></td>
 </tr>

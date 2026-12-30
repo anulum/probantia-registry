@@ -6,14 +6,14 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Architecture and repository foundation for an append-only scientific record graph and its generated public projection">
+        <meta name="description" content="An append-only store of scientific records, its checks, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling">
       
       
       
         <link rel="canonical" href="https://anulum.github.io/probantia-registry/0.0/api/describe/">
       
       
-        <link rel="prev" href="../command/">
+        <link rel="prev" href="../chronology/">
       
       
         <link rel="next" href="../../proofs/">
@@ -64,7 +64,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#declared-design" class="md-skip">
+        <a href="#declared-state" class="md-skip">
           Skip to content
         </a>
       
@@ -303,6 +303,87 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Store reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../questions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Question reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../chronology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chronology reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -495,6 +576,87 @@
   
   
     <li class="md-nav__item">
+      <a href="../../tutorials/keep-a-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Store tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/ask-a-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Question tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/show-the-order/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chronology tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../package/" class="md-nav__link">
         
   
@@ -584,10 +746,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_17" >
         
           
-          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_17" id="__nav_17_label" tabindex="0">
             
   
   
@@ -605,8 +767,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_11">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_17_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_17">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -961,8 +1123,8 @@ Contact: www.anulum.li | protoscience@anulum.li
 PROBANTIA-REGISTRY — describe reference
 -->
 
-<h1 id="declared-design">Declared design</h1>
-<p>The <code>describe</code> group of the <a href="../command/"><code>probantia-registry</code> command</a> prints the repository's declared design as the package ships it: the repository, the distribution and version, the lifecycle, the architecture-only maturity, no capability and no claim, the planned record schemas, the public remote and the concept DOI, with a statement that the package is architecture only. It reads the packaged descriptor strictly and refuses one that names another repository, a capability, a qualified schema or a claim.</p>
+<h1 id="declared-state">Declared state</h1>
+<p>The <code>describe</code> group of the <a href="../command/"><code>probantia-registry</code> command</a> prints the repository's declared state as the package ships it: the repository, the distribution and version, the lifecycle, the prototype maturity, the implemented capabilities, no claim, no qualified and the planned record schemas, the public remote and the concept DOI, with a statement of what the package does and does not do. It reads the packaged descriptor strictly and refuses one that names another repository, maturity or capability, a qualified schema or a claim.</p>
 <pre><code class="language-text">probantia-registry describe
 </code></pre>
 <p>It prints one JSON report and exits 0 when described, 2 when the packaged descriptor is refused, 3 when it is unavailable or the report cannot be written and 4 for an invalid invocation. The report's <code>status</code> says which.</p>
@@ -978,7 +1140,7 @@ PROBANTIA-REGISTRY — describe reference
 <tr>
 <td><code>descriptor_not_selected</code></td>
 <td>2</td>
-<td>The descriptor names another repository, a capability, a qualified schema or a claim, or one of its fields has another type.</td>
+<td>The descriptor names another repository, maturity or capability, a qualified schema or a claim, or one of its fields has another type.</td>
 </tr>
 <tr>
 <td><code>descriptor_not_strict_json</code></td>
@@ -1006,12 +1168,12 @@ PROBANTIA-REGISTRY — describe reference
 <a id="probantia_registry.describe"></a>
     <div class="doc doc-contents first">
 
-        <p>Describe the repository's declared design, as the package ships it, and claim nothing more.</p>
+        <p>Describe the repository's declared state, as the package ships it, and claim nothing more.</p>
 <p>The package carries the repository descriptor <code>repository-domain.json</code> as the data file
 <code>descriptor.json</code>. :func:<code>describe</code> reads it strictly and checks the fields that bound what the
-package may say: this repository, the architecture-only maturity, no capability, no qualified schema
-and no claim. The description adds the planned record schemas, the public remote and the concept DOI.
-The package implements none of the repository's planned capabilities, and its report says so.</p>
+package may say: this repository, the prototype maturity, the implemented capabilities, no
+qualified schema and no claim. The description adds the planned record schemas, the public remote
+and the concept DOI, and says what the package does not do.</p>
 
 
 
@@ -1206,9 +1368,9 @@ The package implements none of the repository's planned capabilities, and its re
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The repository, distribution, version, lifecycle, evidence maturity, capabilities,
-claims, planned record schemas, public remote, concept DOI and the statement that the
-package is architecture only.</p>
+                <p>The repository, distribution, version, lifecycle, evidence maturity, the identifiers of
+the capabilities, the claims, the qualified and the planned record schemas, the public
+remote, the concept DOI and a statement of what the package does.</p>
               </div>
             </td>
           </tr>
@@ -1242,8 +1404,8 @@ package is architecture only.</p>
 <p><span class="doc-section-title">Examples:</span></p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">importlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">resources</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">packaged</span> <span class="o">=</span> <span class="n">resources</span><span class="o">.</span><span class="n">files</span><span class="p">(</span><span class="s2">"probantia_registry"</span><span class="p">)</span><span class="o">.</span><span class="n">joinpath</span><span class="p">(</span><span class="s2">"descriptor.json"</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">describe</span><span class="p">(</span><span class="n">packaged</span><span class="p">)[</span><span class="s2">"evidence_maturity"</span><span class="p">]</span>
-<span class="go">'architecture_only'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">describe</span><span class="p">(</span><span class="n">packaged</span><span class="p">)[</span><span class="s2">"capabilities"</span><span class="p">]</span>
+<span class="go">['append-only-history', 'record-queries', 'record-store', 'registration-order', 'store-validation']</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">describe</span><span class="p">(</span><span class="sa">b</span><span class="s2">"[]"</span><span class="p">)</span>
 <span class="gt">Traceback (most recent call last):</span>
 <span class="c">...</span>
@@ -1266,7 +1428,7 @@ package is architecture only.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Print the declared design and return the exit code.</p>
+        <p>Print the declared state and return the exit code.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>

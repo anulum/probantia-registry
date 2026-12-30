@@ -29,6 +29,10 @@
          <lastmod>2026-12-30</lastmod>
     </url>
     <url>
+         <loc>https://anulum.github.io/probantia-registry/0.0/api/chronology/</loc>
+         <lastmod>2026-12-30</lastmod>
+    </url>
+    <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/api/command/</loc>
          <lastmod>2026-12-30</lastmod>
     </url>
@@ -37,7 +41,27 @@
          <lastmod>2026-12-30</lastmod>
     </url>
     <url>
+         <loc>https://anulum.github.io/probantia-registry/0.0/api/questions/</loc>
+         <lastmod>2026-12-30</lastmod>
+    </url>
+    <url>
+         <loc>https://anulum.github.io/probantia-registry/0.0/api/store/</loc>
+         <lastmod>2026-12-30</lastmod>
+    </url>
+    <url>
+         <loc>https://anulum.github.io/probantia-registry/0.0/tutorials/ask-a-store/</loc>
+         <lastmod>2026-12-30</lastmod>
+    </url>
+    <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/tutorials/first-report/</loc>
+         <lastmod>2026-12-30</lastmod>
+    </url>
+    <url>
+         <loc>https://anulum.github.io/probantia-registry/0.0/tutorials/keep-a-store/</loc>
+         <lastmod>2026-12-30</lastmod>
+    </url>
+    <url>
+         <loc>https://anulum.github.io/probantia-registry/0.0/tutorials/show-the-order/</loc>
          <lastmod>2026-12-30</lastmod>
     </url>
     <url>

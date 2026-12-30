@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Architecture and repository foundation for an append-only scientific record graph and its generated public projection">
+        <meta name="description" content="An append-only store of scientific records, its checks, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling">
       
       
       
@@ -314,6 +314,87 @@
   
   
     <li class="md-nav__item">
+      <a href="api/store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Store reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/questions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Question reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="api/chronology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chronology reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="api/describe/" class="md-nav__link">
         
   
@@ -376,6 +457,87 @@
     
   
     Tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="tutorials/keep-a-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Store tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="tutorials/ask-a-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Question tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="tutorials/show-the-order/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chronology tutorial
   
 
     
@@ -484,10 +646,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_17" >
         
           
-          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_17" id="__nav_17_label" tabindex="0">
             
   
   
@@ -505,8 +667,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_11">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_17_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_17">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -793,10 +955,10 @@ PROBANTIA-REGISTRY — repository foundation
 -->
 
 <h1 id="probantia-registry">Probantia Registry</h1>
-<p>Probantia Registry is being built as the append-only, content-addressed record graph of the group's science, with signed dispositions, intake provenance, rosters and a generated public projection. Its current executable surface is the package <code>probantia-registry</code>, whose command prints the declared design, and repository validation tooling. It has no append, project or withdraw command, no registered record format and no stored record.</p>
+<p>Probantia Registry is being built as the append-only, content-addressed record graph of the group's science, with signed dispositions, intake provenance, rosters and a generated public projection. Its current executable surface is the package <code>probantia-registry</code>, which holds the <a href="api/store/">store of records</a>, the check of a whole store, the check of its git history, <a href="api/questions/">questions</a> to its records and the <a href="api/chronology/">order of a registration and an opening</a>, and repository validation tooling. It has no project or withdraw command, no registered record format and no stored record.</p>
 <p>Records are never edited or deleted, and a restricted record's existence is omitted where its disclosure is not authorised.</p>
 <p>Probantia Registry is part of the <strong>Scientific Discovery and Experimentation</strong> group (SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION). The <a href="https://github.com/anulum/probantia/blob/main/docs/ecosystem.md">group and project map</a> shows the group's seven repositories, their dependencies and where this repository sits.</p>
-<p>Read the <a href="tutorials/first-report/">tutorial</a>, <a href="ARCHITECTURE/">Architecture</a>, <a href="validation-tooling/">validation tooling</a>, <a href="THREAT_MODEL/">data boundaries</a> and the <a href="adr/0001-repository-boundary/">repository boundary decision</a>.</p>
+<p>Read the <a href="tutorials/first-report/">tutorial</a>, the <a href="tutorials/keep-a-store/">store tutorial</a>, the <a href="tutorials/ask-a-store/">question tutorial</a>, the <a href="tutorials/show-the-order/">chronology tutorial</a>, <a href="ARCHITECTURE/">Architecture</a>, <a href="validation-tooling/">validation tooling</a>, <a href="THREAT_MODEL/">data boundaries</a> and the <a href="adr/0001-repository-boundary/">repository boundary decision</a>.</p>
 
 
 

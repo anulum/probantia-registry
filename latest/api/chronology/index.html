@@ -1,0 +1,3136 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="An append-only store of scientific records, its checks, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling">
+      
+      
+      
+        <link rel="canonical" href="https://anulum.github.io/probantia-registry/0.0/api/chronology/">
+      
+      
+        <link rel="prev" href="../questions/">
+      
+      
+        <link rel="next" href="../describe/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/anulum_logo.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Chronology reference - Probantia Registry</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <meta name="tdm-reservation" content="1"><style>.md-copyright{color:var(--md-footer-fg-color--light)}.md-typeset a{text-decoration:underline}.md-typeset pre>code{white-space:pre-wrap;overflow-wrap:anywhere}:root,[data-md-color-scheme=default]{--md-code-hl-comment-color:#5c6670;--md-code-hl-generic-color:#5c6670;--md-code-hl-operator-color:#5c6670;--md-code-hl-punctuation-color:#5c6670;--md-code-hl-variable-color:#5c6670}</style></head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#the-order-of-a-registration-and-an-opening" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Probantia Registry" class="md-header__button md-logo" aria-label="Probantia Registry" data-md-component="logo">
+      
+  <img src="../../assets/anulum_logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Probantia Registry
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Chronology reference
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Probantia Registry" class="md-nav__button md-logo" aria-label="Probantia Registry" data-md-component="logo">
+      
+  <img src="../../assets/anulum_logo.png" alt="logo">
+
+    </a>
+    Probantia Registry
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ARCHITECTURE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../validation-tooling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation tooling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../command/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Store reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../questions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Question reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chronology reference
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chronology reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-shows-an-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What shows an order
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-has-to-lie-in-the-store" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What has to lie in the store
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-reader-brings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the reader brings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-answer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The answer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-grounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The grounds
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-answer-does-not-say" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the answer does not say
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The report
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.chronology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        chronology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.chronology.Chronology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chronology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.chronology.OpeningOrder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OpeningOrder
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.chronology.Trust" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trust
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.chronology.TrustedHead" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TrustedHead
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.chronology.chronology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        chronology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.chronology.parse_trust" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        parse_trust
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evidence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.evidence.ClockReading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ClockReading
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.evidence.JournalPosition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JournalPosition
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.evidence.LogHead" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LogHead
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.evidence.LogInclusion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LogInclusion
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.evidence.evidence_bytes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evidence_bytes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.evidence.parse_evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        parse_evidence
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../describe/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Describe reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../proofs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What is proved
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/first-report/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/keep-a-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Store tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/ask-a-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Question tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/show-the-order/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chronology tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../package/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Package description
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../THREAT_MODEL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data and authority boundaries
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/0001-repository-boundary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository boundary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_17" >
+        
+          
+          <label class="md-nav__link" for="__nav_17" id="__nav_17_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contribution and support
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_17_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_17">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Contribution and support
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../CONTRIBUTING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../CODE_OF_CONDUCT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributor conduct
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../GOVERNANCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../MAINTAINERS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Maintainers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../CONTRIBUTORS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../SUPPORT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Support
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../SECURITY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reporting a concern
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../VALIDATION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation scope
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-shows-an-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What shows an order
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-has-to-lie-in-the-store" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What has to lie in the store
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-reader-brings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the reader brings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-answer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The answer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-grounds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The grounds
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-answer-does-not-say" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the answer does not say
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The report
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.chronology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        chronology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.chronology.Chronology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chronology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.chronology.OpeningOrder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OpeningOrder
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.chronology.Trust" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trust
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.chronology.TrustedHead" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TrustedHead
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.chronology.chronology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        chronology
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.chronology.parse_trust" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        parse_trust
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evidence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.evidence.ClockReading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ClockReading
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.evidence.JournalPosition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JournalPosition
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.evidence.LogHead" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LogHead
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.evidence.LogInclusion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LogInclusion
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.evidence.evidence_bytes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        evidence_bytes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.evidence.parse_evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        parse_evidence
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<!--
+SPDX-License-Identifier: AGPL-3.0-or-later
+Commercial license available
+© Concepts 1996–2026 Miroslav Šotek. All rights reserved.
+© Code 2020–2026 Miroslav Šotek. All rights reserved.
+ORCID: 0009-0009-3560-0851
+Contact: www.anulum.li | protoscience@anulum.li
+PROBANTIA-REGISTRY — chronology reference
+-->
+
+<h1 id="the-order-of-a-registration-and-an-opening">The order of a registration and an opening</h1>
+<p>A forecast counts for more when it was registered before anybody saw the outcomes. A submission to <a href="https://github.com/anulum/probantia-admission">Probantia Admission</a> states how that is known: an anchor tier, and whether the order is resolved. This part of the package derives both from a <a href="../store/">store</a>, so that nobody states more than the evidence shows:</p>
+<pre><code class="language-text">probantia-registry query chronology STORE FORECAST TRUST [COMMIT]
+</code></pre>
+<ul>
+<li><code>FORECAST</code> is the digest of the record of the forecast.</li>
+<li><code>TRUST</code> is a file of yours, outside the store. It is described <a href="#what-the-reader-brings">below</a>.</li>
+<li>With <code>COMMIT</code> the answer is that of the store as it stood at that commit.</li>
+</ul>
+<h2 id="what-shows-an-order">What shows an order</h2>
+<table>
+<thead>
+<tr>
+<th>Evidence</th>
+<th>Order</th>
+<th>Tier</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two readings of the steady clock of one computer within one start of it</td>
+<td>by the reading</td>
+<td><code>author_clock</code></td>
+</tr>
+<tr>
+<td>Two numbers of one journal within one start of it</td>
+<td>by the number</td>
+<td><code>same_host_hub_sequence</code></td>
+</tr>
+<tr>
+<td>The registration is an entry of a log under a head, and the opening names this head</td>
+<td>the registration came first, because the opening could not name a head that did not exist yet</td>
+<td>the tier that you grant the head</td>
+</tr>
+</tbody>
+</table>
+<p>Everything else leaves the order open. A time of day orders nothing, whatever wrote it. Two starts of a computer or of a journal count anew, so their numbers are not compared.</p>
+<h2 id="what-has-to-lie-in-the-store">What has to lie in the store</h2>
+<ul>
+<li><strong>The events.</strong> The reference beside a forecast or an opening names an event by digest. The bytes of the event are archived as an original. The event has to name the same record and to say the same about it, and the event of an opening has to name the event of the registration. Without that, an old event of something else could stand for the registration.</li>
+<li><strong>The evidence.</strong> The anchor of the reference names one of four small documents, archived in the same way: a clock reading, a journal position, an inclusion in a log, or the head of a log. <code>evidence_bytes</code> writes them and <code>parse_evidence</code> reads them.</li>
+<li><strong>The head that the opening names.</strong> For a log, the anchor inside the record of the opening names the document of the head. It has to be the very head under which the registration was included.</li>
+</ul>
+<p>The entries of a log are the bytes of the events. The tree over them is that of RFC 6962, and the proof is followed as RFC 9162 describes it.</p>
+<h2 id="what-the-reader-brings">What the reader brings</h2>
+<p>No store can show that the head of a log was published. The reader names the heads that they got from the place of publication:</p>
+<pre><code class="language-json">{
+  &quot;event_edition&quot;: &quot;example.event.v1&quot;,
+  &quot;heads&quot;: [
+    {
+      &quot;root_sha256&quot;: &quot;5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9&quot;,
+      &quot;tree_size&quot;: 1284,
+      &quot;tier&quot;: &quot;external_independent&quot;
+    }
+  ]
+}
+</code></pre>
+<ul>
+<li><code>event_edition</code> is the value of <code>schema</code> in the events that are accepted.</li>
+<li><code>tier</code> is <code>external_independent</code> for a head that was published outside the organisation, and <code>isolated_internal_anchor</code> for one that was put where the author cannot write.</li>
+</ul>
+<p>A head that is not in the file shows nothing. The tier that a record states for its own anchor counts for nothing.</p>
+<h2 id="the-answer">The answer</h2>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>opening</code></td>
+<td><code>sealed_until_after_registration</code> when every opening is shown to have come later, <code>opened_before_registration</code> when one is shown to have come first, <code>missing</code> without any opening, and null when it is not known</td>
+</tr>
+<tr>
+<td><code>anchor_tier</code></td>
+<td>The weakest tier among the openings; <code>author_clock</code> as soon as one of them has no shown order</td>
+</tr>
+<tr>
+<td><code>chronology_order</code></td>
+<td><code>resolved</code> when the order is shown for every opening, else <code>unresolved</code></td>
+</tr>
+<tr>
+<td><code>openings</code></td>
+<td>Every opening with its own side and tier, or with the ground that kept its order from being shown and the digest to which the ground belongs</td>
+</tr>
+</tbody>
+</table>
+<p>An outcome that was opened for another forecast is open for this one too. So the answer counts every opening that shares an outcome with an opening of this forecast.</p>
+<p>While the order is unresolved, the ceiling of a claim is the same whatever a submission says about the opening. A piece of evidence that is taken away never makes a claim stronger.</p>
+<h2 id="the-grounds">The grounds</h2>
+<table>
+<thead>
+<tr>
+<th>Ground</th>
+<th>What is missing or wrong</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>no_event</code></td>
+<td>The store has no reference to an event beside the record.</td>
+</tr>
+<tr>
+<td><code>event_absent</code></td>
+<td>The bytes of the event are not archived.</td>
+</tr>
+<tr>
+<td><code>event_refused</code></td>
+<td>The event has another form or another edition.</td>
+</tr>
+<tr>
+<td><code>event_disagrees</code></td>
+<td>The event names another record or says something else about it.</td>
+</tr>
+<tr>
+<td><code>evidence_absent</code></td>
+<td>The document that an anchor names is not archived.</td>
+</tr>
+<tr>
+<td><code>evidence_refused</code></td>
+<td>The document is none of the four.</td>
+</tr>
+<tr>
+<td><code>evidence_of_another_event</code></td>
+<td>The document speaks of another event.</td>
+</tr>
+<tr>
+<td><code>evidence_not_comparable</code></td>
+<td>The two events have evidence of different kinds, or a head stands where the place of an event is needed.</td>
+</tr>
+<tr>
+<td><code>another_boot</code></td>
+<td>The two readings belong to two starts of a computer.</td>
+</tr>
+<tr>
+<td><code>another_journal</code></td>
+<td>The two numbers belong to two journals.</td>
+</tr>
+<tr>
+<td><code>journal_began_anew</code></td>
+<td>The two numbers belong to two starts of one journal.</td>
+</tr>
+<tr>
+<td><code>same_moment</code></td>
+<td>The two readings or numbers are equal.</td>
+</tr>
+<tr>
+<td><code>another_head</code></td>
+<td>The opening names something else than the head that covers the registration.</td>
+</tr>
+<tr>
+<td><code>proof_fails</code></td>
+<td>The inclusion does not lead to the root of its head.</td>
+</tr>
+<tr>
+<td><code>head_not_trusted</code></td>
+<td>The reader did not name the head.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-the-answer-does-not-say">What the answer does not say</h2>
+<ul>
+<li>That a head was published before the opening is the word of the reader who trusts it.</li>
+<li>That the record of an opening was written when the outcomes were opened is the word of their custodian. How far the custodian stands from the author is weighed by the ceiling, not here.</li>
+<li>Signatures of a log are not checked, and two heads of one log are not compared with each other.</li>
+<li>An opening that nobody recorded is missing without a trace.</li>
+</ul>
+<h2 id="the-report">The report</h2>
+<p>The command prints one line of JSON, as for the <a href="../questions/#the-report">questions</a>. Three codes are its own:</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Exit code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>other_node_kind</code></td>
+<td>2</td>
+<td>The digest belongs to a record that is no forecast.</td>
+</tr>
+<tr>
+<td><code>missing_field</code>, <code>invalid_value</code> and the other refusals of a document</td>
+<td>2</td>
+<td>The file <code>TRUST</code> has another form.</td>
+</tr>
+<tr>
+<td><code>not_regular_file</code>, <code>not_single_link</code>, <code>file_too_large</code></td>
+<td>2</td>
+<td>The file <code>TRUST</code> is a link, a pipe or a folder, has a second name, or is longer than 16 MiB.</td>
+</tr>
+<tr>
+<td><code>trust_unavailable</code></td>
+<td>3</td>
+<td>The file <code>TRUST</code> cannot be read.</td>
+</tr>
+</tbody>
+</table>
+
+
+<div class="doc doc-object doc-module">
+
+
+
+<a id="probantia_registry.chronology"></a>
+    <div class="doc doc-contents first">
+
+        <p>Derive from a store whether a forecast was registered before its outcomes were opened.</p>
+<p>A submission states an anchor tier and whether the order is resolved. Here both follow from
+evidence: from two readings of one clock, from two numbers of one journal, or from the head of a
+log that covers the registration and that the opening names. The opening could not name a head that
+did not exist yet, so the registration came first.</p>
+<p>Which heads were published, and where, no store can show. The reader names the heads that they got
+from the place of publication, and only these count. An order that cannot be shown stays
+unresolved, whatever the records say about themselves.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">probantia_admission.payload</span><span class="w"> </span><span class="kn">import</span> <span class="n">Forecast</span><span class="p">,</span> <span class="n">Hypothesis</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">probantia_admission.record</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArtifactIdentity</span><span class="p">,</span> <span class="n">Node</span><span class="p">,</span> <span class="n">record_sha256</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">identity</span> <span class="o">=</span> <span class="n">ArtifactIdentity</span><span class="p">(</span><span class="s2">"example-producer"</span><span class="p">,</span> <span class="s2">"1.0.0"</span><span class="p">,</span> <span class="s2">"0"</span> <span class="o">*</span> <span class="mi">40</span><span class="p">,</span> <span class="s2">"role-a1"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">node</span> <span class="o">=</span> <span class="n">Node</span><span class="p">(</span><span class="n">identity</span><span class="p">,</span> <span class="n">Forecast</span><span class="p">(</span><span class="s2">"a"</span> <span class="o">*</span> <span class="mi">64</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="s2">"b"</span> <span class="o">*</span> <span class="mi">64</span><span class="p">,</span> <span class="s2">"role-a1"</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">records</span> <span class="o">=</span> <span class="n">Records</span><span class="p">({</span><span class="n">record_sha256</span><span class="p">(</span><span class="n">node</span><span class="p">):</span> <span class="n">node</span><span class="p">},</span> <span class="p">{})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">found</span> <span class="o">=</span> <span class="n">chronology</span><span class="p">(</span><span class="n">records</span><span class="p">,</span> <span class="n">record_sha256</span><span class="p">(</span><span class="n">node</span><span class="p">),</span> <span class="n">Trust</span><span class="p">(</span><span class="s2">"example.event.v1"</span><span class="p">,</span> <span class="p">()))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">found</span><span class="o">.</span><span class="n">opening</span><span class="p">,</span> <span class="n">found</span><span class="o">.</span><span class="n">anchor_tier</span><span class="p">,</span> <span class="n">found</span><span class="o">.</span><span class="n">chronology_order</span>
+<span class="go">('missing', 'author_clock', 'unresolved')</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="probantia_registry.chronology.Chronology" class="doc doc-heading">
+            <code>Chronology</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>What a submission about a forecast may say about its registration and its opening.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.chronology.Chronology.forecast_sha256">forecast_sha256</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The record of the forecast.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.chronology.Chronology.opening">opening</span></code></td>
+            <td>
+                  <code><span title="probantia_admission.ceiling.Opening">Opening</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>missing</code> without any opening, <code>opened_before_registration</code> when one is shown to have
+come first, <code>sealed_until_after_registration</code> when all came later, and <code>None</code> when
+that is not known.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.chronology.Chronology.anchor_tier">anchor_tier</span></code></td>
+            <td>
+                  <code><span title="probantia_admission.payload.AnchorTier">AnchorTier</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The weakest tier among the openings.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.chronology.Chronology.chronology_order">chronology_order</span></code></td>
+            <td>
+                  <code><span title="probantia_admission.ceiling.ChronologyOrder">ChronologyOrder</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>resolved</code> only when the order is shown for every opening.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.chronology.Chronology.openings">openings</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<a class="autorefs autorefs-internal" title="OpeningOrder
+
+
+  
+      dataclass
+   (probantia_registry.chronology.OpeningOrder)" href="#probantia_registry.chronology.OpeningOrder">OpeningOrder</a>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Every opening of the forecast, and every opening of the same outcomes for another
+forecast, in the order of their digests.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="probantia_registry.chronology.OpeningOrder" class="doc doc-heading">
+            <code>OpeningOrder</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>What is known about the registration of the forecast and one opening of its outcomes.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.chronology.OpeningOrder.opening_sha256">opening_sha256</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The record of the opening.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.chronology.OpeningOrder.opening">opening</span></code></td>
+            <td>
+                  <code><span title="probantia_admission.ceiling.Opening">Opening</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>On which side of the registration it lies, or <code>None</code> when that is not shown.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.chronology.OpeningOrder.anchor_tier">anchor_tier</span></code></td>
+            <td>
+                  <code><span title="probantia_admission.payload.AnchorTier">AnchorTier</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The tier of the evidence that shows it; <code>author_clock</code> when nothing does.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.chronology.OpeningOrder.ground">ground</span></code></td>
+            <td>
+                  <code><span title="probantia_registry.chronology.Ground">Ground</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Why the order is not shown.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.chronology.OpeningOrder.about">about</span></code></td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The digest of the record, event or evidence to which the ground belongs.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="probantia_registry.chronology.Trust" class="doc doc-heading">
+            <code>Trust</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>What the reader of a store accepts from outside of it.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.chronology.Trust.event_edition">event_edition</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The value of <code>schema</code> in the events that are accepted.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.chronology.Trust.heads">heads</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<a class="autorefs autorefs-internal" title="TrustedHead
+
+
+  
+      dataclass
+   (probantia_registry.chronology.TrustedHead)" href="#probantia_registry.chronology.TrustedHead">TrustedHead</a>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The published heads.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="probantia_registry.chronology.TrustedHead" class="doc doc-heading">
+            <code>TrustedHead</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>A head of a log that the reader got from the place where it was published.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.chronology.TrustedHead.head">head</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="LogHead
+
+
+  
+      dataclass
+   (probantia_registry.evidence.LogHead)" href="#probantia_registry.evidence.LogHead">LogHead</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The size and the root.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.chronology.TrustedHead.tier">tier</span></code></td>
+            <td>
+                  <code><span title="probantia_registry.chronology.HeadTier">HeadTier</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>external_independent</code> when the head was published outside the organisation, and
+<code>isolated_internal_anchor</code> when it was put where the author cannot write.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="probantia_registry.chronology.chronology" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">chronology</span><span class="p">(</span><span class="n">records</span><span class="p">:</span> <span class="n">Records</span><span class="p">,</span> <span class="n">forecast_sha256</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">trust</span><span class="p">:</span> <span class="n">Trust</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Chronology</span></code>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Derive the order of a registration and of every opening that could have informed it.</p>
+<p>An outcome that was opened for another forecast is open for this one too. So the openings of
+other forecasts count when they share an outcome with an opening of this one.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>records</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Records
+
+
+  
+      dataclass
+   (probantia_registry.records.Records)" href="../questions/#probantia_registry.records.Records">Records</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The records of a sound store, from :func:<code>probantia_registry.records.read_records</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>forecast_sha256</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The digest of the forecast.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>trust</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Trust
+
+
+  
+      dataclass
+   (probantia_registry.chronology.Trust)" href="#probantia_registry.chronology.Trust">Trust</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What the reader accepts from outside of the store.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Chronology
+
+
+  
+      dataclass
+   (probantia_registry.chronology.Chronology)" href="#probantia_registry.chronology.Chronology">Chronology</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The opening, the tier and the order that a submission may state, and every opening with
+the ground that kept its order from being shown.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="QuestionError (probantia_registry.questions.QuestionError)" href="../questions/#probantia_registry.questions.QuestionError">QuestionError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>unknown_record</code> when the store has no such node and <code>other_node_kind</code> when it is no
+forecast.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>That a head was published before the opening is the word of the reader who trusts it. That an
+opening record was written when the outcomes were opened is the word of their custodian.</p>
+</details>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="probantia_registry.chronology.parse_trust" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">parse_trust</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Trust</span></code>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Read what the reader of a store accepts from outside of it.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>data</code>
+            </td>
+            <td>
+                  <code><span title="bytes">bytes</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A JSON object with the member <code>event_edition</code>, a text, and the member <code>heads</code>, an
+array of objects with <code>root_sha256</code>, <code>tree_size</code> and <code>tier</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Trust
+
+
+  
+      dataclass
+   (probantia_registry.chronology.Trust)" href="#probantia_registry.chronology.Trust">Trust</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The edition and the heads.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="probantia_admission.payload.RecordError">RecordError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>wrong_type</code> for an edition that is no text, and <code>duplicate_member</code> for a head that
+stands there twice. The other refusals are those of
+:func:<code>~probantia_registry.evidence.parse_evidence</code>; the order of the members and the
+space between them do not matter.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-module">
+
+
+
+<a id="probantia_registry.evidence"></a>
+    <div class="doc doc-contents first">
+
+        <p>Say where an event stands in time, in one of four small documents.</p>
+<p>An anchor names its evidence by digest, and the evidence is archived in the store like any other
+bytes. A clock reading places an event within one start of one computer, a journal position within
+one start of one journal, and an inclusion places it under the head of a log. Alone, none of them
+is a time of day.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">reading</span> <span class="o">=</span> <span class="n">ClockReading</span><span class="p">(</span><span class="s2">"a"</span> <span class="o">*</span> <span class="mi">64</span><span class="p">,</span> <span class="s2">"b"</span> <span class="o">*</span> <span class="mi">64</span><span class="p">,</span> <span class="mi">1_500_000</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">data</span> <span class="o">=</span> <span class="n">evidence_bytes</span><span class="p">(</span><span class="n">reading</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">parse_evidence</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">==</span> <span class="n">reading</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">parse_evidence</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="sa">b</span><span class="s2">"1500000"</span><span class="p">,</span> <span class="sa">b</span><span class="s2">"-1"</span><span class="p">))</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="c">...</span>
+<span class="gr">probantia_admission.payload.RecordError</span>: <span class="n">invalid_value: evidence.microseconds is no whole number from 0</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="probantia_registry.evidence.ClockReading" class="doc doc-heading">
+            <code>ClockReading</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>What the steady clock of a computer showed at an event.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.evidence.ClockReading.kind">kind</span></code></td>
+            <td>
+                  <code><span title="typing.ClassVar">ClassVar</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The word for this evidence in its document.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.evidence.ClockReading.event_sha256">event_sha256</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The digest of the event.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.evidence.ClockReading.boot_sha256">boot_sha256</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The digest of the text by which the computer names its present start. The clock begins
+anew with every start, so readings of two starts say nothing about each other.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.evidence.ClockReading.microseconds">microseconds</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The reading, from zero.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="probantia_registry.evidence.JournalPosition" class="doc doc-heading">
+            <code>JournalPosition</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>Which number a journal gave to an event.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.evidence.JournalPosition.kind">kind</span></code></td>
+            <td>
+                  <code><span title="typing.ClassVar">ClassVar</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The word for this evidence in its document.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.evidence.JournalPosition.event_sha256">event_sha256</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The digest of the event.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.evidence.JournalPosition.journal_sha256">journal_sha256</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The digest of the text by which the journal is named.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.evidence.JournalPosition.start_sha256">start_sha256</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The digest of what names the present start of the journal. A journal that begins anew
+counts anew.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.evidence.JournalPosition.sequence">sequence</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The number of the event, from zero.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="probantia_registry.evidence.LogHead" class="doc doc-heading">
+            <code>LogHead</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>The head of a log: how many entries it had, and the root of the tree over them.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.evidence.LogHead.kind">kind</span></code></td>
+            <td>
+                  <code><span title="typing.ClassVar">ClassVar</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The word for this evidence in its document.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.evidence.LogHead.tree_size">tree_size</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The number of entries, from one.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.evidence.LogHead.root_sha256">root_sha256</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The root of the tree of RFC 6962 over the entries.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="probantia_registry.evidence.LogInclusion" class="doc doc-heading">
+            <code>LogInclusion</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>The proof that an event is an entry of a log under one head.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.evidence.LogInclusion.kind">kind</span></code></td>
+            <td>
+                  <code><span title="typing.ClassVar">ClassVar</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The word for this evidence in its document.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.evidence.LogInclusion.event_sha256">event_sha256</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The digest of the event. The entry of the log is the event's bytes.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.evidence.LogInclusion.index">index</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The place of the entry, from zero.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.evidence.LogInclusion.tree_size">tree_size</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The number of entries under the head.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.evidence.LogInclusion.root_sha256">root_sha256</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The root of the head.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="probantia_registry.evidence.LogInclusion.path">path</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="str">str</span>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The digests beside the way from the entry up to the root, the lowest first.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="probantia_registry.evidence.evidence_bytes" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">evidence_bytes</span><span class="p">(</span><span class="n">evidence</span><span class="p">:</span> <span class="n">Evidence</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span></code>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Return the one form of a piece of evidence, after checking it like a received one.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>evidence</code>
+            </td>
+            <td>
+                  <code><span title="probantia_registry.evidence.Evidence">Evidence</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Evidence that was read or made by hand. Its fields have the types that its class states.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="bytes">bytes</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The RFC 8785 bytes. Their SHA-256 is what an anchor names.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>A member that no received evidence could have is refused with <code>RecordError</code>.</p>
+</details>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="probantia_registry.evidence.parse_evidence" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">parse_evidence</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Evidence</span></code>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Verify the bytes of a piece of evidence and return it.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>data</code>
+            </td>
+            <td>
+                  <code><span title="bytes">bytes</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The exact stored bytes.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="probantia_registry.evidence.Evidence">Evidence</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The clock reading, the journal position, the head or the inclusion.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>Everything else is refused with <code>RecordError</code>: <code>unexpected_field</code>, <code>missing_field</code>,
+<code>wrong_type</code> or <code>invalid_value</code> for another content, <code>record_not_canonical</code> for the same
+content in another form, and the code of the strict JSON reader for bytes that are no strict
+JSON. Whether an inclusion is true is not looked at here.</p>
+</details>
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Concepts © 1996–2026 and code © 2020–2026 Miroslav Šotek · AGPL-3.0-or-later, commercial licence available
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": [], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
