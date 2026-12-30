@@ -19,7 +19,7 @@ Examples
 --------
 >>> import tempfile
 >>> with tempfile.TemporaryDirectory() as folder:
-...     check_history(Path(folder), "HEAD")
+...     check_history(Path(folder) / "no-such-store", "HEAD")
 Traceback (most recent call last):
 ...
 probantia_registry.findings.HistoryUnavailableError: git_failed
