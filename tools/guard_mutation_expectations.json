@@ -90,6 +90,20 @@
       ]
     },
     {
+      "guards": [
+        {
+          "count": 1,
+          "function": "unavailable",
+          "kind": "return"
+        }
+      ],
+      "path": "src/probantia_registry/_command_report.py",
+      "tests": [
+        "tests/test_store_command.py",
+        "tests/test_query_command.py"
+      ]
+    },
+    {
       "decisions": 6,
       "guards": [
         {
@@ -166,6 +180,40 @@
       ]
     },
     {
+      "decisions": 4,
+      "guards": [
+        {
+          "count": 2,
+          "function": "_meant",
+          "kind": "return"
+        }
+      ],
+      "path": "src/probantia_registry/_links.py",
+      "tests": [
+        "tests/test_questions.py"
+      ]
+    },
+    {
+      "decisions": 18,
+      "guards": [
+        {
+          "count": 1,
+          "function": "Reading.names",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "Reading.read",
+          "kind": "continue"
+        }
+      ],
+      "path": "src/probantia_registry/_reading.py",
+      "tests": [
+        "tests/test_validation.py",
+        "tests/test_records.py"
+      ]
+    },
+    {
       "decisions": 2,
       "guards": [
         {
@@ -183,6 +231,14 @@
       "tests": [
         "tests/test_store.py",
         "tests/test_validation.py"
+      ]
+    },
+    {
+      "decisions": 7,
+      "guards": [],
+      "path": "src/probantia_registry/answers.py",
+      "tests": [
+        "tests/test_questions.py"
       ]
     },
     {
@@ -223,7 +279,7 @@
       ]
     },
     {
-      "decisions": 38,
+      "decisions": 39,
       "guards": [
         {
           "count": 1,
@@ -248,7 +304,60 @@
       ],
       "path": "src/probantia_registry/history.py",
       "tests": [
-        "tests/test_history.py"
+        "tests/test_history.py",
+        "tests/test_records.py"
+      ]
+    },
+    {
+      "decisions": 5,
+      "guards": [
+        {
+          "count": 2,
+          "function": "main",
+          "kind": "return"
+        }
+      ],
+      "path": "src/probantia_registry/query_command.py",
+      "tests": [
+        "tests/test_query_command.py"
+      ]
+    },
+    {
+      "decisions": 14,
+      "guards": [
+        {
+          "count": 2,
+          "function": "Questions._asked",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "Questions._state.reached",
+          "kind": "return"
+        },
+        {
+          "count": 1,
+          "function": "Questions.model",
+          "kind": "raise"
+        }
+      ],
+      "path": "src/probantia_registry/questions.py",
+      "tests": [
+        "tests/test_questions.py"
+      ]
+    },
+    {
+      "decisions": 10,
+      "guards": [
+        {
+          "count": 2,
+          "function": "read_records",
+          "kind": "raise"
+        }
+      ],
+      "path": "src/probantia_registry/records.py",
+      "tests": [
+        "tests/test_records.py"
       ]
     },
     {
@@ -279,11 +388,6 @@
       "decisions": 9,
       "guards": [
         {
-          "count": 1,
-          "function": "_unavailable",
-          "kind": "return"
-        },
-        {
           "count": 2,
           "function": "main",
           "kind": "return"
@@ -295,19 +399,8 @@
       ]
     },
     {
-      "decisions": 12,
-      "guards": [
-        {
-          "count": 1,
-          "function": "_Reading.names",
-          "kind": "raise"
-        },
-        {
-          "count": 1,
-          "function": "_Reading.read",
-          "kind": "continue"
-        }
-      ],
+      "decisions": 1,
+      "guards": [],
       "path": "src/probantia_registry/validation.py",
       "tests": [
         "tests/test_validation.py"

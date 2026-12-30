@@ -11,7 +11,7 @@
   ],
   "codeRepository": "https://github.com/anulum/probantia-registry",
   "datePublished": "2026-12-08",
-  "description": "A store of scientific records that only ever grows: content-addressed files with sidecars, the checks of a whole store, and the check of its git history.",
+  "description": "A store of scientific records that only ever grows: content-addressed files with sidecars, the checks of a whole store and of its git history, and questions to its records.",
   "developmentStatus": "https://www.repostatus.org/#wip",
   "identifier": "https://doi.org/10.5281/zenodo.24906279",
   "issueTracker": "https://github.com/anulum/probantia-registry/issues",

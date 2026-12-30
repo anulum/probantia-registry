@@ -11,6 +11,7 @@
       "report": {
         "capabilities": [
           "append-only-history",
+          "record-queries",
           "record-store",
           "store-validation"
         ],
@@ -111,6 +112,74 @@
       "exit": 4,
       "files": {},
       "name": "store-check-without-commit",
+      "report": {
+        "code": "invalid_arguments",
+        "status": "invalid_invocation"
+      }
+    },
+    {
+      "argv": [
+        "probantia-registry",
+        "query",
+        "hypothesis",
+        ".",
+        "0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "exit": 2,
+      "files": {},
+      "name": "query-unknown-record",
+      "report": {
+        "code": "unknown_record",
+        "status": "refused"
+      }
+    },
+    {
+      "argv": [
+        "probantia-registry",
+        "query",
+        "model",
+        ".",
+        "surrogate",
+        "0.3.0"
+      ],
+      "exit": 2,
+      "files": {
+        "notes.txt": "No record.\n"
+      },
+      "name": "query-unsound-store",
+      "report": {
+        "changes": 0,
+        "findings": 1,
+        "status": "findings"
+      }
+    },
+    {
+      "argv": [
+        "probantia-registry",
+        "query",
+        "experiment",
+        "absent",
+        "0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "exit": 3,
+      "files": {},
+      "name": "query-absent-store",
+      "report": {
+        "code": "store_unavailable",
+        "status": "unavailable"
+      }
+    },
+    {
+      "argv": [
+        "probantia-registry",
+        "query",
+        "attempt",
+        ".",
+        "0000000000000000000000000000000000000000000000000000000000000000"
+      ],
+      "exit": 4,
+      "files": {},
+      "name": "query-unknown-question",
       "report": {
         "code": "invalid_arguments",
         "status": "invalid_invocation"

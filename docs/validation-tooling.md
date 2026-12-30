@@ -415,7 +415,7 @@ For every push to main the workflow `compatibility.yml` runs the lowest lane on 
 
 ## Timing report
 
-`make benchmarks` times the strict JSON reader and the canonical writer beside the standard library's on three fixed documents, and the check of a whole store beside reading the same files and computing their digests on three fixed stores, and writes `.tool-cache/reports/benchmarks.json`. The report has the percentiles of each row, the mean with its standard uncertainty, the median of every round and the facts needed to read them: the command, the commit, the processors, the load, the frequency governor, the hardware and the versions. The strict reader refuses more than the standard library does, and the check of a store also holds every record to its form and the records against each other, so a row shows the cost of these checks and compares no products. The machine is never isolated, and the report says so. The workflow `benchmarks.yml` keeps one report a week as an artefact. This documentation publishes no figure.
+`make benchmarks` times the strict JSON reader and the canonical writer beside the standard library's on three fixed documents, and on three fixed stores the check of the whole beside reading the same files and computing their digests, and a question beside reading the same records and following the same edges, and writes `.tool-cache/reports/benchmarks.json`. The report has the percentiles of each row, the mean with its standard uncertainty, the median of every round and the facts needed to read them: the command, the commit, the processors, the load, the frequency governor, the hardware and the versions. The strict reader refuses more than the standard library does, and the check of a store, which every question begins with, also holds every record to its form and the records against each other, so a row shows the cost of these checks and compares no products. The machine is never isolated, and the report says so. The workflow `benchmarks.yml` keeps one report a week as an artefact. This documentation publishes no figure.
 
 ::: measure
 
@@ -433,7 +433,7 @@ The check is `tools/fuzz_checks.py`. The tests run it on the documents worth kee
 
 - **A reader** runs the installation commands of the tutorial, from the checkout and without the network.
 - **A peer system** receives the report of `describe`, compares it with the descriptor of the commit and names the field that differs.
-- **A keeper of records** writes a store with the installed package, commits it, checks it with the lines of the README, and finds a record that somebody deleted and the edge that still names it.
+- **A keeper of records** writes a store with the installed package, commits it, checks it with the lines of the README, asks what became of its hypothesis, and finds a record that somebody deleted and the edge that still names it. The question then has no answer any more, neither from the folder nor from the history.
 - **A visitor** opens the documentation site that `make site` builds, served under its public path, follows the redirect to the newest version and reaches every page of the navigation.
 - **A contributor** prepares a checkout as CONTRIBUTING.md says, is stopped by the hooks for a spelling fault and for a commit subject of another form, and commits once both are corrected.
 

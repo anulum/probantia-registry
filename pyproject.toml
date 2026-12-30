@@ -13,7 +13,7 @@ build-backend = "poetry.core.masonry.api"
 [project]
 name = "probantia-registry"
 version = "0.0.2"
-description = "A store of scientific records that only ever grows: content-addressed files with sidecars, the checks of a whole store, and the check of its git history."
+description = "A store of scientific records that only ever grows: content-addressed files with sidecars, the checks of a whole store and of its git history, and questions to its records."
 readme = "docs/package.md"
 requires-python = ">=3.13.16,<3.16"
 license = "AGPL-3.0-or-later"
@@ -133,12 +133,15 @@ containers = ["probantia_registry"]
 exhaustive = true
 layers = [
     "command",
-    "describe | store_command",
+    "describe | query_command | store_command",
+    "questions",
+    "answers | records",
     "history | store | validation",
-    "_git | _graph_rules",
+    "_git | _links | _reading",
+    "_graph_rules",
     "_cycles | _entries",
-    "_store_files | event_reference",
-    "_command_report | findings",
+    "_command_report | _store_files | event_reference",
+    "findings",
     "_strict_json",
 ]
 

@@ -46,8 +46,8 @@ FEW = ["--warm-up", "1", "--samples", "4", "--rounds", "2"]
 def test_both_implementations_do_the_same_work(tmp_path: Path) -> None:
     """Return the same value and the same bytes from both implementations of every document."""
     rows = operations(tmp_path)
-    assert len(rows) == 4 * len(RECORDS) + 2 * len(HYPOTHESES)
-    assert {row.name for row in rows[4 * len(RECORDS) :]} == {"validate"}
+    assert len(rows) == 4 * len(RECORDS) + 4 * len(HYPOTHESES)
+    assert {row.name for row in rows[4 * len(RECORDS) :]} == {"validate", "ask"}
     assert len({(row.name, row.implementation, row.document_bytes) for row in rows}) == len(rows)
     rows = rows[: 4 * len(RECORDS)]
     for package, standard in zip(rows[::2], rows[1::2], strict=True):
@@ -57,18 +57,21 @@ def test_both_implementations_do_the_same_work(tmp_path: Path) -> None:
 
 
 def test_a_whole_sound_store_is_checked(tmp_path: Path) -> None:
-    """Time a check that finds nothing, and beside it the digests of exactly the same files."""
+    """Time a check that finds nothing beside the digests of the same files, and a question by both ways."""
     for hypotheses in HYPOTHESES:
         root = tmp_path / str(hypotheses)
         root.mkdir()
         fill_store(root, hypotheses)
-        package, standard = store_operations(root)
+        package, standard, *asked = store_operations(root)
         assert package.call() == StoreReport(hypotheses + 1, hypotheses, 0, 0, 0, ())
         files = sorted(path for path in root.rglob("*") if path.is_file())
         read = [hashlib.sha256(path.read_bytes()).digest() for path in files]
         assert standard.call() == read and len(read) == 2 * (2 * hypotheses + 1)
         size = sum(path.stat().st_size for path in files)
         assert package.document_bytes == standard.document_bytes == size
+        hypothesis_names = sorted(path.stem for path in root.glob("hypothesis/*.json"))
+        assert [one.call() for one in asked] == [tuple(hypothesis_names)] * 2
+        assert len(hypothesis_names) == hypotheses
 
 
 def test_every_call_is_made_and_only_the_kept_ones_are_timed() -> None:
@@ -121,7 +124,7 @@ def test_the_report_names_its_origin(tmp_path: Path) -> None:
     assert machine["processors"] and machine["platform"] and machine["architecture"]
     assert machine["python"].startswith("CPython 3.")
     assert len(machine["load_before"]) == len(machine["load_after"]) == 3
-    assert len(report["rows"]) == 4 * len(RECORDS) + 2 * len(HYPOTHESES)
+    assert len(report["rows"]) == 4 * len(RECORDS) + 4 * len(HYPOTHESES)
     for row in report["rows"]:
         order = ["minimum_ns", "p50_ns", "p95_ns", "p99_ns", "maximum_ns"]
         figures = [row[name] for name in order]

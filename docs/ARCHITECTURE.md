@@ -12,7 +12,7 @@ PROBANTIA-REGISTRY — repository foundation
 
 ## Current executable tooling
 
-**The package** holds three capabilities. [The store](api/store.md) writes and reads one record at a time. The check of a whole store reads every file and holds the records against each other. The check of the history compares every commit with its parents. The modules depend on each other in one direction only: the command, the capabilities, the rules between records, the files, the findings.
+**The package** holds four capabilities. [The store](api/store.md) writes and reads one record at a time. The check of a whole store reads every file and holds the records against each other. The check of the history compares every commit with its parents. [Questions](api/questions.md) find what became of a hypothesis, an experiment or a model version, today or at an earlier commit. The modules depend on each other in one direction only: the command, the questions, the checks, the rules between records, the files, the findings.
 
 **What the tooling contains:** the repository's metadata, source-provenance, workflow, dependency-alignment, documentation, inventory and preflight controls.
 

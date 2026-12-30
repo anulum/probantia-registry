@@ -39,7 +39,12 @@ def test_the_description_names_the_capabilities_and_claims_nothing() -> None:
     report = describe.describe(PACKAGED.read_bytes())
     assert report["repository"] == "PROBANTIA-REGISTRY"
     assert report["evidence_maturity"] == "computational_prototype"
-    assert report["capabilities"] == ["append-only-history", "record-store", "store-validation"]
+    assert report["capabilities"] == [
+        "append-only-history",
+        "record-queries",
+        "record-store",
+        "store-validation",
+    ]
     assert report["claims"] == [] and report["qualified_owned_schema_ids"] == []
     assert report["planned_owned_schema_ids"] == [
         "probantia_registry.record_node.v1",

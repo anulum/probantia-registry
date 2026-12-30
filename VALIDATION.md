@@ -75,6 +75,20 @@ The third implemented capability is the check of a store's git history, `probant
 
 **Limits.** The check sees one folder and the commits that the repository holds. A record that was never committed leaves no trace. `BASE` is trusted.
 
+## Record queries
+
+The fourth implemented capability answers what became of a hypothesis, what was tried in an experiment and on what a version of a model rests: `probantia_registry.questions`, run as `probantia-registry query`.
+
+**What its tests establish** (`tests/test_questions.py`, `tests/test_question_properties.py`, `tests/test_records.py`, `tests/test_query_command.py`):
+
+- an invented campaign with a supported, a refuted, an undecided, a failed and a never submitted attempt is answered as expectations written by hand say, whichever version of its hypothesis or frame is asked about;
+- in drawn stores every hypothesis, frame, request, attempt, verdict, outcome, evaluation, receipt, cost and disposition stands in an answer or among the records that nothing connects;
+- in drawn stores the counts equal a second count over the plain JSON files that shares no code with the package, and their parts add up;
+- in drawn histories each commit answers like a store that was only ever given the files of that commit;
+- a store with a fault, a deletion before or after the commit, a folder that is not the newest state, an unknown digest, a digest of another kind and an unknown model version each give the refusal made for them, and never a part of an answer.
+
+**Limits.** The campaign and the drawn stores are invented. An answer knows no order in time beyond the times that receipts and dispositions state, and does not say whether a record may still be used. A record that nobody wrote is missing without a trace.
+
 ## Local and CI entry points
 
 - **Environment:** the selected interpreter and hash-locked dependencies in [Contributing](CONTRIBUTING.md).

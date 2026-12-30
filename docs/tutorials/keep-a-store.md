@@ -161,4 +161,4 @@ The command prints the same as one line of JSON. It exits 2 for findings, and 3 
 
 ```
 
-The [store reference](../api/store.md) lists every reason and says what the checks cannot see.
+The [store reference](../api/store.md) lists every reason and says what the checks cannot see. [Ask a store](ask-a-store.md) goes on with questions to the records.

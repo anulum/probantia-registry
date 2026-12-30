@@ -31,7 +31,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TextIO
 
-from probantia_registry._command_report import emit, invalid_invocation, report
+from probantia_registry._command_report import emit, invalid_invocation, report, unavailable
 from probantia_registry._strict_json import JsonValue
 from probantia_registry.findings import HistoryUnavailableError, StoreTooLargeError
 from probantia_registry.history import HistoryReport, check_history
@@ -81,13 +81,6 @@ def _history_report(found: HistoryReport) -> dict[str, JsonValue]:
     }
 
 
-def _unavailable(error: OSError | StoreTooLargeError | HistoryUnavailableError) -> str:
-    """Return the code for what stopped a check, without the words of the system."""
-    if isinstance(error, OSError):
-        return "store_unavailable"
-    return error.code
-
-
 def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> int:
     """Run the store command and print one JSON report.
 
@@ -127,7 +120,7 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
             content["history"] = _history_report(history)
             sound = sound and history.sound
     except (OSError, StoreTooLargeError, HistoryUnavailableError) as error:
-        return report(stream, {**content, "status": "unavailable", "code": _unavailable(error)}, 3)
+        return report(stream, {**content, "status": "unavailable", "code": unavailable(error)}, 3)
     return report(
         stream, {**content, "status": "sound" if sound else "findings"}, 0 if sound else 2
     )

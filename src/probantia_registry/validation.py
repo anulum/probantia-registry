@@ -33,22 +33,14 @@ Examples
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
-from itertools import islice
 from pathlib import Path
 
-from probantia_admission.record import Edge, Node
-
-from probantia_registry._entries import FOLDERS, SIDECAR, Content, examine, named_digest
-from probantia_registry._graph_rules import Graph, graph_findings, received_forms
-from probantia_registry._store_files import Folder, open_store
-from probantia_registry.event_reference import EventReference
-from probantia_registry.findings import Finding, StoreError, StoreTooLargeError, in_order
+from probantia_registry._graph_rules import graph_findings, received_forms
+from probantia_registry._reading import MAX_ENTRIES, read_store
+from probantia_registry.findings import Finding, in_order
 
 __all__ = ["StoreReport", "validate_store"]
-
-MAX_ENTRIES = 1_000_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,63 +63,6 @@ class StoreReport:
     def sound(self) -> bool:
         """Whether nothing was found."""
         return not self.findings
-
-
-class _Reading:
-    """One pass over the files of a store."""
-
-    def __init__(self, limit: int) -> None:
-        self.limit = limit
-        self.left = limit
-        self.graph = Graph()
-        self.found: list[Finding] = []
-
-    def names(self, folder: Folder) -> list[str]:
-        """Return the entries of a folder in the order of their names, and count them."""
-        with os.scandir(folder.descriptor) as entries:
-            names = [entry.name for entry in islice(entries, self.left + 1)]
-        self.left -= len(names)
-        if self.left < 0:
-            raise StoreTooLargeError(self.limit)
-        return sorted(names)
-
-    def keep(self, sha256: str, content: Content | None) -> None:
-        """Take a record into the graph."""
-        if isinstance(content, Node):
-            self.graph.nodes[sha256] = content
-        elif isinstance(content, Edge):
-            self.graph.edges[sha256] = content
-        elif isinstance(content, EventReference):
-            self.graph.events[sha256] = content
-        elif content is not None:
-            self.graph.originals.add(sha256)
-
-    def read_folder(self, folder: Folder) -> None:
-        """Examine every file of one kind, and name every entry that is none."""
-        names = self.names(folder)
-        digests = {name: named_digest(folder.path, name) for name in names}
-        for name, sha256 in digests.items():
-            if sha256 is not None:
-                examined = examine(folder, sha256)
-                self.found += examined.findings
-                self.keep(sha256, examined.content)
-            elif named_digest(folder.path, name.removesuffix(SIDECAR)) is None:
-                self.found.append(Finding(folder.place(name), "unexpected_entry"))
-            elif name.removesuffix(SIDECAR) not in digests:
-                record = folder.place(name.removesuffix(SIDECAR))
-                self.found.append(Finding(record, "sidecar_without_record"))
-
-    def read(self, store: Folder) -> None:
-        """Examine every folder of the store."""
-        for name in self.names(store):
-            if name not in FOLDERS:
-                self.found.append(Finding(store.place(name), "unexpected_entry"))
-                continue
-            try:
-                with store.folder(name) as folder:
-                    self.read_folder(folder)
-            except StoreError as refusal:
-                self.found.append(refusal.finding)
 
 
 def validate_store(root: Path, *, max_entries: int = MAX_ENTRIES) -> StoreReport:
@@ -156,9 +91,7 @@ def validate_store(root: Path, *, max_entries: int = MAX_ENTRIES) -> StoreReport
     :class:`~probantia_registry.findings.StoreTooLargeError`, and a file or folder that cannot be
     read raises ``OSError``. Nothing is then known of the store.
     """
-    reading = _Reading(max_entries)
-    with open_store(root) as store:
-        reading.read(store)
+    reading = read_store(root, max_entries=max_entries)
     graph = reading.graph
     return StoreReport(
         nodes=len(graph.nodes),

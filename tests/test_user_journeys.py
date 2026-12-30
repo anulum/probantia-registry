@@ -69,7 +69,8 @@ store = Store(pathlib.Path("records"))
 idea = store.write_record(Node(author, Hypothesis("The mode is damped.", "One model.", "A review.")))
 frame = store.write_record(Node(author, ProtocolFrame("0.1", "1" * 64, "2" * 64, (), capsule)))
 edge = store.write_record(Edge(author, "frames", idea.sha256, frame.sha256, None))
-print(json.dumps({"frame": frame.path, "frame_sha256": frame.sha256, "edge": edge.path}))
+said = {"hypothesis": idea.sha256, "frame": frame.path, "frame_sha256": frame.sha256, "edge": edge.path}
+print(json.dumps(said))
 """
 
 
@@ -185,10 +186,11 @@ def test_a_peer_system_checks_the_report_it_is_handed(
 def test_a_keeper_of_records_finds_what_somebody_deleted(
     installed: tuple[Path, dict[str, str], str], tmp_path: Path
 ) -> None:
-    """Write a store, commit it and check it with the lines of the README, before and after a deletion."""
+    """Write a store, commit it, then check and ask it by the README, before and after a deletion."""
     _, variables, _ = installed
     variables = {**variables, **IDENTITY}
     validate, check = _printed_commands("README.md", "The store")
+    questions = _printed_commands("README.md", "The questions")
 
     def reported(line: str, expected: int) -> dict[str, Any]:
         ended = _run(["/bin/bash", "-c", line], tmp_path, variables, expected=expected)
@@ -206,6 +208,11 @@ def test_a_keeper_of_records_finds_what_somebody_deleted(
     commit("records: a hypothesis and its frame")
     assert reported(validate, 0)["counts"]["nodes"] == 2
     assert reported(check, 0)["history"]["commits"] == 1
+    ask, ask_at = (line.replace("SHA256", written["hypothesis"]) for line in questions)
+    for line in (ask, ask_at):
+        lineage = reported(line, 0)["answer"]["lineage"]
+        assert [one["state"] for one in lineage["hypotheses"]] == ["framed"]
+        assert [one["sha256"] for one in lineage["frames"]] == [written["frame_sha256"]]
     for name in (written["frame"], f"{written['frame']}.sha256"):
         (tmp_path / "records" / name).unlink()
     [finding] = reported(validate, 2)["findings"]
@@ -214,7 +221,9 @@ def test_a_keeper_of_records_finds_what_somebody_deleted(
         "reason": "absent_node",
         "about": written["frame_sha256"],
     }
+    assert reported(ask, 2) == {"status": "findings", "findings": 1, "changes": 0}
     commit("records: tidy up")
+    assert reported(ask_at, 2) == {"status": "findings", "findings": 0, "changes": 2}
     changes = reported(check, 2)["history"]["changes"]
     assert [(one["path"], one["reason"]) for one in changes] == [
         (written["frame"], "deleted"),

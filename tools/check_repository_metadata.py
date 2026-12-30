@@ -66,13 +66,37 @@ CAPABILITIES: tuple[dict[str, object], ...] = (
             "test_modules": [
                 "tests/test_history.py",
                 "tests/test_history_properties.py",
+                "tests/test_records.py",
                 "tests/test_store_command.py",
             ],
             "validation_anchor": "append-only-history",
         },
         "maturity": "computational_prototype",
         "module": "probantia_registry.history",
-        "public_entry_points": ["Change", "HistoryReport", "check_history"],
+        "public_entry_points": [
+            "Change",
+            "HistoryReport",
+            "StoreState",
+            "check_history",
+            "state_at",
+        ],
+        "schema_ids_qualified": [],
+    },
+    {
+        "capability_id": "record-queries",
+        "evidence": {
+            "coverage_scope": "src/probantia_registry",
+            "test_modules": [
+                "tests/test_query_command.py",
+                "tests/test_question_properties.py",
+                "tests/test_questions.py",
+                "tests/test_records.py",
+            ],
+            "validation_anchor": "record-queries",
+        },
+        "maturity": "computational_prototype",
+        "module": "probantia_registry.questions",
+        "public_entry_points": ["QuestionError", "Questions"],
         "schema_ids_qualified": [],
     },
     {

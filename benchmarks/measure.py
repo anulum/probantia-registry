@@ -4,13 +4,14 @@
 # © Code 2020–2026 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
-# PROBANTIA-REGISTRY — time the strict JSON functions and the check of a store beside the standard library
-"""Time the strict JSON reader, the canonical writer and the check of a store beside the standard library.
+# PROBANTIA-REGISTRY — time the strict JSON functions, the check of a store and a question beside the standard library
+"""Time the strict JSON functions, the check of a store and a question to it beside the standard library.
 
 Every row is one operation with one implementation on one fixed document. The two implementations are not equivalent:
 the strict reader also refuses duplicate names, fractions, unpaired surrogates and deep nesting, and the canonical writer orders
 names by UTF-16 code unit. The check of a store also parses every record and holds the records against each other, where
-the standard library only reads the same files and computes their digests. The pair shows what those checks cost; it is no
+the standard library only reads the same files and computes their digests. A question begins with that check, where the
+standard library only reads the same records and follows the same edges. The pair shows what those checks cost; it is no
 comparison of products. Writing a store is not timed, because it waits for the disk.
 
 The report records the command, the processors the process may use, the load, the frequency governor, the hardware and the
@@ -40,6 +41,8 @@ from probantia_admission.record import ArtifactIdentity, Edge, Node
 from command_runner import ChildUnavailableError, run_child
 from probantia_registry import __version__
 from probantia_registry._strict_json import JsonValue, canonical_bytes, parse_strict
+from probantia_registry.questions import Questions
+from probantia_registry.records import read_records
 from probantia_registry.store import Store
 from probantia_registry.validation import validate_store
 
@@ -61,11 +64,11 @@ class Operation:
     Parameters
     ----------
     name : str
-        What the call does: ``read``, ``write`` or ``validate``.
+        What the call does: ``read``, ``write``, ``validate`` or ``ask``.
     implementation : str
         ``package`` or ``standard library``.
     document_bytes : int
-        The size of the document in its canonical form; for ``validate`` of every file of the store.
+        The size of the document in its canonical form; for ``validate`` and ``ask`` of every file of the store.
     call : collections.abc.Callable
         The call without arguments; its result is discarded.
     """
@@ -134,7 +137,8 @@ def store_operations(root: Path) -> list[Operation]:
     Returns
     -------
     list of Operation
-        The check of the store, and reading the same files with their digests.
+        The check of the store, and reading the same files with their digests; then the hypotheses that the one frame
+        tests, by a question and by reading the same records.
     """
     files = sorted(path for path in root.glob("*/*"))
 
@@ -144,10 +148,22 @@ def store_operations(root: Path) -> list[Operation]:
     def read_files() -> object:
         return [hashlib.sha256(path.read_bytes()).digest() for path in files]
 
+    [frame] = (path.stem for path in root.glob("protocol_frame/*.json"))
+    nodes = [path for path in files if path.suffix == ".json"]
+
+    def ask() -> object:
+        return Questions(read_records(root)).experiment(frame).frames[0].hypotheses
+
+    def follow_edges() -> object:
+        records = [json.loads(path.read_bytes()) for path in nodes]
+        return tuple(sorted(one["from_sha256"] for one in records if one.get("to_sha256") == frame))
+
     size = sum(path.stat().st_size for path in files)
     return [
         Operation("validate", "package", size, validate),
         Operation("validate", "standard library", size, read_files),
+        Operation("ask", "package", size, ask),
+        Operation("ask", "standard library", size, follow_edges),
     ]
 
 
@@ -388,7 +404,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         with 3 for a report that cannot be written.
     """
     parser = argparse.ArgumentParser(
-        description="Time the strict JSON functions and the check of a store."
+        description="Time the strict JSON functions, the check of a store and a question to it."
     )
     parser.add_argument("--output", type=Path, required=True, help="the report to write")
     parser.add_argument("--warm-up", type=int, default=50, help="calls not kept per round")

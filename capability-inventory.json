@@ -7,6 +7,7 @@
         "test_modules": [
           "tests/test_history.py",
           "tests/test_history_properties.py",
+          "tests/test_records.py",
           "tests/test_store_command.py"
         ],
         "validation_anchor": "append-only-history"
@@ -16,7 +17,29 @@
       "public_entry_points": [
         "Change",
         "HistoryReport",
-        "check_history"
+        "StoreState",
+        "check_history",
+        "state_at"
+      ],
+      "schema_ids_qualified": []
+    },
+    {
+      "capability_id": "record-queries",
+      "evidence": {
+        "coverage_scope": "src/probantia_registry",
+        "test_modules": [
+          "tests/test_query_command.py",
+          "tests/test_question_properties.py",
+          "tests/test_questions.py",
+          "tests/test_records.py"
+        ],
+        "validation_anchor": "record-queries"
+      },
+      "maturity": "computational_prototype",
+      "module": "probantia_registry.questions",
+      "public_entry_points": [
+        "QuestionError",
+        "Questions"
       ],
       "schema_ids_qualified": []
     },
@@ -66,6 +89,6 @@
   "repository_name": "PROBANTIA-REGISTRY",
   "source_metadata": {
     "path": "repository-domain.json",
-    "sha256": "772be244b3fe3ab5e041edc26d4d0e2f5b25017333425f976577790bd91211bf"
+    "sha256": "3643bc3fa7bb44ce0907da5741fa20b4533f9ebba4f9c2b42927018add3353cc"
   }
 }

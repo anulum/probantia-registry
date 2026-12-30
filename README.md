@@ -35,7 +35,7 @@ Probantia Registry is being built as the append-only, content-addressed record g
 
 Probantia Registry is part of the **Scientific Discovery and Experimentation** group (SCIENTIFIC-DISCOVERY-AND-EXPERIMENTATION). The [group and project map](https://github.com/anulum/probantia/blob/main/docs/ecosystem.md) shows the group's seven repositories, their dependencies and where this repository sits.
 
-**What this checkout holds:** the package `probantia-registry` with its first capabilities, the store of records, the check of a whole store and the check of its git history, and the repository's validation tooling and documentation. The package is a prototype, and full foundation qualification is in progress.
+**What this checkout holds:** the package `probantia-registry` with its first capabilities, the store of records, the check of a whole store, the check of its git history and questions to its records, and the repository's validation tooling and documentation. The package is a prototype, and full foundation qualification is in progress.
 
 There is no append, project or withdraw command, no registered record format, and no stored record, roster or public projection.
 
@@ -60,6 +60,17 @@ probantia-registry store check records HEAD
 `validate` reads every file, verifies every edge against its two nodes and names what is absent, repeated or runs in a circle. `check` also compares every commit with its parents and names each record that was ever rewritten, deleted, renamed or replaced by a link, also when a merge hides it. Both list everything they find and exit 0 when the store is sound, 2 for findings and 3 when something could not be read.
 
 There is no list of what must be in a store. A record that was deleted and that nothing names can therefore be seen only in the history. The [store reference](docs/api/store.md) lists every reason and what the checks cannot see.
+
+## The questions
+
+A sound store answers what became of a hypothesis, what was tried in an experiment, and on what a version of a model rests:
+
+```text
+probantia-registry query hypothesis records SHA256
+probantia-registry query hypothesis records SHA256 HEAD
+```
+
+`SHA256` is the digest of the hypothesis. The answer has all its versions, every request and attempt with its end, its verdicts in the words of their domain, the refusals and withdrawals, and counts that add up. It also lists what no record connects to an experiment. A store with a fault gives no answer, because the faulty record could be the failure that is missing. With a commit the whole history is checked first, and the answer is that of the store at that commit. The [question reference](docs/api/questions.md) explains every word and every count.
 
 ## Boundary
 
@@ -102,7 +113,7 @@ Repository controls inspect:
 - native documentation and repository inventory;
 - preflight orchestration.
 
-Metadata declares the maturity of a prototype with three implemented capabilities and an empty claim inventory.
+Metadata declares the maturity of a prototype with four implemented capabilities and an empty claim inventory.
 
 - Use the exact environment in [Contributing](CONTRIBUTING.md).
 - Full CI and preflight belong in CI or in an explicitly admitted pre-push environment.
@@ -116,7 +127,7 @@ None of the planned record schemas is registered or qualified by this foundation
 
 ## Documentation and support
 
-The [documentation](https://anulum.github.io/probantia-registry/) has two tutorials, the command and store references and the validation tooling. Read also [Architecture](ARCHITECTURE.md), [support](SUPPORT.md), [security reporting](SECURITY.md) and [citation metadata](CITATION.cff). Each release is archived on Zenodo. The DOI badge links the concept DOI, which always resolves to the newest archived release.
+The [documentation](https://anulum.github.io/probantia-registry/) has three tutorials, the command, store and question references and the validation tooling. Read also [Architecture](ARCHITECTURE.md), [support](SUPPORT.md), [security reporting](SECURITY.md) and [citation metadata](CITATION.cff). Each release is archived on Zenodo. The DOI badge links the concept DOI, which always resolves to the newest archived release.
 
 **Not claimed:**
 

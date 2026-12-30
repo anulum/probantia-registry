@@ -18,10 +18,10 @@ from pathlib import Path
 
 MAX_BYTES = 2_097_152
 SELECTED_INPUTS = {
-    "mkdocs.yml": "ec0c4d63e7fed2b7cd0ce44aecc695f113ea7ef1d6dcaf05e2c69f22bf09f700",
+    "mkdocs.yml": "7ca7cc6dbb22c006ef2b9fd88f1db42207445e06b38d444a98958853b1aa65b9",
     "tools/documentation_hooks.py": "1c3b9c36dbf88895ecb9f7f4c0e1f17b00444f5a052ab6b28a9755ab5c063ebd",
     "CITATION.cff": "54685a1735e8a7789618e903aff051c52025c568851abc0f301aa71a5229b316",
-    ".zenodo.json": "106624525f2d87bc02f3f576bf29f8baaa58ecaf51c14116d2335553b315d1aa",
+    ".zenodo.json": "15a20cc251466f214a31d6dca96ce6153968e593d35d3a0d026364626b509334",
 }
 ROOT_DOCUMENTS = frozenset(
     {
@@ -100,9 +100,13 @@ API_MODULES = frozenset(
         "guard_mutation",
         "probantia_registry.describe",
         "probantia_registry.command",
+        "probantia_registry.answers",
         "probantia_registry.event_reference",
         "probantia_registry.findings",
         "probantia_registry.history",
+        "probantia_registry.query_command",
+        "probantia_registry.questions",
+        "probantia_registry.records",
         "probantia_registry.store",
         "probantia_registry.store_command",
         "probantia_registry.validation",

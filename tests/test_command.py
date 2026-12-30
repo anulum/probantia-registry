@@ -40,6 +40,7 @@ def test_help_lists_the_groups() -> None:
         usage = stream.getvalue()
         assert usage.startswith("usage: probantia-registry GROUP ARGUMENTS\n")
         assert "  describe  print the declared state of the project\n" in usage
+        assert "  query     ask a store about a hypothesis, an experiment or a model\n" in usage
         assert "  store     check a store of records and its git history\n" in usage
 
 
@@ -68,6 +69,13 @@ def test_the_store_group_receives_the_remaining_arguments(tmp_path: Path) -> Non
     code, report = _run(["store", "validate", str(tmp_path)])
     assert (code, report["status"]) == (0, "sound")
     assert _run(["store"]) == _run(["store", "validate"]) == (4, INVALID)
+
+
+def test_the_query_group_receives_the_remaining_arguments(tmp_path: Path) -> None:
+    """Pass everything after ``query`` to the query command unchanged."""
+    asked = _run(["query", "hypothesis", str(tmp_path), "0" * 64])
+    assert asked == (2, {"code": "unknown_record", "status": "refused"})
+    assert _run(["query"]) == _run(["query", "hypothesis"]) == (4, INVALID)
 
 
 def test_a_failing_destination_is_unavailable() -> None:

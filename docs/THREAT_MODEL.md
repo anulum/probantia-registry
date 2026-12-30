@@ -26,6 +26,8 @@ Foundation qualification is in progress.
 
 **History.** The check of the history starts one program, `/usr/bin/git`, with fixed arguments. The names of commits that a caller gives reach it on its standard input and are never options. The settings of the user and of the machine, replaced commits, grafts and the fetching of missing objects are switched off. The settings of the repository itself stay in force, so check a repository that somebody else prepared in a fresh clone of your own.
 
+**Questions.** An answer is taken from the records of one sound store and shows all of them to whoever may read the store. It is no selection for a public, and it does not say whether a withdrawn record may be used. A record that lies there without a connection is listed, so nobody can hide a result by leaving out an edge. A record that was never written cannot be listed.
+
 **Who may write.** A store has no access control. Whoever may write to the folder can damage it, and the checks then name the damage. Whoever may replace the whole history can also replace what `HEAD` means; keep the commit that was checked last outside the repository and give it as `BASE`.
 
 ## Future domain inputs

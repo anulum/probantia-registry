@@ -13,6 +13,7 @@ import json
 from typing import TextIO
 
 from probantia_registry._strict_json import JsonValue
+from probantia_registry.findings import HistoryUnavailableError, StoreTooLargeError
 
 
 def emit(output: TextIO, text: str, code: int) -> int:
@@ -33,3 +34,10 @@ def report(output: TextIO, content: dict[str, JsonValue], code: int) -> int:
 def invalid_invocation(output: TextIO) -> int:
     """Report arguments that the usage does not know."""
     return report(output, {"status": "invalid_invocation", "code": "invalid_arguments"}, 4)
+
+
+def unavailable(error: OSError | StoreTooLargeError | HistoryUnavailableError) -> str:
+    """Return the code for what stopped the reading of a store, without the words of the system."""
+    if isinstance(error, OSError):
+        return "store_unavailable"
+    return error.code

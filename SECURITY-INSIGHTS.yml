@@ -22,7 +22,7 @@ project:
   repositories:
   - name: PROBANTIA-REGISTRY
     url: https://github.com/anulum/probantia-registry
-    comment: The store of records, its checks and their command-line package, before a stable release.
+    comment: The store of records, its checks, questions to its records and their command-line package, before a stable release.
   vulnerability-reporting:
     reports-accepted: true
     bug-bounty-available: false

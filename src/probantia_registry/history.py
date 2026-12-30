@@ -31,7 +31,7 @@ import hashlib
 import os
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal, get_args
 
@@ -40,7 +40,7 @@ from probantia_registry._git import Repository
 from probantia_registry._store_files import Folder, open_store, shown
 from probantia_registry.findings import HistoryUnavailableError, StoreError
 
-__all__ = ["Change", "HistoryReport", "check_history"]
+__all__ = ["Change", "HistoryReport", "StoreState", "check_history", "state_at"]
 
 type ChangeReason = Literal[
     "base_not_in_history",
@@ -111,6 +111,26 @@ class HistoryReport:
     def sound(self) -> bool:
         """Whether nothing was found."""
         return not self.changes
+
+
+@dataclass(frozen=True, slots=True)
+class StoreState:
+    """The files that a commit holds in the store, and what the check of the history found.
+
+    Attributes
+    ----------
+    commit : str
+        The commit of the state.
+    paths : frozenset[str]
+        The path inside the store of every file that the commit holds.
+    history : HistoryReport
+        The check of the whole history up to the newest commit. A commit that this history does
+        not contain is a finding of it.
+    """
+
+    commit: str
+    paths: frozenset[str]
+    history: HistoryReport
 
 
 @dataclass(frozen=True, slots=True)
@@ -312,3 +332,47 @@ def check_history(
         changes.insert(0, Change(newest, None, "base_not_in_history", oldest))
     changes += _in_order(set(_checkout(repository, newest, object_format)))
     return HistoryReport(newest, oldest, len(commits), tuple(changes))
+
+
+def state_at(
+    store: Path,
+    commit: str,
+    *,
+    timeout: float = TIMEOUT_SECONDS,
+    max_bytes: int = MAX_ANSWER_BYTES,
+) -> StoreState:
+    """Say which files a commit holds, and check the whole history that led from it to today.
+
+    Records are only ever added, so the state at a commit is a part of the folder on the disk. That
+    holds only when nothing was taken away, before the commit or after it, and when the folder is
+    the newest state. Therefore everything up to ``HEAD`` is checked.
+
+    Parameters
+    ----------
+    store : Path
+        The folder of the store, inside a git repository with a checkout of ``HEAD``.
+    commit : str
+        The commit of the state, by any name that git knows.
+    timeout : float
+        Seconds after which one run of git is stopped; it is a guard against a run that hangs.
+    max_bytes : int
+        The longest answer of git that is read.
+
+    Returns
+    -------
+    StoreState
+        The commit, its files, and the report on the history, which must be sound before the files
+        say anything.
+
+    Notes
+    -----
+    A history that cannot be read raises
+    :class:`~probantia_registry.findings.HistoryUnavailableError`, as in :func:`check_history`.
+    """
+    history = check_history(store, "HEAD", timeout=timeout, max_bytes=max_bytes)
+    repository = Repository(store, timeout=timeout, max_bytes=max_bytes)
+    asked = _commit(repository, commit)
+    if repository.ask("rev-list", "--max-count=1", asked, f"^{history.head}"):
+        absent = Change(history.head, None, "base_not_in_history", asked)
+        history = replace(history, changes=(absent, *history.changes))
+    return StoreState(asked, frozenset(_committed(repository, asked)), history)
