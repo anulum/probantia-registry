@@ -40,10 +40,15 @@ from typing import TextIO, cast
 from probantia_admission.payload import RecordError
 
 from probantia_registry._command_report import emit, invalid_invocation, report, unavailable
+from probantia_registry._store_files import read_outside
 from probantia_registry._strict_json import JsonValue
 from probantia_registry.answers import ExperimentAnswer, HypothesisAnswer, ModelVersionAnswer
 from probantia_registry.chronology import Chronology, chronology, parse_trust
-from probantia_registry.findings import HistoryUnavailableError, StoreTooLargeError
+from probantia_registry.findings import (
+    HistoryUnavailableError,
+    StoreError,
+    StoreTooLargeError,
+)
 from probantia_registry.questions import QuestionError, Questions
 from probantia_registry.records import Records, UnsoundStoreError, read_records
 
@@ -68,7 +73,7 @@ def _chronology(records: Records, about: Sequence[str]) -> Chronology:
     """Ask for the order of a forecast, with the trust that lies in a file of the reader."""
     forecast, trust = about
     try:
-        data = Path(trust).read_bytes()
+        data = read_outside(Path(trust))
     except OSError as error:
         raise _TrustUnreadableError from error
     return chronology(records, forecast, parse_trust(data))
@@ -123,6 +128,8 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
         return report(stream, {"status": "findings", **found}, 2)
     except (QuestionError, RecordError) as error:
         return report(stream, {"status": "refused", "code": error.code}, 2)
+    except StoreError as error:  # the file with the trust; the faults of a store are findings
+        return report(stream, {"status": "refused", "code": error.reason}, 2)
     except _TrustUnreadableError:
         return report(stream, {"status": "unavailable", "code": "trust_unavailable"}, 3)
     except (OSError, StoreTooLargeError, HistoryUnavailableError) as error:

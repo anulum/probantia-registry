@@ -35,14 +35,16 @@ The Python repository controls and their dedicated tests are enrolled in:
 
 The first implemented capability writes and reads one record at a time: `probantia_registry.store`, with the event references of `probantia_registry.event_reference`.
 
-**What its tests establish** (`tests/test_store.py`, `tests/test_event_reference.py`, `tests/test_store_states.py`):
+**What its tests establish** (`tests/test_store.py`, `tests/test_store_add.py`, `tests/test_event_reference.py`, `tests/test_store_states.py`):
 
 - each of the 21 kinds of node, an edge of each of the 25 kinds, a reference to each of the six kinds of event and archived bytes are stored once and read back, and `sha256sum` accepts every sidecar;
 - other bytes under a name, another sidecar, a link, a folder, a pipe, a socket, a second name and one byte too many are refused in reading and in writing, and a refused writing changes nothing;
 - a record without its sidecar is not read, and writing the same record again completes it;
 - four programs that write one store at the same time leave each file once;
 - for drawn sequences of writing, damaging and removing, every reading and every writing agree with a model of the files;
-- an event reference is read only in its one form, and no drawn change of its bytes passes for another reference.
+- an event reference is read only in its one form, and no drawn change of its bytes passes for another reference;
+- `store add` with the files of a whole study makes the same store as plain file operations do, and one refused or missing file keeps every other one out;
+- a file that goes away after the check, taken away in a real process at the first writing, ends the command, and the report says what had been written.
 
 **Limits.** That a file and its folder are synchronised with the disk is not shown by a test, because only a crash of the system would show it. The records of the tests are invented.
 

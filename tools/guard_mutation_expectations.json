@@ -280,11 +280,25 @@
       ]
     },
     {
+      "decisions": 1,
+      "guards": [
+        {
+          "count": 2,
+          "function": "_write",
+          "kind": "return"
+        }
+      ],
+      "path": "src/probantia_registry/_store_add.py",
+      "tests": [
+        "tests/test_store_add.py"
+      ]
+    },
+    {
       "decisions": 2,
       "guards": [
         {
           "count": 4,
-          "function": "Folder.read",
+          "function": "_read",
           "kind": "raise"
         },
         {
@@ -509,14 +523,15 @@
       "decisions": 9,
       "guards": [
         {
-          "count": 2,
+          "count": 3,
           "function": "main",
           "kind": "return"
         }
       ],
       "path": "src/probantia_registry/store_command.py",
       "tests": [
-        "tests/test_store_command.py"
+        "tests/test_store_command.py",
+        "tests/test_store_add.py"
       ]
     },
     {

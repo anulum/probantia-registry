@@ -119,6 +119,10 @@ def test_other_arguments_are_an_invalid_invocation(tmp_path: Path) -> None:
     """Exit with four for every other form, and look at no file."""
     for arguments in (
         [],
+        ["add"],
+        ["add", tmp_path],
+        ["add", tmp_path, "record"],
+        ["add", tmp_path, "edge", tmp_path / "file"],
         ["validate"],
         ["validate", tmp_path, "HEAD"],
         ["check", tmp_path],
@@ -131,15 +135,18 @@ def test_other_arguments_are_an_invalid_invocation(tmp_path: Path) -> None:
         assert run(*arguments) == INVALID, arguments
 
 
-@pytest.mark.parametrize("arguments", [["--help"], ["-h"], ["validate", "--help"], ["check", "-h"]])
+@pytest.mark.parametrize(
+    "arguments", [["--help"], ["-h"], ["add", "-h"], ["validate", "--help"], ["check", "-h"]]
+)
 def test_the_command_prints_its_usage(arguments: list[str]) -> None:
-    """Name both forms and the exit codes, and exit with zero."""
+    """Name every form and the exit codes, and exit with zero."""
     output = io.StringIO()
     assert main(arguments, output=output) == 0
     for line in (
+        "probantia-registry store add STORE record|event_reference|original FILE...\n",
         "probantia-registry store validate STORE\n",
         "probantia-registry store check STORE HEAD [BASE]\n",
-        "Exit 0 sound, 2 findings, 3 could not be read, 4 invalid invocation.\n",
+        "Exit 0 added or sound, 2 refused or findings, 3 could not be read, 4 invalid invocation.\n",
     ):
         assert line in output.getvalue()
 

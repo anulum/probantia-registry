@@ -106,6 +106,7 @@ CAPABILITIES: tuple[dict[str, object], ...] = (
             "test_modules": [
                 "tests/test_event_reference.py",
                 "tests/test_store.py",
+                "tests/test_store_add.py",
                 "tests/test_store_states.py",
             ],
             "validation_anchor": "record-store",

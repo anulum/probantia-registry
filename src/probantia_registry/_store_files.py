@@ -36,6 +36,38 @@ def shown(name: str) -> str:
     return name.encode("utf-8", "backslashreplace").decode("utf-8")
 
 
+def _read(name: str | Path, folder: int | None, place: str) -> bytes:
+    """Return the content of a regular file with one name, looked up in an open folder or as given."""
+    try:
+        descriptor = os.open(name, _FILE, dir_fd=folder)
+    except OSError as error:
+        if error.errno in (errno.ELOOP, errno.ENXIO):  # a link, or a socket
+            raise StoreError("not_regular_file", place) from error
+        raise
+    try:
+        found = os.fstat(descriptor)
+        if not stat.S_ISREG(found.st_mode):
+            raise StoreError("not_regular_file", place)
+        if found.st_nlink != 1:
+            raise StoreError("not_single_link", place)
+        with os.fdopen(descriptor, "rb", closefd=False) as handle:
+            data = handle.read(MAX_FILE_BYTES + 1)
+    finally:
+        os.close(descriptor)
+    if len(data) > MAX_FILE_BYTES:
+        raise StoreError("file_too_large", place)
+    return data
+
+
+def read_outside(path: Path) -> bytes:
+    """Return the content of a file that lies outside a store, under the rules for one inside.
+
+    The refusals are those of :meth:`Folder.read`, with the name of the file as their path. A link
+    among the folders before the file is followed.
+    """
+    return _read(path, None, shown(path.name))
+
+
 @dataclass(frozen=True, slots=True)
 class Folder:
     """One open folder of a store, with its path inside the store; the store's own is empty."""
@@ -54,25 +86,7 @@ class Folder:
         be, is refused with :class:`StoreError`. A file that is not there or cannot be read raises
         ``OSError``.
         """
-        try:
-            descriptor = os.open(name, _FILE, dir_fd=self.descriptor)
-        except OSError as error:
-            if error.errno in (errno.ELOOP, errno.ENXIO):  # a link, or a socket
-                raise StoreError("not_regular_file", self.place(name)) from error
-            raise
-        try:
-            found = os.fstat(descriptor)
-            if not stat.S_ISREG(found.st_mode):
-                raise StoreError("not_regular_file", self.place(name))
-            if found.st_nlink != 1:
-                raise StoreError("not_single_link", self.place(name))
-            with os.fdopen(descriptor, "rb", closefd=False) as handle:
-                data = handle.read(MAX_FILE_BYTES + 1)
-        finally:
-            os.close(descriptor)
-        if len(data) > MAX_FILE_BYTES:
-            raise StoreError("file_too_large", self.place(name))
-        return data
+        return _read(name, self.descriptor, self.place(name))
 
     def put(self, name: str, data: bytes) -> bool:
         """Store bytes under a new name, whole or not at all, and say whether the name was free.

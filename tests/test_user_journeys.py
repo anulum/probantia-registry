@@ -57,20 +57,22 @@ differing = sorted(name for name, source in pairs.items() if report[name] != des
 print(json.dumps(differing))
 raise SystemExit(1 if differing else 0)
 """
-#: What the keeper's own program does: it writes a hypothesis, a frame and the edge between them.
+#: What the keeper's own program does: it writes a hypothesis into the store, and a frame and the edge between them
+#: into files that the printed command adds.
 KEEPER = """
 import json, pathlib
 from probantia_admission.payload import Hypothesis, ProtocolFrame, ReplayCapsule
-from probantia_admission.record import ArtifactIdentity, Edge, Node
+from probantia_admission.record import ArtifactIdentity, Edge, Node, record_bytes, record_sha256
 from probantia_registry.store import Store
 author = ArtifactIdentity("example-producer", "1.0.0", "0" * 40, "role-a1")
 capsule = ReplayCapsule("wheelhouse", "3" * 64, 315532800, "1.0.0")
 store = Store(pathlib.Path("records"))
 idea = store.write_record(Node(author, Hypothesis("The mode is damped.", "One model.", "A review.")))
-frame = store.write_record(Node(author, ProtocolFrame("0.1", "1" * 64, "2" * 64, (), capsule)))
-edge = store.write_record(Edge(author, "frames", idea.sha256, frame.sha256, None))
-said = {"hypothesis": idea.sha256, "frame": frame.path, "frame_sha256": frame.sha256, "edge": edge.path}
-print(json.dumps(said))
+frame = Node(author, ProtocolFrame("0.1", "1" * 64, "2" * 64, (), capsule))
+edge = Edge(author, "frames", idea.sha256, record_sha256(frame), None)
+pathlib.Path("proposal.json").write_bytes(record_bytes(frame))
+pathlib.Path("edge.json").write_bytes(record_bytes(edge))
+print(json.dumps({"hypothesis": idea.sha256}))
 """
 
 
@@ -189,7 +191,7 @@ def test_a_keeper_of_records_finds_what_somebody_deleted(
     """Write a store, commit it, then check and ask it by the README, before and after a deletion."""
     _, variables, _ = installed
     variables = {**variables, **IDENTITY}
-    validate, check = _printed_commands("README.md", "The store")
+    add, validate, check = _printed_commands("README.md", "The store")
     questions = _printed_commands("README.md", "The questions")
 
     def reported(line: str, expected: int) -> dict[str, Any]:
@@ -205,6 +207,8 @@ def test_a_keeper_of_records_finds_what_somebody_deleted(
     _run(["/usr/bin/git", "init", "--quiet"], tmp_path, variables)
     python = str(shutil.which("python", path=variables["PATH"]))
     written = json.loads(_run([python, "-I", "-c", KEEPER], tmp_path, variables).stdout)
+    frame, edge = reported(add, 0)["entries"]
+    assert [one["state"] for one in (frame, edge)] == ["stored", "stored"]
     commit("records: a hypothesis and its frame")
     assert reported(validate, 0)["counts"]["nodes"] == 2
     assert reported(check, 0)["history"]["commits"] == 1
@@ -212,22 +216,22 @@ def test_a_keeper_of_records_finds_what_somebody_deleted(
     for line in (ask, ask_at):
         lineage = reported(line, 0)["answer"]["lineage"]
         assert [one["state"] for one in lineage["hypotheses"]] == ["framed"]
-        assert [one["sha256"] for one in lineage["frames"]] == [written["frame_sha256"]]
-    for name in (written["frame"], f"{written['frame']}.sha256"):
+        assert [one["sha256"] for one in lineage["frames"]] == [frame["sha256"]]
+    for name in (frame["path"], f"{frame['path']}.sha256"):
         (tmp_path / "records" / name).unlink()
     [finding] = reported(validate, 2)["findings"]
     assert finding == {
-        "path": written["edge"],
+        "path": edge["path"],
         "reason": "absent_node",
-        "about": written["frame_sha256"],
+        "about": frame["sha256"],
     }
     assert reported(ask, 2) == {"status": "findings", "findings": 1, "changes": 0}
     commit("records: tidy up")
     assert reported(ask_at, 2) == {"status": "findings", "findings": 0, "changes": 2}
     changes = reported(check, 2)["history"]["changes"]
     assert [(one["path"], one["reason"]) for one in changes] == [
-        (written["frame"], "deleted"),
-        (f"{written['frame']}.sha256", "deleted"),
+        (frame["path"], "deleted"),
+        (f"{frame['path']}.sha256", "deleted"),
     ]
 
 

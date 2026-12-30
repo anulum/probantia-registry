@@ -21,7 +21,7 @@ python -m pip install .
 probantia-registry store --help
 ```
 
-The second command prints the two forms of the `store` group.
+The second command prints the three forms of the `store` group.
 
 ## Write two records
 
@@ -73,6 +73,27 @@ An edge names its two nodes by their digests.
 >>> joined = store.write_record(edge)
 >>> sorted(path.name for path in root.iterdir())
 ['edge', 'hypothesis', 'protocol_frame']
+
+```
+
+## Add a file at the shell
+
+Records that another program left as files go in with a command. It checks every file first, writes nodes before edges and says where each one lies.
+
+```pycon
+>>> import io
+>>> import json
+>>> from probantia_admission.record import store_record
+>>> from probantia_registry.command import main
+>>> file = Path(folder.name) / "from-elsewhere.json"
+>>> same = store_record(hypothesis, file)
+>>> stream = io.StringIO()
+>>> main(["store", "add", str(root), "record", str(file)], output=stream)
+0
+>>> entry, = json.loads(stream.getvalue())["entries"]
+>>> entry["path"] == first.path, entry["state"]
+(True, 'found')
+>>> file.unlink()
 
 ```
 

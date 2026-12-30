@@ -88,6 +88,10 @@ def test_the_order_of_a_forecast_needs_the_trust_of_the_reader(tmp_path: Path) -
     refused = {"code": "missing_field", "status": "refused"}
     assert run("chronology", tmp_path, forecast, trust) == (2, refused)
     trust.unlink()
+    os.mkfifo(trust)
+    refused = {"code": "not_regular_file", "status": "refused"}
+    assert run("chronology", tmp_path, forecast, trust) == (2, refused)
+    trust.unlink()
     unread = {"code": "trust_unavailable", "status": "unavailable"}
     assert run("chronology", tmp_path, forecast, trust) == (3, unread)
 

@@ -37,7 +37,7 @@ Probantia Registry is part of the **Scientific Discovery and Experimentation** g
 
 **What this checkout holds:** the package `probantia-registry` with its first capabilities, the store of records, the check of a whole store, the check of its git history, questions to its records and the order of a registration and an opening, and the repository's validation tooling and documentation. The package is a prototype, and full foundation qualification is in progress.
 
-There is no append, project or withdraw command, no registered record format, and no stored record, roster or public projection.
+There is no project or withdraw command, no registered record format, and no stored record, roster or public projection.
 
 **What does not exist yet:**
 
@@ -50,14 +50,15 @@ There is no append, project or withdraw command, no registered record format, an
 
 ## The store
 
-A store is a folder in which every record is one file, named by the SHA-256 of its bytes, beside a sidecar that `sha256sum --check` reads. Records are written once and never replaced. A program writes them with `probantia_registry.store`; the command checks a store and its git history:
+A store is a folder in which every record is one file, named by the SHA-256 of its bytes, beside a sidecar that `sha256sum --check` reads. Records are written once and never replaced. The command takes files into a store and checks the store and its git history; a program can write with `probantia_registry.store`:
 
 ```text
+probantia-registry store add records record proposal.json edge.json
 probantia-registry store validate records
 probantia-registry store check records HEAD
 ```
 
-`validate` reads every file, verifies every edge against its two nodes and names what is absent, repeated or runs in a circle. `check` also compares every commit with its parents and names each record that was ever rewritten, deleted, renamed or replaced by a link, also when a merge hides it. Both list everything they find and exit 0 when the store is sound, 2 for findings and 3 when something could not be read.
+`add` checks every file before it writes the first, and writes nodes before edges. `validate` reads every file, verifies every edge against its two nodes and names what is absent, repeated or runs in a circle. `check` also compares every commit with its parents and names each record that was ever rewritten, deleted, renamed or replaced by a link, also when a merge hides it. Both list everything they find and exit 0 when the store is sound, 2 for findings and 3 when something could not be read.
 
 There is no list of what must be in a store. A record that was deleted and that nothing names can therefore be seen only in the history. The [store reference](docs/api/store.md) lists every reason and what the checks cannot see.
 

@@ -44,7 +44,9 @@ def test_help_lists_the_groups() -> None:
             "  query     ask a store about a hypothesis, an experiment, a model or a forecast\n"
             in usage
         )
-        assert "  store     check a store of records and its git history\n" in usage
+        assert (
+            "  store     add files to a store of records, check it and its git history\n" in usage
+        )
 
 
 def test_a_missing_or_unknown_group_is_an_invalid_invocation() -> None:

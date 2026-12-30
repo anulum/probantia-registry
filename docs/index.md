@@ -10,7 +10,7 @@ PROBANTIA-REGISTRY — repository foundation
 
 # Probantia Registry
 
-Probantia Registry is being built as the append-only, content-addressed record graph of the group's science, with signed dispositions, intake provenance, rosters and a generated public projection. Its current executable surface is the package `probantia-registry`, which holds the [store of records](api/store.md), the check of a whole store, the check of its git history, [questions](api/questions.md) to its records and the [order of a registration and an opening](api/chronology.md), and repository validation tooling. It has no append, project or withdraw command, no registered record format and no stored record.
+Probantia Registry is being built as the append-only, content-addressed record graph of the group's science, with signed dispositions, intake provenance, rosters and a generated public projection. Its current executable surface is the package `probantia-registry`, which holds the [store of records](api/store.md), the check of a whole store, the check of its git history, [questions](api/questions.md) to its records and the [order of a registration and an opening](api/chronology.md), and repository validation tooling. It has no project or withdraw command, no registered record format and no stored record.
 
 Records are never edited or deleted, and a restricted record's existence is omitted where its disclosure is not authorised.
 

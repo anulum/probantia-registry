@@ -108,6 +108,7 @@ The command prints one line of JSON, as for the [questions](questions.md#the-rep
 | --- | --- | --- |
 | `other_node_kind` | 2 | The digest belongs to a record that is no forecast. |
 | `missing_field`, `invalid_value` and the other refusals of a document | 2 | The file `TRUST` has another form. |
+| `not_regular_file`, `not_single_link`, `file_too_large` | 2 | The file `TRUST` is a link, a pipe or a folder, has a second name, or is longer than 16 MiB. |
 | `trust_unavailable` | 3 | The file `TRUST` cannot be read. |
 
 ::: probantia_registry.chronology

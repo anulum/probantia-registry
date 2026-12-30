@@ -6,9 +6,9 @@
   groups:
     describe  print the declared state of the project
     query     ask a store about a hypothesis, an experiment, a model or a forecast
-    store     check a store of records and its git history
+    store     add files to a store of records, check it and its git history
   Run 'probantia-registry GROUP --help' for a group's usage.
-  Exit 0 done, answered or sound, 2 refused or findings, 3 could not be read, 4 invalid invocation.
+  Exit 0 done, answered, added or sound, 2 refused or findings, 3 could not be read, 4 invalid invocation.
   
   '''
 # ---
@@ -38,9 +38,10 @@
 # name: test_the_report_is_the_recorded_one[store --help]
   '''
   exit 0
-  usage: probantia-registry store validate STORE
+  usage: probantia-registry store add STORE record|event_reference|original FILE...
+         probantia-registry store validate STORE
          probantia-registry store check STORE HEAD [BASE]
-  Exit 0 sound, 2 findings, 3 could not be read, 4 invalid invocation.
+  Exit 0 added or sound, 2 refused or findings, 3 could not be read, 4 invalid invocation.
   
   '''
 # ---

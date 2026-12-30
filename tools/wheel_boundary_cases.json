@@ -40,6 +40,53 @@
       "argv": [
         "probantia-registry",
         "store",
+        "add",
+        ".",
+        "original",
+        "note.txt"
+      ],
+      "exit": 0,
+      "files": {
+        "note.txt": "A note from the laboratory.\n"
+      },
+      "name": "store-add-original",
+      "report": {
+        "entries": [
+          {
+            "argument": 3,
+            "path": "original/3975bf4baea4ecb3d778c00cbed975650dfd19df28c3120a12789ec83e792b26",
+            "sha256": "3975bf4baea4ecb3d778c00cbed975650dfd19df28c3120a12789ec83e792b26",
+            "state": "stored"
+          }
+        ],
+        "status": "added"
+      }
+    },
+    {
+      "argv": [
+        "probantia-registry",
+        "store",
+        "add",
+        ".",
+        "record",
+        "note.txt"
+      ],
+      "exit": 2,
+      "files": {
+        "note.txt": "A note from the laboratory.\n"
+      },
+      "name": "store-add-no-record",
+      "report": {
+        "argument": 3,
+        "code": "not_json",
+        "entries": [],
+        "status": "refused"
+      }
+    },
+    {
+      "argv": [
+        "probantia-registry",
+        "store",
         "validate",
         "."
       ],

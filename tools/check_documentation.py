@@ -541,8 +541,8 @@ def validate_documentation(root: Path) -> DocumentationReport:
             )
         )
     required_text = {
-        "README.md": "There is no append, project or withdraw command, no registered record format, and no stored record, roster or public projection.",
-        "docs/index.md": "It has no append, project or withdraw command, no registered record format and no stored record.",
+        "README.md": "There is no project or withdraw command, no registered record format, and no stored record, roster or public projection.",
+        "docs/index.md": "It has no project or withdraw command, no registered record format and no stored record.",
     }
     for name, text in required_text.items():
         if name in documents and text not in documents[name].visible_text:

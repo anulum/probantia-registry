@@ -50,6 +50,7 @@
         "test_modules": [
           "tests/test_event_reference.py",
           "tests/test_store.py",
+          "tests/test_store_add.py",
           "tests/test_store_states.py"
         ],
         "validation_anchor": "record-store"
@@ -113,6 +114,6 @@
   "repository_name": "PROBANTIA-REGISTRY",
   "source_metadata": {
     "path": "repository-domain.json",
-    "sha256": "879287191bde23b6d02176ead32579ce3a49a27fc3859d0166ff8d517d4b53cc"
+    "sha256": "6263a401c52db1fcd633b44cb41299093a2d540067370738fd134971b802a919"
   }
 }

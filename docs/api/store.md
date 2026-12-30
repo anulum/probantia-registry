@@ -13,14 +13,16 @@ PROBANTIA-REGISTRY — store reference
 A store is a folder that keeps scientific records. Each record is one file, named by the SHA-256 of its bytes, and is never changed or removed. The form of a record comes from the record package of Probantia Admission, `probantia_admission.record`; this package reads every record through it and adds no form of its own except the [event reference](#event-references). The `store` group of the [`probantia-registry` command](command.md) checks a store:
 
 ```text
+probantia-registry store add STORE record|event_reference|original FILE...
 probantia-registry store validate STORE
 probantia-registry store check STORE HEAD [BASE]
 ```
 
+- `add` takes files into the store. It is described [below](#adding-files).
 - `validate` reads every file of the store and holds the records against each other.
 - `check` does the same, then compares every commit up to `HEAD` with its parents and the folder on the disk with `HEAD`. With `BASE` it looks only at the commits that `BASE` does not contain.
 
-Writing is a matter of a program: the class `Store` writes and reads one record at a time. No command writes to a store.
+A program can write too: the class `Store` writes and reads one record at a time.
 
 ## What lies where
 
@@ -40,6 +42,30 @@ A file is written under a new name or not at all. The bytes go into a file witho
 Writing a record that is there already changes nothing. Other bytes under the name, another sidecar, a link, a folder, a device or a file with a second name are refused, and nothing is written then. Reading verifies the file, its place and its sidecar each time.
 
 The folder must lie on a Linux file system that can hold a file without a name, as ext4, XFS, Btrfs and tmpfs can. A file has at most 16 MiB. An edge is stored without a look at the nodes that it joins, and nothing is said then about the store as a whole; that is what `validate` is for.
+
+## Adding files
+
+```text
+probantia-registry store add records record proposal.json edge.json
+probantia-registry store add records original answer.bin
+```
+
+The second argument says what the files hold; nothing is guessed from their content. A `record` is a node or an edge and an `event_reference` a reference, each in its one form. An `original` is any bytes. Another program can have written the files, for example one that prepares a proposal.
+
+- **All files are checked before the first is written.** One that is refused or missing keeps all of them out. The report names it with `argument`, its place in the command: the store is the first and the first file the third.
+- **Nodes go before edges.** Otherwise the order is that of the command. Whatever stops the command leaves no edge without a node that was handed over with it.
+- **Repeating is safe.** What is there already is `found`, and nothing is replaced.
+- **A file is read again when its turn comes.** When it has changed or gone by then, or when the store cannot take it, the command ends there. `entries` lists what had been written, and the same command can go on later.
+
+A file is read under the rules of a store: a regular file with one name and at most 16 MiB. The store as a whole is not judged, so run `validate` afterwards. The commit is yours to make.
+
+| Code | Exit | Meaning |
+| --- | --- | --- |
+| `not_regular_file`, `not_single_link`, `file_too_large` | 2 | The file cannot be read as one. |
+| the refusals of the record package | 2 | The file does not hold what the command says. |
+| `name_is_not_digest`, `wrong_sidecar`, `not_a_folder` and the like, with a `path` | 2 | Something else is in the way inside the store. |
+| `file_unavailable` | 3 | The file is not there or cannot be read. |
+| `store_unavailable` | 3 | The store is not there or cannot be written. |
 
 ## Event references
 

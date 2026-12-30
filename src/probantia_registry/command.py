@@ -16,6 +16,7 @@ The command carries the project's name. Its groups are ``describe``, ``query`` a
     probantia-registry query experiment STORE SHA256 [COMMIT]
     probantia-registry query model STORE MODEL VERSION [COMMIT]
     probantia-registry query chronology STORE FORECAST TRUST [COMMIT]
+    probantia-registry store add STORE record|event_reference|original FILE...
     probantia-registry store validate STORE
     probantia-registry store check STORE HEAD [BASE]
 
@@ -58,9 +59,9 @@ _USAGE = (
     "groups:\n"
     "  describe  print the declared state of the project\n"
     "  query     ask a store about a hypothesis, an experiment, a model or a forecast\n"
-    "  store     check a store of records and its git history\n"
+    "  store     add files to a store of records, check it and its git history\n"
     "Run 'probantia-registry GROUP --help' for a group's usage.\n"
-    "Exit 0 done, answered or sound, 2 refused or findings, 3 could not be read, 4 invalid invocation.\n"
+    "Exit 0 done, answered, added or sound, 2 refused or findings, 3 could not be read, 4 invalid invocation.\n"
 )
 
 
