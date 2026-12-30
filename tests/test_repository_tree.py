@@ -37,6 +37,24 @@ def test_actual_complete_public_structure(candidate: Path) -> None:
     assert inspect_repository_tree(candidate) == ()
 
 
+def test_random_tests_keep_their_files_out_of_the_public_tree() -> None:
+    """Find the ignored folder and no example database in every file that draws at random.
+
+    Hypothesis writes into the checkout otherwise, and the structure above fails when it is read afterwards.
+    """
+    folder = (
+        'set_hypothesis_home_dir(Path(__file__).resolve().parents[1] / ".tool-cache/hypothesis")'
+    )
+    drawing = {
+        path.name: text
+        for path in (ROOT / "tests").glob("*.py")
+        if "\nfrom hypothesis import " in (text := path.read_text(encoding="utf-8"))
+    }
+    assert drawing
+    assert [name for name, text in drawing.items() if folder not in text] == []
+    assert [name for name, text in drawing.items() if "database=None" not in text] == []
+
+
 def test_required_kind_and_missing_path_refuse(candidate: Path) -> None:
     """Reject a real directory substituted for a source and a missing document."""
     (candidate / "README.md").unlink()

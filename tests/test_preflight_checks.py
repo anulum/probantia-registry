@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 from pathlib import Path
 
@@ -77,6 +78,21 @@ def test_real_guard_refusal_is_retained(tmp_path: Path, monkeypatch: pytest.Monk
     assert result.status == "unavailable"
     assert result.exit_code == 3
     assert result.code == "check_failed"
+    assert result.reasons
+    assert all(re.fullmatch(r"\S+: [a-z_]+", reason) for reason in result.reasons)
+    assert result.as_dict()["reasons"] == list(result.reasons)
+    # The same guard with entries of another form and with thirty of ours: twenty are read, and only ours are shown.
+    guard = tmp_path / "tools/check_repository_metadata.py"
+    source = guard.read_text(encoding="utf-8")
+    assert source.count('"reasons": [') == 1
+    entries = '7, {"path": 7, "code": "x"}, {"path": "x"}'
+    entries += ', *({"path": f"file-{n}", "code": "planted"} for n in range(30))'
+    guard.write_text(
+        source.replace('"reasons": [', f'"reasons": [{entries}] or ['), encoding="utf-8"
+    )
+    result = run_check(tmp_path, "repository-metadata")
+    assert result.code == "check_failed"
+    assert result.reasons == tuple(f"file-{number}: planted" for number in range(17))
 
 
 @pytest.mark.parametrize(

@@ -191,6 +191,8 @@ class CheckResult:
         Fixed reason for the actual result.
     stdout_sha256 : str or None
         Actual bounded stdout digest, when the child completed.
+    reasons : tuple of str
+        What a report of one of our own checks refuses, as ``path: code``, at most twenty.
     """
 
     name: str
@@ -198,6 +200,7 @@ class CheckResult:
     exit_code: int
     code: str
     stdout_sha256: str | None = None
+    reasons: tuple[str, ...] = ()
 
     def as_dict(self) -> dict[str, object]:
         """Return a diagnostic check record, never its private log."""
@@ -207,7 +210,19 @@ class CheckResult:
             "exit_code": self.exit_code,
             "code": self.code,
             "stdout_sha256": self.stdout_sha256,
+            "reasons": list(self.reasons),
         }
+
+
+def _reasons(entries: list[object]) -> tuple[str, ...]:
+    """Return what a checked report refuses; its paths and codes are words of this repository."""
+    return tuple(
+        f"{entry['path']}: {entry['code']}"
+        for entry in entries[:20]
+        if isinstance(entry, dict)
+        and isinstance(entry.get("path"), str)
+        and isinstance(entry.get("code"), str)
+    )
 
 
 def run_check(root: Path, name: str) -> CheckResult:
@@ -229,7 +244,7 @@ def run_check(root: Path, name: str) -> CheckResult:
     Notes
     -----
     Logs are temporary files in the checkout's cache; no child text reaches the
-    caller. The single process launcher, command_runner.run_child, waits for its
+    caller but the paths and codes that a checked report of our own refuses. The single process launcher, command_runner.run_child, waits for its
     direct child, including its timeout cleanup. Each launched tool remains responsible for its own descendants.
     This does not attest descendant cleanup or a system-wide resource ceiling.
     """
@@ -315,6 +330,7 @@ def run_check(root: Path, name: str) -> CheckResult:
         return CheckResult(name, "unavailable", 3, "required_check_unavailable")
     digest = hashlib.sha256(raw).hexdigest()
     exit_code = 0 if returncode == 0 else 2
+    reasons: tuple[str, ...] = ()
     if selected.gate is not None:
         try:
             document: object = json.loads(raw)
@@ -330,12 +346,14 @@ def run_check(root: Path, name: str) -> CheckResult:
         ):
             return CheckResult(name, "refused", 2, "invalid_child_report", digest)
         exit_code = returncode
+        reasons = _reasons(document["reasons"])
     return CheckResult(
         name,
         {0: "pass", 2: "refused", 3: "unavailable", 4: "invalid"}[exit_code],
         exit_code,
         "check_passed" if exit_code == 0 else "check_failed",
         digest,
+        reasons,
     )
 
 
