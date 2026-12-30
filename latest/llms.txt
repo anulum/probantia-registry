@@ -9,6 +9,7 @@
 - [Validation tooling](validation-tooling/)
 - [Command reference](api/command/)
 - [Describe reference](api/describe/)
+- [What is proved](proofs/)
 - [Tutorial](tutorials/first-report/)
 - [Package description](package/)
 - [Data and authority boundaries](THREAT_MODEL/)

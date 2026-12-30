@@ -582,6 +582,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#proofs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Proofs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#source-analysis" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4056,6 +4067,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../proofs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What is proved
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../tutorials/first-report/" class="md-nav__link">
         
   
@@ -4172,10 +4210,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
         
           
-          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
             
   
   
@@ -4193,8 +4231,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_10">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4725,6 +4763,17 @@
     <span class="md-ellipsis">
       
         Semgrep
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#proofs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Proofs
       
     </span>
   </a>
@@ -8916,6 +8965,8 @@ message and 4 for an invalid invocation or pattern.</p>
 
 </div><h2 id="semgrep">Semgrep</h2>
 <p><code>make semgrep</code>, the first of the two commands of the Semgrep workflow, runs the local rules in .semgrep.yml: no shell subprocess, no eval or exec, no unsafe YAML load, no pickle, no racy temporary name and no os.system. It first tests every rule on a planted violation, then requires no finding in any tracked Python file and that Semgrep really scanned each of them. The version that Semgrep reports must be the one that workflow-provenance.json records for the image. Semgrep runs in its container, selected by digest, without network, with a read-only file system and read-only inputs. It needs Docker, so it is not part of the preflight.</p>
+<h2 id="proofs">Proofs</h2>
+<p><code>make proofs</code>, the only command of the Proofs workflow, builds the statements that <a href="../proofs/">What is proved</a> names, with a pinned release of Lean. It ends with an error for a warning, an unfinished proof, a proof that rests on an axiom outside Lean's own library, a finished term that Lean's checker refuses, and a case that the proved functions answer otherwise than <code>tests/proved_cases.json</code>. The tests give the same cases to the package. The build unpacks to about 3.5 GB, so it is not part of the preflight.</p>
 <h2 id="source-analysis">Source analysis</h2>
 <p>The source-analysis workflow runs CodeQL, from a bundle selected by digest, over <code>src</code>, <code>tools</code>, <code>tests</code> and <code>benchmarks</code>. The analysis itself ends successfully whatever it finds, and also when it could not parse a file. Its last step therefore reads the report and decides: any result fails the job, and so do a file the analysis could not read, a maintained Python file it does not name, and a report that is absent, broken or without rules. The verdict names rule, path and line and repeats no message. The findings are not uploaded, because the repository's default CodeQL setup already publishes its own.</p>
 
