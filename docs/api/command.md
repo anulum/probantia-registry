@@ -17,11 +17,12 @@ probantia-registry describe
 probantia-registry query hypothesis STORE SHA256 [COMMIT]
 probantia-registry query experiment STORE SHA256 [COMMIT]
 probantia-registry query model STORE MODEL VERSION [COMMIT]
+probantia-registry query chronology STORE FORECAST TRUST [COMMIT]
 probantia-registry store validate STORE
 probantia-registry store check STORE HEAD [BASE]
 probantia-registry --help
 ```
 
-Everything after the group name goes unchanged to that group, which prints one JSON report, or its usage for `--help`, and chooses the exit code: 0 when described, answered or sound, 2 when refused or when something was found, 3 when an input could not be read or the report cannot be written and 4 for an invalid invocation, also when its report cannot be written. A missing or unknown group is an invalid invocation. See the [describe reference](describe.md), the [question reference](questions.md) and the [store reference](store.md).
+Everything after the group name goes unchanged to that group, which prints one JSON report, or its usage for `--help`, and chooses the exit code: 0 when described, answered or sound, 2 when refused or when something was found, 3 when an input could not be read or the report cannot be written and 4 for an invalid invocation, also when its report cannot be written. A missing or unknown group is an invalid invocation. See the [describe reference](describe.md), the [question reference](questions.md), the [chronology reference](chronology.md) and the [store reference](store.md).
 
 ::: probantia_registry.command

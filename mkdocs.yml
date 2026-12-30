@@ -7,7 +7,7 @@
 # PROBANTIA-REGISTRY — repository identity and validation foundation
 
 site_name: Probantia Registry
-site_description: An append-only store of scientific records, its checks, questions to its records and the design of the generated public projection, with repository validation tooling
+site_description: An append-only store of scientific records, its checks, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling
 site_url: https://anulum.github.io/probantia-registry/
 strict: true
 copyright: Concepts © 1996–2026 and code © 2020–2026 Miroslav Šotek · AGPL-3.0-or-later, commercial licence available
@@ -28,11 +28,13 @@ nav:
   - Command reference: api/command.md
   - Store reference: api/store.md
   - Question reference: api/questions.md
+  - Chronology reference: api/chronology.md
   - Describe reference: api/describe.md
   - What is proved: proofs.md
   - Tutorial: tutorials/first-report.md
   - Store tutorial: tutorials/keep-a-store.md
   - Question tutorial: tutorials/ask-a-store.md
+  - Chronology tutorial: tutorials/show-the-order.md
   - Package description: package.md
   - Data and authority boundaries: THREAT_MODEL.md
   - Repository boundary: adr/0001-repository-boundary.md

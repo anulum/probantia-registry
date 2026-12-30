@@ -4,15 +4,16 @@
 # © Code 2020–2026 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
-# PROBANTIA-REGISTRY — time the strict JSON functions, the check of a store and a question beside the standard library
-"""Time the strict JSON functions, the check of a store and a question to it beside the standard library.
+# PROBANTIA-REGISTRY — time the strict JSON functions, the check of a store and two questions beside the standard library
+"""Time the strict JSON functions, the check of a store and two questions to it beside the standard library.
 
 Every row is one operation with one implementation on one fixed document. The two implementations are not equivalent:
 the strict reader also refuses duplicate names, fractions, unpaired surrogates and deep nesting, and the canonical writer orders
 names by UTF-16 code unit. The check of a store also parses every record and holds the records against each other, where
 the standard library only reads the same files and computes their digests. A question begins with that check, where the
-standard library only reads the same records and follows the same edges. The pair shows what those checks cost; it is no
-comparison of products. Writing a store is not timed, because it waits for the disk.
+standard library only reads the same records and follows the same edges. The order of a registration and an opening also
+begins with it, where the standard library only follows the same proof to its root. The pair shows what those checks
+cost; it is no comparison of products. Writing a store is not timed, because it waits for the disk.
 
 The report records the command, the processors the process may use, the load, the frequency governor, the hardware and the
 versions. It states ``isolated: false``: neither a hosted runner nor a shared workstation keeps other work away. A
@@ -30,17 +31,27 @@ import statistics
 import sys
 import tempfile
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from probantia_admission.payload import Hypothesis, ProtocolFrame, ReplayCapsule
+from probantia_admission.payload import (
+    Anchor,
+    Forecast,
+    Hypothesis,
+    OpeningRecord,
+    ProtocolFrame,
+    ReplayCapsule,
+)
 from probantia_admission.record import ArtifactIdentity, Edge, Node
 
 from command_runner import ChildUnavailableError, run_child
 from probantia_registry import __version__
 from probantia_registry._strict_json import JsonValue, canonical_bytes, parse_strict
+from probantia_registry.chronology import Trust, TrustedHead, chronology
+from probantia_registry.event_reference import EventReference
+from probantia_registry.evidence import LogHead, LogInclusion, evidence_bytes
 from probantia_registry.questions import Questions
 from probantia_registry.records import read_records
 from probantia_registry.store import Store
@@ -52,6 +63,10 @@ SCHEMA = "json-timing-report.v1"
 RECORDS = (1, 16, 256)
 #: The number of hypotheses in each store.
 HYPOTHESES = (1, 8, 64)
+#: The digests beside the first entry of a log with 2 to this power entries.
+LEVELS = 20
+#: The edition of the invented events.
+EDITION = "json-timing.event.v1"
 MAX_BYTES = 1 << 20
 CPU_INFORMATION = Path("/proc/cpuinfo")
 GOVERNOR = Path("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor")
@@ -64,11 +79,11 @@ class Operation:
     Parameters
     ----------
     name : str
-        What the call does: ``read``, ``write``, ``validate`` or ``ask``.
+        What the call does: ``read``, ``write``, ``validate``, ``ask`` or ``order``.
     implementation : str
         ``package`` or ``standard library``.
     document_bytes : int
-        The size of the document in its canonical form; for ``validate`` and ``ask`` of every file of the store.
+        The size of the document in its canonical form; for the other three of every file of the store.
     call : collections.abc.Callable
         The call without arguments; its result is discarded.
     """
@@ -167,6 +182,107 @@ def store_operations(root: Path) -> list[Operation]:
     ]
 
 
+def fill_order(root: Path) -> tuple[str, Trust]:
+    """Write a forecast, its place in a log of about a million entries, and an opening that names the head.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        An existing empty folder.
+
+    Returns
+    -------
+    tuple of str and Trust
+        The digest of the forecast, and the trust in the head.
+    """
+    author, store = ArtifactIdentity("json-timing", "1.0.0", "0" * 40, "role-au1"), Store(root)
+
+    def archive(data: bytes) -> str:
+        return store.write_original(data, hashlib.sha256(data).hexdigest()).sha256
+
+    capsule = ReplayCapsule("wheelhouse", "3" * 64, 315532800, "1.0.0")
+    frame = store.write_record(Node(author, ProtocolFrame("0.1", "1" * 64, "2" * 64, (), capsule)))
+    forecast = store.write_record(
+        Node(author, Forecast(frame.sha256, 12, "4" * 64, "role-au1"))
+    ).sha256
+    event = canonical_bytes(
+        {
+            "actor_role": "author",
+            "experiment_id": "timing",
+            "forecast_count": 12,
+            "frame_sha256": frame.sha256,
+            "kind": "forecast_registered",
+            "node_kind": "forecast",
+            "node_sha256": forecast,
+            "schema": EDITION,
+        }
+    )
+    path = tuple(hashlib.sha256(bytes([level])).hexdigest() for level in range(LEVELS))
+    head = LogHead(2**LEVELS, follow(event, path))
+    place = LogInclusion(archive(event), 0, head.tree_size, head.root_sha256, path)
+    anchor = Anchor("external_independent", archive(evidence_bytes(place)))
+    store.write_event_reference(
+        EventReference(forecast, "forecast_registered", place.event_sha256, anchor)
+    )
+    named = Anchor("external_independent", archive(evidence_bytes(head)))
+    store.write_record(Node(author, OpeningRecord(forecast, ("5" * 64,), "role-cu1", named)))
+    return forecast, Trust(EDITION, (TrustedHead(head, "external_independent"),))
+
+
+def follow(event: bytes, path: Iterable[str]) -> str:
+    """Return the root to which a path leads from the first entry of a log, with the standard library alone.
+
+    Parameters
+    ----------
+    event : bytes
+        The first entry.
+    path : collections.abc.Iterable of str
+        The digests beside it, from the entry upwards.
+
+    Returns
+    -------
+    str
+        The root.
+    """
+    node = hashlib.sha256(b"\x00" + event).digest()
+    for beside in path:
+        node = hashlib.sha256(b"\x01" + node + bytes.fromhex(beside)).digest()
+    return node.hex()
+
+
+def order_operations(root: Path) -> list[Operation]:
+    """Return the timed calls about the order of a registration and an opening.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        An existing empty folder.
+
+    Returns
+    -------
+    list of Operation
+        The answer from the store, and following the proof that lies there to its root.
+    """
+    forecast, trust = fill_order(root)
+    files = sorted(path for path in root.glob("*/*"))
+    [root_sha256] = (one.head.root_sha256 for one in trust.heads)
+
+    def order() -> object:
+        return chronology(read_records(root), forecast, trust).chronology_order == "resolved"
+
+    def follow_proof() -> object:
+        read = {path.name: path.read_bytes() for path in files}
+        [announced] = (json.loads(read[path.name]) for path in root.glob("event_reference/*.json"))
+        place = json.loads(read[announced["anchor"]["reference_sha256"]])
+        return follow(read[announced["event_sha256"]], place["path"]) == root_sha256
+
+    size = sum(path.stat().st_size for path in files)
+    return [
+        Operation("order", "package", size, order),
+        Operation("order", "standard library", size, follow_proof),
+    ]
+
+
 def operations(folder: Path) -> list[Operation]:
     """Return every timed call: both implementations of each operation.
 
@@ -209,7 +325,9 @@ def operations(folder: Path) -> list[Operation]:
         root.mkdir()
         fill_store(root, hypotheses)
         rows += store_operations(root)
-    return rows
+    root = folder / "order"
+    root.mkdir()
+    return rows + order_operations(root)
 
 
 def summary(rounds: Sequence[Sequence[int]]) -> dict[str, object]:
@@ -404,7 +522,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         with 3 for a report that cannot be written.
     """
     parser = argparse.ArgumentParser(
-        description="Time the strict JSON functions, the check of a store and a question to it."
+        description="Time the strict JSON functions, the check of a store and two questions to it."
     )
     parser.add_argument("--output", type=Path, required=True, help="the report to write")
     parser.add_argument("--warm-up", type=int, default=50, help="calls not kept per round")

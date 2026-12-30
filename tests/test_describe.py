@@ -43,6 +43,7 @@ def test_the_description_names_the_capabilities_and_claims_nothing() -> None:
         "append-only-history",
         "record-queries",
         "record-store",
+        "registration-order",
         "store-validation",
     ]
     assert report["claims"] == [] and report["qualified_owned_schema_ids"] == []

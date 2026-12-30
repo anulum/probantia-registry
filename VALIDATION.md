@@ -89,6 +89,19 @@ The fourth implemented capability answers what became of a hypothesis, what was 
 
 **Limits.** The campaign and the drawn stores are invented. An answer knows no order in time beyond the times that receipts and dispositions state, and does not say whether a record may still be used. A record that nobody wrote is missing without a trace.
 
+## Registration order
+
+The fifth implemented capability derives whether a forecast was registered before its outcomes were opened, and which anchor tier shows it: `probantia_registry.chronology`, run as `probantia-registry query chronology`.
+
+**What its tests establish** (`tests/test_chronology.py`, `tests/test_chronology_properties.py`, `tests/test_evidence.py`, `tests/test_log_proof.py`):
+
+- in stores on the disk, each of the fifteen grounds is given for a store made for it: among them an old event of another forecast, a proof for another entry, a proof with a wrong or a missing digest, a head that the opening does not name, and a head that nobody trusts;
+- every entry of every log with up to 64 entries is followed to its root, over a tree that the tests build in another way than the package follows it;
+- in drawn stores, evidence that is taken away never raises the ceiling that Probantia Admission derives from the answer, whatever the evaluator and the custodian are;
+- in drawn stores, the answer for all openings together never gives a higher ceiling than the answer for one of them alone, and an opening whose side is not known makes no difference to the ceiling.
+
+**Limits.** The stores, the events and the logs are invented. That a head was published before the opening is the word of the reader, and that an opening was recorded when it happened is the word of the custodian. Signatures of a log are not checked, and two heads of one log are not compared.
+
 ## Local and CI entry points
 
 - **Environment:** the selected interpreter and hash-locked dependencies in [Contributing](CONTRIBUTING.md).

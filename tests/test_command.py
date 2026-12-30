@@ -40,7 +40,10 @@ def test_help_lists_the_groups() -> None:
         usage = stream.getvalue()
         assert usage.startswith("usage: probantia-registry GROUP ARGUMENTS\n")
         assert "  describe  print the declared state of the project\n" in usage
-        assert "  query     ask a store about a hypothesis, an experiment or a model\n" in usage
+        assert (
+            "  query     ask a store about a hypothesis, an experiment, a model or a forecast\n"
+            in usage
+        )
         assert "  store     check a store of records and its git history\n" in usage
 
 

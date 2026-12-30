@@ -28,6 +28,8 @@ Foundation qualification is in progress.
 
 **Questions.** An answer is taken from the records of one sound store and shows all of them to whoever may read the store. It is no selection for a public, and it does not say whether a withdrawn record may be used. A record that lies there without a connection is listed, so nobody can hide a result by leaving out an edge. A record that was never written cannot be listed.
 
+**Order.** Whoever writes records can write any time and any anchor tier into them. The answer about the order of a registration and an opening therefore rests on archived evidence only. A tier above the clock and the journal of one computer comes only from a head of a log that the reader names in a file of their own. The signatures of a log are not checked, and two heads of one log are not compared: a reader who trusts a head that nobody published is deceived by it.
+
 **Who may write.** A store has no access control. Whoever may write to the folder can damage it, and the checks then name the damage. Whoever may replace the whole history can also replace what `HEAD` means; keep the commit that was checked last outside the repository and give it as `BASE`.
 
 ## Future domain inputs

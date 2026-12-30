@@ -18,10 +18,10 @@ from pathlib import Path
 
 MAX_BYTES = 2_097_152
 SELECTED_INPUTS = {
-    "mkdocs.yml": "7ca7cc6dbb22c006ef2b9fd88f1db42207445e06b38d444a98958853b1aa65b9",
+    "mkdocs.yml": "e308c68b233b968ac6a0c0a6841f7106172b4212b11229673866b653aa5752f5",
     "tools/documentation_hooks.py": "1c3b9c36dbf88895ecb9f7f4c0e1f17b00444f5a052ab6b28a9755ab5c063ebd",
     "CITATION.cff": "54685a1735e8a7789618e903aff051c52025c568851abc0f301aa71a5229b316",
-    ".zenodo.json": "15a20cc251466f214a31d6dca96ce6153968e593d35d3a0d026364626b509334",
+    ".zenodo.json": "f7b504a626df7343f6dae9c6fd0ad3a869f024cd7226e527cc5b20a6cdda34a8",
 }
 ROOT_DOCUMENTS = frozenset(
     {
@@ -101,7 +101,9 @@ API_MODULES = frozenset(
         "probantia_registry.describe",
         "probantia_registry.command",
         "probantia_registry.answers",
+        "probantia_registry.chronology",
         "probantia_registry.event_reference",
+        "probantia_registry.evidence",
         "probantia_registry.findings",
         "probantia_registry.history",
         "probantia_registry.query_command",

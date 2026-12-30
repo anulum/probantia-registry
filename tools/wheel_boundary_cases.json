@@ -13,6 +13,7 @@
           "append-only-history",
           "record-queries",
           "record-store",
+          "registration-order",
           "store-validation"
         ],
         "claims": [],

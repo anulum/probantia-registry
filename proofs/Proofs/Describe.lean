@@ -21,7 +21,7 @@ def maturity : String := "computational_prototype"
 
 /-- The implemented capabilities. -/
 def capabilities : List String := ["append-only-history", "record-queries", "record-store",
-  "store-validation"]
+  "registration-order", "store-validation"]
 
 /-- The schemas that these capabilities own. -/
 def qualified : List String := []

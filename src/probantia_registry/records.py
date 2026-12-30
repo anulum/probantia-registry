@@ -32,17 +32,21 @@ True
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Collection, Iterator, Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
+from typing import cast
 
 from probantia_admission.record import Edge, Node
 
+from probantia_registry._entries import ORIGINALS
 from probantia_registry._graph_rules import graph_findings
 from probantia_registry._reading import MAX_ENTRIES, read_store
-from probantia_registry.findings import in_order
+from probantia_registry.event_reference import EventReference
+from probantia_registry.findings import StoreError, in_order
 from probantia_registry.history import state_at
+from probantia_registry.store import Store
 
 __all__ = ["Records", "UnsoundStoreError", "read_records"]
 
@@ -59,11 +63,43 @@ class Records:
         Every edge by its digest.
     commit : str | None
         The commit at which the store held them, or ``None`` for the folder as it lies.
+    events : Mapping[str, EventReference]
+        Every reference to an event by its digest.
+    originals : Mapping[str, bytes]
+        The archived bytes by their digest. They are read and verified again when they are asked
+        for, and bytes that were changed since raise :class:`UnsoundStoreError`.
     """
 
     nodes: Mapping[str, Node]
     edges: Mapping[str, Edge]
     commit: str | None = None
+    events: Mapping[str, EventReference] = field(default_factory=dict[str, EventReference])
+    originals: Mapping[str, bytes] = field(default_factory=dict[str, bytes])
+
+
+class _Originals(Mapping[str, bytes]):
+    """The archived bytes of a store that was checked, without holding them all in memory."""
+
+    def __init__(self, root: Path, digests: Collection[str]) -> None:
+        self._store = Store(root)
+        self._digests = digests
+
+    def __getitem__(self, sha256: str) -> bytes:
+        """Read and verify the bytes with the digest."""
+        if sha256 not in self._digests:
+            raise KeyError(sha256)
+        try:
+            return cast("bytes", self._store.read(ORIGINALS, sha256))
+        except StoreError:
+            raise UnsoundStoreError(1, 0) from None
+
+    def __iter__(self) -> Iterator[str]:
+        """Yield every digest in the order of the names."""
+        return iter(sorted(self._digests))
+
+    def __len__(self) -> int:
+        """Return the number of archived files."""
+        return len(self._digests)
 
 
 class UnsoundStoreError(Exception):
@@ -109,7 +145,7 @@ def read_records(
     Returns
     -------
     Records
-        The nodes and the edges.
+        The nodes, the edges, the references to events and the archived bytes.
 
     Raises
     ------
@@ -133,4 +169,6 @@ def read_records(
         MappingProxyType(reading.graph.nodes),
         MappingProxyType(reading.graph.edges),
         None if state is None else state.commit,
+        MappingProxyType(reading.graph.events),
+        _Originals(root, reading.graph.originals),
     )

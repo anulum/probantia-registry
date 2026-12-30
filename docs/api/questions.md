@@ -22,6 +22,8 @@ probantia-registry query model STORE MODEL VERSION [COMMIT]
 - `experiment` takes the digest of any version of the frame of a protocol.
 - `model` takes the name of a model and its version, as the proposals for it write them.
 
+The group has a fourth question, about the [order of a registration and an opening](chronology.md). It has a page of its own, because its answer also rests on what the reader brings.
+
 With `COMMIT` the answer is that of the store as it stood at that commit.
 
 ## What stands in every answer
@@ -72,7 +74,7 @@ A question about the folder without a commit cannot see that a record was delete
 
 ## What an answer does not say
 
-- It gives no order in time beyond the times that receipts and dispositions state. Whether a freeze is older than an attempt is not checked.
+- It gives no order in time beyond the times that receipts and dispositions state. Whether a freeze is older than an attempt is not checked. The order of a forecast and its opening is a [question of its own](chronology.md).
 - It does not say whether a record may still be used. A withdrawal stands with its record, and the reader decides.
 - Rights grants, replication bundles and the references to a hypothesis or a freeze that a domain keeps are not part of the answers.
 - An answer shows everything to whoever has the store. It is no selection for the public.

@@ -36,13 +36,20 @@ DISTRIBUTION = "probantia-registry"
 #: The concept DOI of the repository's Zenodo archive; it resolves to the newest archived release.
 CONCEPT_DOI = "10.5281/zenodo.24906279"
 #: The implemented capabilities; a descriptor that names others is refused.
-CAPABILITIES = ("append-only-history", "record-queries", "record-store", "store-validation")
+CAPABILITIES = (
+    "append-only-history",
+    "record-queries",
+    "record-store",
+    "registration-order",
+    "store-validation",
+)
 MATURITY = "computational_prototype"
 MAX_DESCRIPTOR_BYTES = 65_536
 STATEMENT = (
-    "Prototype: this package keeps records in a folder, checks the folder and its git history, and "
-    "answers questions about the records. It has no list of what must be there, judges no result "
-    "and makes no claim."
+    "Prototype: this package keeps records in a folder, checks the folder and its git history, "
+    "answers questions about the records, and derives whether a forecast was registered before its "
+    "outcomes were opened. It has no list of what must be there, judges no result and makes no "
+    "claim."
 )
 _USAGE = (
     "usage: probantia-registry describe\n"
@@ -103,7 +110,7 @@ def describe(data: bytes) -> dict[str, object]:
     >>> from importlib import resources
     >>> packaged = resources.files("probantia_registry").joinpath("descriptor.json").read_bytes()
     >>> describe(packaged)["capabilities"]
-    ['append-only-history', 'record-queries', 'record-store', 'store-validation']
+    ['append-only-history', 'record-queries', 'record-store', 'registration-order', 'store-validation']
     >>> describe(b"[]")
     Traceback (most recent call last):
     ...

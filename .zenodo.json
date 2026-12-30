@@ -6,7 +6,7 @@
       "orcid": "0009-0009-3560-0851"
     }
   ],
-  "description": "A prototype of an append-only, content-addressed store of scientific records: the store, the checks of a whole store and of its git history, and questions to its records, with repository validation tooling and the design of signed dispositions, intake provenance, rosters and a generated public projection. No stored record and no record schema is released.",
+  "description": "A prototype of an append-only, content-addressed store of scientific records: the store, the checks of a whole store and of its git history, questions to its records, and the order of a registration and an opening, with repository validation tooling and the design of signed dispositions, intake provenance, rosters and a generated public projection. No stored record and no record schema is released.",
   "keywords": [
     "scientific records",
     "preregistration",

@@ -92,6 +92,45 @@
     {
       "guards": [
         {
+          "count": 3,
+          "function": "members",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "digest",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "one_of",
+          "kind": "return"
+        },
+        {
+          "count": 1,
+          "function": "whole",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "listed",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "read_one_form",
+          "kind": "raise"
+        }
+      ],
+      "path": "src/probantia_registry/_closed_form.py",
+      "tests": [
+        "tests/test_evidence.py",
+        "tests/test_event_reference.py"
+      ]
+    },
+    {
+      "guards": [
+        {
           "count": 1,
           "function": "unavailable",
           "kind": "return"
@@ -150,6 +189,19 @@
     {
       "guards": [
         {
+          "count": 1,
+          "function": "_announcement",
+          "kind": "raise"
+        }
+      ],
+      "path": "src/probantia_registry/_events.py",
+      "tests": [
+        "tests/test_chronology.py"
+      ]
+    },
+    {
+      "guards": [
+        {
           "count": 2,
           "function": "Repository.ask",
           "kind": "raise"
@@ -191,6 +243,20 @@
       "path": "src/probantia_registry/_links.py",
       "tests": [
         "tests/test_questions.py"
+      ]
+    },
+    {
+      "decisions": 5,
+      "guards": [
+        {
+          "count": 1,
+          "function": "implied_root",
+          "kind": "return"
+        }
+      ],
+      "path": "src/probantia_registry/_log_proof.py",
+      "tests": [
+        "tests/test_log_proof.py"
       ]
     },
     {
@@ -242,31 +308,81 @@
       ]
     },
     {
+      "decisions": 11,
       "guards": [
         {
-          "count": 3,
-          "function": "_members",
+          "count": 2,
+          "function": "parse_trust",
           "kind": "raise"
         },
         {
-          "count": 1,
-          "function": "_digest",
-          "kind": "raise"
-        },
-        {
-          "count": 1,
-          "function": "_one_of",
+          "count": 2,
+          "function": "_in_order",
           "kind": "return"
         },
         {
           "count": 1,
-          "function": "parse_event_reference",
+          "function": "_Shown._archived",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "_Shown._reference",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "_Shown._announced",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
+          "function": "_Shown._place",
+          "kind": "raise"
+        },
+        {
+          "count": 3,
+          "function": "_Shown._covered",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "_Shown._compared",
+          "kind": "return"
+        },
+        {
+          "count": 3,
+          "function": "_Shown._compared",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
+          "function": "_together",
+          "kind": "return"
+        },
+        {
+          "count": 2,
+          "function": "chronology",
           "kind": "raise"
         }
       ],
-      "path": "src/probantia_registry/event_reference.py",
+      "path": "src/probantia_registry/chronology.py",
       "tests": [
-        "tests/test_event_reference.py"
+        "tests/test_chronology.py"
+      ]
+    },
+    {
+      "decisions": 1,
+      "guards": [
+        {
+          "count": 1,
+          "function": "_evidence",
+          "kind": "raise"
+        }
+      ],
+      "path": "src/probantia_registry/evidence.py",
+      "tests": [
+        "tests/test_evidence.py"
       ]
     },
     {
@@ -349,6 +465,11 @@
     {
       "decisions": 10,
       "guards": [
+        {
+          "count": 1,
+          "function": "_Originals.__getitem__",
+          "kind": "raise"
+        },
         {
           "count": 2,
           "function": "read_records",

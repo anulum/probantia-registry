@@ -27,16 +27,20 @@ from measure import (
     HYPOTHESES,
     RECORDS,
     Operation,
+    fill_order,
     fill_store,
     first_value,
     main,
     measure,
     operations,
+    order_operations,
     revision,
     store_operations,
     summary,
 )
 from probantia_registry import __version__
+from probantia_registry.chronology import chronology
+from probantia_registry.records import read_records
 from probantia_registry.validation import StoreReport
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,8 +50,8 @@ FEW = ["--warm-up", "1", "--samples", "4", "--rounds", "2"]
 def test_both_implementations_do_the_same_work(tmp_path: Path) -> None:
     """Return the same value and the same bytes from both implementations of every document."""
     rows = operations(tmp_path)
-    assert len(rows) == 4 * len(RECORDS) + 4 * len(HYPOTHESES)
-    assert {row.name for row in rows[4 * len(RECORDS) :]} == {"validate", "ask"}
+    assert len(rows) == 4 * len(RECORDS) + 4 * len(HYPOTHESES) + 2
+    assert {row.name for row in rows[4 * len(RECORDS) :]} == {"validate", "ask", "order"}
     assert len({(row.name, row.implementation, row.document_bytes) for row in rows}) == len(rows)
     rows = rows[: 4 * len(RECORDS)]
     for package, standard in zip(rows[::2], rows[1::2], strict=True):
@@ -72,6 +76,23 @@ def test_a_whole_sound_store_is_checked(tmp_path: Path) -> None:
         hypothesis_names = sorted(path.stem for path in root.glob("hypothesis/*.json"))
         assert [one.call() for one in asked] == [tuple(hypothesis_names)] * 2
         assert len(hypothesis_names) == hypotheses
+
+
+def test_an_order_is_derived_and_its_proof_followed(tmp_path: Path) -> None:
+    """Time a registration that a log covers: resolved by the package, and led to its root by both."""
+    forecast, trust = fill_order(tmp_path)
+    found = chronology(read_records(tmp_path), forecast, trust)
+    assert (found.opening, found.anchor_tier) == (
+        "sealed_until_after_registration",
+        "external_independent",
+    )
+    root = tmp_path.with_name("order")
+    root.mkdir()
+    rows = order_operations(root)
+    assert [row.implementation for row in rows] == ["package", "standard library"]
+    assert [row.call() for row in rows] == [True, True]
+    size = sum(path.stat().st_size for path in root.rglob("*") if path.is_file())
+    assert [row.document_bytes for row in rows] == [size, size]
 
 
 def test_every_call_is_made_and_only_the_kept_ones_are_timed() -> None:
@@ -124,7 +145,7 @@ def test_the_report_names_its_origin(tmp_path: Path) -> None:
     assert machine["processors"] and machine["platform"] and machine["architecture"]
     assert machine["python"].startswith("CPython 3.")
     assert len(machine["load_before"]) == len(machine["load_after"]) == 3
-    assert len(report["rows"]) == 4 * len(RECORDS) + 4 * len(HYPOTHESES)
+    assert len(report["rows"]) == 4 * len(RECORDS) + 4 * len(HYPOTHESES) + 2
     for row in report["rows"]:
         order = ["minimum_ns", "p50_ns", "p95_ns", "p99_ns", "maximum_ns"]
         figures = [row[name] for name in order]

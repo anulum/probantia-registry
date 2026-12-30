@@ -63,6 +63,30 @@
       "schema_ids_qualified": []
     },
     {
+      "capability_id": "registration-order",
+      "evidence": {
+        "coverage_scope": "src/probantia_registry",
+        "test_modules": [
+          "tests/test_chronology.py",
+          "tests/test_chronology_properties.py",
+          "tests/test_evidence.py",
+          "tests/test_log_proof.py"
+        ],
+        "validation_anchor": "registration-order"
+      },
+      "maturity": "computational_prototype",
+      "module": "probantia_registry.chronology",
+      "public_entry_points": [
+        "Chronology",
+        "OpeningOrder",
+        "Trust",
+        "TrustedHead",
+        "chronology",
+        "parse_trust"
+      ],
+      "schema_ids_qualified": []
+    },
+    {
       "capability_id": "store-validation",
       "evidence": {
         "coverage_scope": "src/probantia_registry",
@@ -89,6 +113,6 @@
   "repository_name": "PROBANTIA-REGISTRY",
   "source_metadata": {
     "path": "repository-domain.json",
-    "sha256": "3643bc3fa7bb44ce0907da5741fa20b4533f9ebba4f9c2b42927018add3353cc"
+    "sha256": "879287191bde23b6d02176ead32579ce3a49a27fc3859d0166ff8d517d4b53cc"
   }
 }

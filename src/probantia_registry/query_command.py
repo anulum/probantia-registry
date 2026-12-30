@@ -5,7 +5,7 @@
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # PROBANTIA-REGISTRY — asking a store from the command line
-"""Ask a store about a hypothesis, an experiment or a model, and print one JSON report.
+"""Ask a store about a hypothesis, an experiment, a model or a forecast, and print a JSON report.
 
 Each question can be asked about the folder as it lies or, with a commit, about the store as it
 stood then:
@@ -15,6 +15,10 @@ stood then:
     probantia-registry query hypothesis STORE SHA256 [COMMIT]
     probantia-registry query experiment STORE SHA256 [COMMIT]
     probantia-registry query model STORE MODEL VERSION [COMMIT]
+    probantia-registry query chronology STORE FORECAST TRUST [COMMIT]
+
+``TRUST`` is a file of the reader, outside the store: the published heads of logs and the edition of
+the events that they accept (:func:`probantia_registry.chronology.parse_trust`).
 
 Examples
 --------
@@ -33,28 +37,49 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import TextIO, cast
 
+from probantia_admission.payload import RecordError
+
 from probantia_registry._command_report import emit, invalid_invocation, report, unavailable
 from probantia_registry._strict_json import JsonValue
 from probantia_registry.answers import ExperimentAnswer, HypothesisAnswer, ModelVersionAnswer
+from probantia_registry.chronology import Chronology, chronology, parse_trust
 from probantia_registry.findings import HistoryUnavailableError, StoreTooLargeError
 from probantia_registry.questions import QuestionError, Questions
-from probantia_registry.records import UnsoundStoreError, read_records
+from probantia_registry.records import Records, UnsoundStoreError, read_records
 
 __all__ = ["main"]
 
-type _Answer = HypothesisAnswer | ExperimentAnswer | ModelVersionAnswer
+type _Answer = HypothesisAnswer | ExperimentAnswer | ModelVersionAnswer | Chronology
 
 _USAGE = (
     "usage: probantia-registry query hypothesis STORE SHA256 [COMMIT]\n"
     "       probantia-registry query experiment STORE SHA256 [COMMIT]\n"
     "       probantia-registry query model STORE MODEL VERSION [COMMIT]\n"
+    "       probantia-registry query chronology STORE FORECAST TRUST [COMMIT]\n"
     "Exit 0 answered, 2 refused or findings, 3 could not be read, 4 invalid invocation.\n"
 )
+
+
+class _TrustUnreadableError(Exception):
+    """The file of the reader cannot be read, which says nothing about the store."""
+
+
+def _chronology(records: Records, about: Sequence[str]) -> Chronology:
+    """Ask for the order of a forecast, with the trust that lies in a file of the reader."""
+    forecast, trust = about
+    try:
+        data = Path(trust).read_bytes()
+    except OSError as error:
+        raise _TrustUnreadableError from error
+    return chronology(records, forecast, parse_trust(data))
+
+
 #: Each question with the number of words that say what it is about.
-_ASKED: dict[str, tuple[int, Callable[[Questions, Sequence[str]], _Answer]]] = {
-    "hypothesis": (1, lambda store, about: store.hypothesis(about[0])),
-    "experiment": (1, lambda store, about: store.experiment(about[0])),
-    "model": (2, lambda store, about: store.model(about[0], about[1])),
+_ASKED: dict[str, tuple[int, Callable[[Records, Sequence[str]], _Answer]]] = {
+    "hypothesis": (1, lambda records, about: Questions(records).hypothesis(about[0])),
+    "experiment": (1, lambda records, about: Questions(records).experiment(about[0])),
+    "model": (2, lambda records, about: Questions(records).model(about[0], about[1])),
+    "chronology": (2, _chronology),
 }
 
 
@@ -74,8 +99,9 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
     -------
     int
         Zero for an answer, 2 when the store holds nothing that the question is about or is not
-        sound, 3 when the store or its history could not be read or the report cannot be written,
-        and 4 for an invalid invocation. Help exits zero. For a store that is not sound the report
+        sound or when the file of the reader is refused, 3 when the store, its history or that file
+        could not be read or the report cannot be written, and 4 for an invalid invocation. Help
+        exits zero. For a store that is not sound the report
         holds the number of findings, and the ``store`` command names them.
     """
     stream = sys.stdout if output is None else output
@@ -91,12 +117,14 @@ def main(argv: Sequence[str] | None = None, *, output: TextIO | None = None) -> 
     store, about, commit = given[0], given[1 : 1 + words], [*given[1 + words :], None][0]
     try:
         records = read_records(Path(store), commit)
-        answer = ask(Questions(records), about)
+        answer = ask(records, about)
     except UnsoundStoreError as error:
         found: dict[str, JsonValue] = {"findings": error.findings, "changes": error.changes}
         return report(stream, {"status": "findings", **found}, 2)
-    except QuestionError as error:
+    except (QuestionError, RecordError) as error:
         return report(stream, {"status": "refused", "code": error.code}, 2)
+    except _TrustUnreadableError:
+        return report(stream, {"status": "unavailable", "code": "trust_unavailable"}, 3)
     except (OSError, StoreTooLargeError, HistoryUnavailableError) as error:
         return report(stream, {"status": "unavailable", "code": unavailable(error)}, 3)
     # The entries hold texts, numbers, tuples and mappings only, which JSON writes as they are.

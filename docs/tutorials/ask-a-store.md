@@ -119,4 +119,4 @@ The command says the same as one line of JSON and exits 2:
 
 ```
 
-Had the edge gone too, the folder alone could not show it. In a git repository the question can be asked with a commit, such as `HEAD`. The whole history is then checked first, and every deletion stops the answer. The [question reference](../api/questions.md) says what each word and each count means.
+Had the edge gone too, the folder alone could not show it. In a git repository the question can be asked with a commit, such as `HEAD`. The whole history is then checked first, and every deletion stops the answer. The [question reference](../api/questions.md) says what each word and each count means. [Show that a forecast came first](show-the-order.md) goes on with the order of a registration and an opening.

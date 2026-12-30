@@ -116,6 +116,30 @@ CAPABILITIES: tuple[dict[str, object], ...] = (
         "schema_ids_qualified": [],
     },
     {
+        "capability_id": "registration-order",
+        "evidence": {
+            "coverage_scope": "src/probantia_registry",
+            "test_modules": [
+                "tests/test_chronology.py",
+                "tests/test_chronology_properties.py",
+                "tests/test_evidence.py",
+                "tests/test_log_proof.py",
+            ],
+            "validation_anchor": "registration-order",
+        },
+        "maturity": "computational_prototype",
+        "module": "probantia_registry.chronology",
+        "public_entry_points": [
+            "Chronology",
+            "OpeningOrder",
+            "Trust",
+            "TrustedHead",
+            "chronology",
+            "parse_trust",
+        ],
+        "schema_ids_qualified": [],
+    },
+    {
         "capability_id": "store-validation",
         "evidence": {
             "coverage_scope": "src/probantia_registry",

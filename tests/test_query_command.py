@@ -22,6 +22,8 @@ import pytest
 
 from campaign_records import campaign
 from git_repositories import Repository, outside
+from order_records import EDITION, in_a_log, trusting
+from probantia_registry.chronology import chronology
 from probantia_registry.query_command import main
 from probantia_registry.questions import Questions
 from probantia_registry.records import read_records
@@ -65,6 +67,29 @@ def test_each_question_prints_the_whole_answer(repository: Repository) -> None:
         assert run(question, repository.store, *about) == (0, expected)
         then = {**expected, "commit": repository.head()}
         assert run(question, repository.store, *about, "HEAD") == (0, then)
+
+
+def test_the_order_of_a_forecast_needs_the_trust_of_the_reader(tmp_path: Path) -> None:
+    """Print the answer of the module, and tell a refused file of the reader from a missing one."""
+    made, covering, _ = in_a_log()
+    made.lay(tmp_path)
+    forecast, trust = made.sha("forecast"), tmp_path.with_name("trust.json")
+    heads = [{**asdict(covering), "tier": "external_independent"}]
+    trust.write_text(json.dumps({"heads": heads, "event_edition": EDITION}, indent=2))
+    records = read_records(tmp_path)
+    answer = asdict(chronology(records, forecast, trusting(covering)))
+    said = json.loads(json.dumps(answer))
+    expected = {"answer": said, "commit": None, "status": "answered"}
+    assert run("chronology", tmp_path, forecast, trust) == (0, expected)
+    assert said["opening"] == "sealed_until_after_registration"
+    refused = {"code": "unknown_record", "status": "refused"}
+    assert run("chronology", tmp_path, "9b", trust) == (2, refused)
+    trust.write_text("{}")
+    refused = {"code": "missing_field", "status": "refused"}
+    assert run("chronology", tmp_path, forecast, trust) == (2, refused)
+    trust.unlink()
+    unread = {"code": "trust_unavailable", "status": "unavailable"}
+    assert run("chronology", tmp_path, forecast, trust) == (3, unread)
 
 
 def test_a_question_that_the_store_cannot_answer_exits_two(repository: Repository) -> None:
@@ -117,6 +142,7 @@ def test_other_arguments_are_an_invalid_invocation(tmp_path: Path) -> None:
         ["hypothesis", tmp_path, "0", "HEAD", "HEAD"],
         ["model", tmp_path, "surrogate"],
         ["model", tmp_path, "surrogate", "1", "HEAD", "HEAD"],
+        ["chronology", tmp_path, "0"],
         ["attempt", tmp_path, "0"],
         ["attempt", "--help"],
         ["hypothesis", tmp_path, "--help"],
@@ -132,13 +158,14 @@ def test_other_arguments_are_an_invalid_invocation(tmp_path: Path) -> None:
     "arguments", [["--help"], ["-h"], ["model", "--help"], ["experiment", "-h"]]
 )
 def test_the_command_prints_its_usage(arguments: list[str]) -> None:
-    """Name the three questions and the exit codes, and exit with zero."""
+    """Name the four questions and the exit codes, and exit with zero."""
     output = io.StringIO()
     assert main(arguments, output=output) == 0
     for line in (
         "probantia-registry query hypothesis STORE SHA256 [COMMIT]\n",
         "probantia-registry query experiment STORE SHA256 [COMMIT]\n",
         "probantia-registry query model STORE MODEL VERSION [COMMIT]\n",
+        "probantia-registry query chronology STORE FORECAST TRUST [COMMIT]\n",
         "Exit 0 answered, 2 refused or findings, 3 could not be read, 4 invalid invocation.\n",
     ):
         assert line in output.getvalue()

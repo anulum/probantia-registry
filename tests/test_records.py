@@ -18,10 +18,11 @@ import pytest
 from probantia_admission.record import record_sha256
 
 from git_repositories import Repository, git, outside
+from probantia_registry.event_reference import event_reference_bytes
 from probantia_registry.findings import HistoryUnavailableError, StoreTooLargeError
 from probantia_registry.history import Change, state_at
 from probantia_registry.records import UnsoundStoreError, read_records
-from study_records import Study, study
+from study_records import Study, digest, put, study
 
 
 def refused(root: Path, commit: str | None = None) -> tuple[int, int]:
@@ -55,6 +56,53 @@ def test_a_sound_store_gives_every_node_and_every_edge(tmp_path: Path) -> None:
     assert all(record_sha256(edge) == sha256 for sha256, edge in records.edges.items())
     with pytest.raises(TypeError, match="item assignment"):
         setitem(cast("Any", records.nodes), "0" * 64, made.nodes["idea"])
+
+
+def test_events_and_archived_bytes_come_with_the_records(tmp_path: Path) -> None:
+    """Return each reference and each original under its digest, and no other."""
+    made = study()
+    made.originals += [f"archived {number}".encode() for number in range(5)]
+    made.write(tmp_path)
+    records = read_records(tmp_path)
+    assert {digest(event_reference_bytes(one)): one for one in made.events} == records.events
+    assert {digest(data): data for data in made.originals} == records.originals
+    assert (len(records.originals), list(records.originals)) == (
+        len(made.originals),
+        sorted(digest(data) for data in made.originals),
+    )
+    assert records.originals.get("0" * 64) is None
+    with pytest.raises(TypeError, match="item assignment"):
+        setitem(cast("Any", records.events), "0" * 64, made.events[0])
+
+
+def test_archived_bytes_are_verified_when_they_are_asked_for(tmp_path: Path) -> None:
+    """Refuse bytes that were changed after the check, and say when they are gone."""
+    made = study()
+    made.write(tmp_path)
+    records = read_records(tmp_path)
+    sha256 = digest(made.originals[0])
+    (tmp_path / "original" / sha256).chmod(0o644)
+    (tmp_path / "original" / sha256).write_bytes(b"other bytes")
+    with pytest.raises(UnsoundStoreError) as unsound:
+        records.originals[sha256]
+    assert (unsound.value.findings, unsound.value.changes) == (1, 0)
+    (tmp_path / "original" / sha256).unlink()
+    with pytest.raises(FileNotFoundError):
+        records.originals[sha256]
+
+
+def test_a_commit_gives_the_events_and_bytes_that_it_held(repository: Repository) -> None:
+    """Leave out what a later commit added."""
+    made = study()
+    made.lay(repository.store)
+    first = repository.commit()
+    later = b"archived later"
+    put(repository.store, f"original/{digest(later)}", later)
+    repository.commit()
+    records = read_records(repository.store, first)
+    assert set(records.originals) == {digest(data) for data in made.originals}
+    assert set(records.events) == {digest(event_reference_bytes(one)) for one in made.events}
+    assert read_records(repository.store, "HEAD").originals[digest(later)] == later
 
 
 def test_a_fault_in_a_file_or_between_records_gives_none(tmp_path: Path) -> None:

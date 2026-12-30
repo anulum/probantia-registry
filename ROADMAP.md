@@ -19,7 +19,7 @@ PROBANTIA-REGISTRY — repository foundation
 - native documentation;
 - dedicated validation tools.
 
-**Domain capabilities:** the [store of records](docs/api/store.md), the check of a whole store, the check of its git history and [questions](docs/api/questions.md) to its records, as prototypes.
+**Domain capabilities:** the [store of records](docs/api/store.md), the check of a whole store, the check of its git history, [questions](docs/api/questions.md) to its records and the [order of a registration and an opening](docs/api/chronology.md), as prototypes.
 
 **Claims:** empty.
 

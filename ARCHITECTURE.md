@@ -14,13 +14,13 @@ PROBANTIA-REGISTRY — repository foundation
 
 The checkout contains:
 
-- the package `probantia-registry` with the store of records, the check of a whole store, the check of its git history and questions to its records, and a command for the checks, the questions and the declared state;
+- the package `probantia-registry` with the store of records, the check of a whole store, the check of its git history, questions to its records and the order of a registration and an opening, and a command for the checks, the questions and the declared state;
 - repository validation tooling;
 - dedicated tests;
 - workflow definitions;
 - native documentation.
 
-The four capabilities are prototypes. The metadata keeps claims and qualified record formats empty.
+The five capabilities are prototypes. The metadata keeps claims and qualified record formats empty.
 
 ## Intended data flow
 
