@@ -253,9 +253,9 @@
     "licence_texts": "LICENSE in the upstream repository github.com/semgrep/semgrep; the image is run, not redistributed"
   },
   "hadolint_image": {
-    "version": "2.18.0",
+    "version": "2.19.0",
     "image": "hadolint/hadolint",
-    "digest": "sha256:e4093683fae651e75680fc691340cc9c1b800f207c9f7a87e60d25658bd8ae57",
+    "digest": "sha256:bc75d960fda2b159d4cb351f4c0858bc96b0084ec2620de1dd64a8311f2aa202",
     "platform": "linux/amd64",
     "licence_expression": "GPL-3.0-only",
     "licence_texts": "LICENSE in the upstream repository github.com/hadolint/hadolint; the image is run, not redistributed"

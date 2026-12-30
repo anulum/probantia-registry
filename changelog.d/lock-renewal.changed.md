@@ -12,4 +12,4 @@ Sixteen packages of the development lock (annotated-types 0.9.0, coverage 7.18.1
 pydoclint 0.12.1, pymdown-extensions 14.1, python-debian 1.2.0, rpds-py 2026.12.2, syrupy 8.0.2, tomlrt 2.4.1,
 typeguard 4.8.0, types-jsonschema 4.26.0.20261230, types-Markdown 3.11.5.20261229, types-PyYAML 6.0.12.20261230,
 webcolors 26.12.1 and zizmor 1.34.0) and the three images that build and run the fuzz targets move to their newest
-releases. The external link check uses lychee 0.25.0 and the check of the fuzzing recipe hadolint 2.18.0.
+releases. The external link check uses lychee 0.25.0 and the check of the fuzzing recipe hadolint 2.19.0.
