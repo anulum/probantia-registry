@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from hypothesis.configuration import set_hypothesis_home_dir
 
@@ -75,6 +75,7 @@ def test_layout_and_escapes_do_not_change_the_identity(value: JsonValue, indent:
 
 
 @PROFILE
+@example(b"0")
 @given(
     st.binary(max_size=64) | st.text(alphabet='{}[]",:0123456789eE+-.nultrfas\\ ').map(str.encode)
 )

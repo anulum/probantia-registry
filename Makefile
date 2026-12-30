@@ -185,7 +185,8 @@ PACKAGE_LANE ?= locked
 PACKAGE_PYTHON ?= $(PROJECT_ENVIRONMENT)/bin/python
 PACKAGE_OPTIONS_locked := --constraints requirements-dev.txt
 PACKAGE_OPTIONS_lowest := --resolution lowest-direct --constraints requirements-dev.txt
-PACKAGE_OPTIONS_newest := --resolution highest --refresh
+# typeguard 4.8.0 imports a name that CPython 3.16 reports as deprecated, which the tests treat as an error.
+PACKAGE_OPTIONS_newest := --resolution highest --refresh 'typeguard!=4.8.0; python_version >= "3.16"'
 PACKAGE_TESTS := test_command.py test_describe.py test_properties.py test_report_snapshots.py test_strict_json.py
 PACKAGE_ROOT := .tool-cache/package-tests
 
