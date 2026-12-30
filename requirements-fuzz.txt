@@ -16,6 +16,9 @@ atheris==3.1.0 \
 packaging==26.4 \
     --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2 \
     --hash=sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a
+probantia-admission==0.1.0 \
+    --hash=sha256:1959a940dbe152b9614dc75d3595a253adbf205a21073c318bd0d89a1c23c805 \
+    --hash=sha256:50c00f15011a9c8aaaa366044fdd2d74a48be3e59cefe61592ac8254e9de2a13
 pyinstaller==6.22.3 \
     --hash=sha256:020d4fe0627f5c73dfbcfad1a6578ef354d5fe4bdccd9d8e5a615528f5a45d2b \
     --hash=sha256:052f4a1cd4f81092ccb7a18fe8ebc9ecf832a5917317e39fb3775af4e959b253 \

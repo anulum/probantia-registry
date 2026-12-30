@@ -8,4 +8,5 @@
 
 # Used only inside the fuzzing image, on x86-64 Linux. The engine publishes no other build for this interpreter.
 atheris==3.1.0
+probantia-admission==0.1.0
 pyinstaller==6.22.3

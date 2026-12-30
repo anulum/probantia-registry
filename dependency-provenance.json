@@ -5881,8 +5881,8 @@
       "requirements-dev.txt": "afec8b32a1ec28fa65b419ff4c1c54539ae35b4efae78fc895dae8884b3d6502",
       "requirements-diffoscope.in": "d734865982fe099a59acac59a80f71452ce5dcac6a1c042da66d0a90c02e99bd",
       "requirements-diffoscope.txt": "40a3675b08df1722141100fe51c936a1a0a529e996be1ff45527e76e9dab78bc",
-      "requirements-fuzz.in": "c16c093ad410d434533e993ab24f56fb8431ed4326c76550a99b7b0f2456ca7b",
-      "requirements-fuzz.txt": "fbfcb8388ff72692d2b88fcff97ceee94fc0bf688aaa9dcbdbb436f5e54ca99d",
+      "requirements-fuzz.in": "b408a6bcb0cf3b0627c357cb9ff6320ef0b2d0e07f35b6f15ff4d54b873978d1",
+      "requirements-fuzz.txt": "fc92a6b7049903e5d6529fc83690dcfb930991fd760bce09ef4bcc0b8fc44139",
       "requirements-rejection.in": "3010b1663b6d94296050db054c4a44b208768981fe891cd7280848e1e4f4637b",
       "requirements-rejection.txt": "2e6982f6486f8422b703697dd7c4f54a7f696f92e7dbeb2a477ac3961ebea047",
       "workflow-provenance.json": "cad9df165c0bed5e419aace09d43b13a813171cb8662d30585696d86ed7aeabb"

@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 
+from check_repository_metadata import RUNTIME_DEPENDENCIES
 from fuzz_checks import MAX_DOCUMENT_BYTES, check_strict_json, require_canonical_form
 from scheduled_workflow_rules import FUZZ_IMAGES
 from workflow_rules import SETUP_UV_INPUTS
@@ -77,6 +78,18 @@ def test_a_wrong_canonical_form_is_a_finding(claimed: bytes, reason: str) -> Non
     """Report bytes that are not in the canonical form, and those of another value."""
     with pytest.raises(AssertionError, match=reason):
         require_canonical_form({"a": 1}, claimed)
+
+
+def test_the_image_installs_what_the_package_needs() -> None:
+    """Pin each package of the run time in the lock of the image as the development lock pins it."""
+    development, image = (
+        (ROOT / name).read_text(encoding="utf-8")
+        for name in ("requirements-dev.txt", "requirements-fuzz.txt")
+    )
+    for name in RUNTIME_DEPENDENCIES:
+        pinned = re.findall(rf"^{name}==.*\n(?:    --hash=.*\n)+", development, re.MULTILINE)
+        assert len(pinned) == 1
+        assert f"\n{pinned[0]}" in image
 
 
 def test_the_image_builds_with_the_selected_releases() -> None:
