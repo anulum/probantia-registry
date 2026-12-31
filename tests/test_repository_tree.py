@@ -38,7 +38,7 @@ def test_actual_complete_public_structure(candidate: Path) -> None:
 
 
 def test_random_tests_keep_their_files_out_of_the_public_tree() -> None:
-    """Find the ignored folder and no example database in every file that draws at random.
+    """Find the ignored folder in every file that draws at random, and no example database in its tests.
 
     Hypothesis writes into the checkout otherwise, and the structure above fails when it is read afterwards.
     """
@@ -52,7 +52,8 @@ def test_random_tests_keep_their_files_out_of_the_public_tree() -> None:
     }
     assert drawing
     assert [name for name, text in drawing.items() if folder not in text] == []
-    assert [name for name, text in drawing.items() if "database=None" not in text] == []
+    run = {name: text for name, text in drawing.items() if name.startswith("test_")}
+    assert [name for name, text in run.items() if "database=None" not in text] == []
 
 
 def test_required_kind_and_missing_path_refuse(candidate: Path) -> None:

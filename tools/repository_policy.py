@@ -263,6 +263,7 @@ PUBLIC_PATHS = REQUIRED_PATHS | frozenset(
         "tests/campaign_records.py",
         "tests/kept_log.py",
         "tests/order_records.py",
+        "tests/drawn_studies.py",
         "tests/study_records.py",
         "tests/test_capability_grounding.py",
         "tests/test_chronology.py",

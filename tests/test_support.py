@@ -21,17 +21,16 @@ from hypothesis import given, settings
 from hypothesis.configuration import set_hypothesis_home_dir
 
 from campaign_records import campaign, dispose
+from drawn_studies import RESTING, files, studies
 from probantia_registry.answers import SupportAnswer
 from probantia_registry.questions import QuestionError, Questions
 from probantia_registry.records import Records, read_records
 from study_records import RECEIVED, Study, digest, study
-from test_question_properties import files, studies
 
 # Hypothesis keeps its character tables in a directory; the ignored tool cache holds it, not the public tree.
 set_hypothesis_home_dir(Path(__file__).resolve().parents[1] / ".tool-cache/hypothesis")
 #: No example database: a failure prints the example, and nothing depends on an earlier run.
 PROFILE = settings(database=None, deadline=None, max_examples=60)
-ROOT = Path(__file__).resolve().parents[1]
 #: What each record of the study rests on directly, by hand from its description.
 STUDY = {
     "idea": {"domain idea"},
@@ -197,21 +196,10 @@ def test_a_digest_that_nothing_states_is_unknown() -> None:
         assert refused.value.code == "unknown_record"
 
 
-def _table() -> dict[str, str]:
-    """Return which end of each kind of edge rests on the other, from the page."""
-    page = (ROOT / "docs/api/questions.md").read_text(encoding="utf-8")
-    table: dict[str, str] = {}
-    for row in page.splitlines():
-        cells = [cell.strip() for cell in row.strip("|").split("|")]
-        if len(cells) == 2 and cells[0].startswith("The ") and cells[1].startswith("`"):
-            for kind in cells[1].replace("`", "").split(", "):
-                table[kind] = cells[0]
-    return table
-
-
 def _pairs(plain: dict[str, dict[str, Any]]) -> set[tuple[str, str]]:
     """Return which record rests on which, from the plain files and the table of the page."""
-    table, found = _table(), set[tuple[str, str]]()
+    table = {kind: says for says, kinds in RESTING.items() for kind in kinds}
+    found = set[tuple[str, str]]()
     for sha256, one in plain.items():
         if "edge_kind" in one:
             ends = (one["from_sha256"], one["to_sha256"])
@@ -264,10 +252,10 @@ def test_both_sides_are_what_the_page_says(made: Study) -> None:
         }
 
 
-def test_the_page_places_every_kind_of_edge_once() -> None:
+def test_every_kind_of_edge_has_one_place() -> None:
     """Name each kind of edge that the record package knows in exactly one row."""
     schema = resources.files("probantia_admission") / "schemas/record_identity.v1.schema.json"
     known: list[str] = json.loads(schema.read_bytes())["$defs"]["edge"]["properties"]["edge_kind"][
         "enum"
     ]
-    assert sorted(_table()) == sorted(known)
+    assert sorted(kind for kinds in RESTING.values() for kind in kinds) == sorted(known)

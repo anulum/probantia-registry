@@ -35,6 +35,7 @@ from check_documentation import (
 )
 from documentation_html import inspect_html
 from documentation_policy import CONCEPT_DOI, DOI_LINKS, RELEASE_TAG_URL_PREFIX, SITE_PATH
+from drawn_studies import RESTING
 from project_environment import SETTING, environment_executable
 from repository_policy import PUBLIC_PATHS
 
@@ -1050,3 +1051,15 @@ def test_admitted_links_pass_on_a_rendered_documentation_page(candidate: Path, l
     )
     assert built.returncode == 0, built.stdout + built.stderr
     assert _codes(candidate) == (0, set())
+
+
+def test_the_questions_page_names_the_end_that_rests_on_the_other() -> None:
+    """Compare the table of the page with the one by which the tests judge every drawn store."""
+    page = (SOURCE / "docs/api/questions.md").read_text(encoding="utf-8")
+    rows = ([cell.strip() for cell in row.strip("|").split("|")] for row in page.splitlines())
+    table = {
+        row[0]: tuple(row[1].replace("`", "").split(", "))
+        for row in rows
+        if len(row) == 2 and row[0].startswith("The ") and row[1].startswith("`")
+    }
+    assert table == RESTING
