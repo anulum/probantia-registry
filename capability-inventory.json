@@ -24,6 +24,30 @@
       "schema_ids_qualified": []
     },
     {
+      "capability_id": "evidence-graph",
+      "evidence": {
+        "coverage_scope": "src/probantia_registry",
+        "test_modules": [
+          "tests/test_graph_command.py",
+          "tests/test_graph_draft_form.py",
+          "tests/test_graph_properties.py"
+        ],
+        "validation_anchor": "evidence-graph"
+      },
+      "maturity": "computational_prototype",
+      "module": "probantia_registry.graph_draft",
+      "public_entry_points": [
+        "DraftError",
+        "DraftFileError",
+        "GraphDraft",
+        "read_draft",
+        "resolve_draft"
+      ],
+      "schema_ids_qualified": [
+        "probantia_registry.graph_draft.v1"
+      ]
+    },
+    {
       "capability_id": "record-queries",
       "evidence": {
         "coverage_scope": "src/probantia_registry",
@@ -110,10 +134,12 @@
   "claims": [],
   "evidence_maturity": "computational_prototype",
   "lifecycle": "release_or_deployment",
-  "qualified_owned_schema_ids": [],
+  "qualified_owned_schema_ids": [
+    "probantia_registry.graph_draft.v1"
+  ],
   "repository_name": "PROBANTIA-REGISTRY",
   "source_metadata": {
     "path": "repository-domain.json",
-    "sha256": "5d46d743eb69896cbca84e0f1649e888393c97b833d6427bd3b5047be8e9ce3e"
+    "sha256": "7363042fea9100036c2da9acaf939eda6637d38fc7b75faaa56883a47b7742f1"
   }
 }

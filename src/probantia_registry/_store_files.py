@@ -18,7 +18,7 @@ import errno
 import os
 import stat
 from collections.abc import Generator
-from contextlib import contextmanager, suppress
+from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -138,3 +138,17 @@ def open_store(root: Path) -> Generator[Folder]:
         yield Folder(descriptor, "")
     finally:
         os.close(descriptor)
+
+
+def read_below(root: Path, path: str) -> bytes:
+    """Return the content of a file at a path below a folder, under the rules for one in a store.
+
+    The path has slashes and no part that leads back. No folder on the way may be a link; such a
+    folder is refused like one inside a store.
+    """
+    *folders, name = path.split("/")
+    with ExitStack() as opened:
+        place = opened.enter_context(open_store(root))
+        for folder in folders:
+            place = opened.enter_context(place.folder(folder))
+        return place.read(name)

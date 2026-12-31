@@ -7,11 +7,14 @@
 # PROBANTIA-REGISTRY — command line
 """Run the ``probantia-registry`` command: one entry point, one subcommand group per part.
 
-The command carries the project's name. Its groups are ``describe``, ``query`` and ``store``:
+The command carries the project's name. Its groups are ``describe``, ``graph``, ``query`` and
+``store``:
 
 .. code-block:: text
 
     probantia-registry describe
+    probantia-registry graph check STORE DRAFT
+    probantia-registry graph add STORE DRAFT
     probantia-registry query hypothesis STORE SHA256 [COMMIT]
     probantia-registry query experiment STORE SHA256 [COMMIT]
     probantia-registry query model STORE MODEL VERSION [COMMIT]
@@ -21,9 +24,9 @@ The command carries the project's name. Its groups are ``describe``, ``query`` a
     probantia-registry store check STORE HEAD [BASE]
 
 Everything after the group name goes unchanged to the group's own entry point,
-:func:`probantia_registry.describe.main`, :func:`probantia_registry.query_command.main` or
-:func:`probantia_registry.store_command.main`. That entry point writes the report and chooses the
-exit code.
+:func:`probantia_registry.describe.main`, :func:`probantia_registry.graph_command.main`,
+:func:`probantia_registry.query_command.main` or :func:`probantia_registry.store_command.main`.
+That entry point writes the report and chooses the exit code.
 """
 
 from __future__ import annotations
@@ -34,7 +37,7 @@ import sys
 from collections.abc import Sequence
 from typing import Protocol, TextIO
 
-from probantia_registry import describe, query_command, store_command
+from probantia_registry import describe, graph_command, query_command, store_command
 from probantia_registry._command_report import emit, invalid_invocation
 
 __all__ = ["main", "run"]
@@ -50,6 +53,7 @@ class _Group(Protocol):
 
 _GROUPS: dict[str, _Group] = {
     "describe": describe.main,
+    "graph": graph_command.main,
     "query": query_command.main,
     "store": store_command.main,
 }
@@ -58,6 +62,7 @@ _USAGE = (
     "usage: probantia-registry GROUP ARGUMENTS\n"
     "groups:\n"
     "  describe  print the declared state of the project\n"
+    "  graph     add many records to a store from one draft, or check them first\n"
     "  query     ask a store about a hypothesis, an experiment, a model or a forecast\n"
     "  store     add files to a store of records, check it and its git history\n"
     "Run 'probantia-registry GROUP --help' for a group's usage.\n"

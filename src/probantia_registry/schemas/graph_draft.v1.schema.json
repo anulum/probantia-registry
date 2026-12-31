@@ -1,0 +1,237 @@
+{
+  "$defs": {
+    "edge": {
+      "additionalProperties": false,
+      "properties": {
+        "anchor_reference": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/value",
+              "type": "object"
+            }
+          ],
+          "description": "An anchor that is older than the edge, as in a record, or null."
+        },
+        "edge_kind": {
+          "description": "One of the kinds of edge of the record package.",
+          "type": "string"
+        },
+        "from": {
+          "$ref": "#/$defs/end"
+        },
+        "to": {
+          "$ref": "#/$defs/end"
+        }
+      },
+      "required": [
+        "anchor_reference",
+        "edge_kind",
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
+    "end": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/name"
+        },
+        {
+          "not": {
+            "pattern": "\\n"
+          },
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        }
+      ],
+      "description": "The name of a node of the draft, or the digest of a node that lies in the store."
+    },
+    "name": {
+      "not": {
+        "pattern": "\\n"
+      },
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+      "type": "string"
+    },
+    "node": {
+      "additionalProperties": false,
+      "properties": {
+        "node_kind": {
+          "description": "One of the kinds of node of the record package.",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/value",
+          "description": "The payload as in a record of the kind, with a reference wherever the author does not know a digest.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "node_kind",
+        "payload"
+      ],
+      "type": "object"
+    },
+    "reference": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The digest of the node with this name.",
+          "properties": {
+            "$record": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "$record"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The digest of the bytes of a file below the folder of the draft.",
+          "properties": {
+            "$file": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "$file"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The digest of the RFC 8785 form of the JSON value in such a file.",
+          "properties": {
+            "$canonical": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "$canonical"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "value": {
+      "anyOf": [
+        {
+          "type": [
+            "boolean",
+            "integer",
+            "null",
+            "string"
+          ]
+        },
+        {
+          "items": {
+            "$ref": "#/$defs/value"
+          },
+          "type": "array"
+        },
+        {
+          "$ref": "#/$defs/reference"
+        },
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/value"
+          },
+          "propertyNames": {
+            "not": {
+              "pattern": "^\\$"
+            }
+          },
+          "type": "object"
+        }
+      ]
+    }
+  },
+  "$id": "probantia_registry.graph_draft.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Many records in one document, with names where a record holds a digest.",
+  "properties": {
+    "artifact_identity": {
+      "additionalProperties": false,
+      "description": "Who writes the records; the same for all of them.",
+      "properties": {
+        "author_role_id": {
+          "not": {
+            "pattern": "\\n"
+          },
+          "pattern": "^role-[a-z0-9]{2,16}$",
+          "type": "string"
+        },
+        "producer_commit_sha": {
+          "not": {
+            "pattern": "\\n"
+          },
+          "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$",
+          "type": "string"
+        },
+        "producer_distribution": {
+          "not": {
+            "pattern": "\\n"
+          },
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+          "type": "string"
+        },
+        "producer_version": {
+          "not": {
+            "pattern": "\\n"
+          },
+          "pattern": "^[0-9][0-9a-z.!+-]{0,63}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "author_role_id",
+        "producer_commit_sha",
+        "producer_distribution",
+        "producer_version"
+      ],
+      "type": "object"
+    },
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/edge"
+      },
+      "type": "array"
+    },
+    "nodes": {
+      "additionalProperties": {
+        "$ref": "#/$defs/node"
+      },
+      "description": "The nodes by the names that the author gives them.",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "type": "object"
+    },
+    "originals": {
+      "description": "The paths of the files whose bytes go into the store.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "schema_id": {
+      "const": "probantia_registry.graph_draft.v1"
+    }
+  },
+  "required": [
+    "artifact_identity",
+    "edges",
+    "nodes",
+    "originals",
+    "schema_id"
+  ],
+  "title": "Draft of a graph of records",
+  "type": "object"
+}

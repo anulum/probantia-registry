@@ -541,6 +541,105 @@
       "tests": [
         "tests/test_validation.py"
       ]
+    },
+    {
+      "decisions": 5,
+      "guards": [
+        {
+          "count": 1,
+          "function": "_below",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "_reference",
+          "kind": "return"
+        },
+        {
+          "count": 1,
+          "function": "_reference",
+          "kind": "raise"
+        },
+        {
+          "count": 3,
+          "function": "_resolved",
+          "kind": "return"
+        },
+        {
+          "count": 2,
+          "function": "_Records.digest",
+          "kind": "return"
+        },
+        {
+          "count": 1,
+          "function": "_Records.digest",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "_Records._made",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
+          "function": "_Records._end",
+          "kind": "return"
+        },
+        {
+          "count": 2,
+          "function": "_named_nodes",
+          "kind": "raise"
+        },
+        {
+          "count": 2,
+          "function": "_paths",
+          "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "_opened",
+          "kind": "raise"
+        }
+      ],
+      "path": "src/probantia_registry/graph_draft.py",
+      "tests": [
+        "tests/test_graph_command.py",
+        "tests/test_graph_draft_form.py",
+        "tests/test_graph_properties.py"
+      ]
+    },
+    {
+      "decisions": 6,
+      "guards": [
+        {
+          "count": 1,
+          "function": "_write",
+          "kind": "return"
+        },
+        {
+          "count": 2,
+          "function": "take_draft",
+          "kind": "return"
+        }
+      ],
+      "path": "src/probantia_registry/_graph_add.py",
+      "tests": [
+        "tests/test_graph_command.py"
+      ]
+    },
+    {
+      "decisions": 5,
+      "guards": [
+        {
+          "count": 2,
+          "function": "main",
+          "kind": "return"
+        }
+      ],
+      "path": "src/probantia_registry/graph_command.py",
+      "tests": [
+        "tests/test_graph_command.py"
+      ]
     }
   ]
 }

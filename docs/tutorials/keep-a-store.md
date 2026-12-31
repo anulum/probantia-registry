@@ -90,7 +90,7 @@ Records that another program left as files go in with a command. It checks every
 >>> stream = io.StringIO()
 >>> main(["store", "add", str(root), "record", str(file)], output=stream)
 0
->>> entry, = json.loads(stream.getvalue())["entries"]
+>>> (entry,) = json.loads(stream.getvalue())["entries"]
 >>> entry["path"] == first.path, entry["state"]
 (True, 'found')
 >>> file.unlink()

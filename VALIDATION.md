@@ -104,6 +104,22 @@ The fifth implemented capability derives whether a forecast was registered befor
 
 **Limits.** The stores, the events and the logs are invented. That a head was published before the opening is the word of the reader, and that an opening was recorded when it happened is the word of the custodian. Signatures of a log are not checked, and two heads of one log are not compared.
 
+## Evidence graph
+
+The sixth implemented capability takes many records from one draft: `probantia_registry.graph_draft`, run as `probantia-registry graph`.
+
+**What its tests establish** (`tests/test_graph_command.py`, `tests/test_graph_draft_form.py`, `tests/test_graph_properties.py`):
+
+- a study with all 21 kinds of node and every kind of edge, and an invented campaign, written as drafts, give byte for byte the store that the same records give when plain file operations lay them there;
+- in drawn graphs every node gets the digest that it has when its author makes one after the other, whatever the order in the draft is, and stands after all nodes that it names;
+- a circle of names is found wherever it lies;
+- each refusal has a draft made for it that is sound but for one thing, and leaves the store as it was;
+- a draft that would leave the store with a finding of `validate` is refused, and one that brings what the store lacked is taken;
+- a file that is changed or removed between the check and the writing ends the command at that file, and the report lists what had been written;
+- the schema refuses no draft of these that the reader takes, and the reader refuses each that the schema refuses.
+
+**Limits.** The drafts are invented. A digest that an author writes out is not looked up, except where a record must lie in the store. Nothing prevents another program from changing the store between the check and the writing; `store validate` shows it afterwards.
+
 ## Local and CI entry points
 
 - **Environment:** the selected interpreter and hash-locked dependencies in [Contributing](CONTRIBUTING.md).
@@ -117,7 +133,7 @@ The fifth implemented capability derives whether a forecast was registered befor
 - **Projections.** A projection is correct only for the rights and audience it was generated for.
 - **Workflows.** A static workflow policy check is not hosted execution.
 
-**Proved statements.** Nine statements about the canonical form, integers, exit codes and the packaged descriptor are proved with Lean, and the tests compare the package with the proved functions on 268 cases. The page `docs/proofs.md` names each statement and what stays outside.
+**Proved statements.** Nine statements about the canonical form, integers, exit codes and the packaged descriptor are proved with Lean, and the tests compare the package with the proved functions on 271 cases. The page `docs/proofs.md` names each statement and what stays outside.
 
 **The maintained repository controls do not establish:**
 

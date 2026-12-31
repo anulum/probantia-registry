@@ -4,8 +4,8 @@
 # © Code 2020–2026 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
-# PROBANTIA-REGISTRY — journeys of a user, a peer system, a keeper of records, a visitor and a contributor
-"""Follow five people from their first step to their last, with real commands, files, processes and HTTP.
+# PROBANTIA-REGISTRY — journeys of a user, a peer system, an author, a keeper of records, a visitor and a contributor
+"""Follow six people from their first step to their last, with real commands, files, processes and HTTP.
 
 A journey takes its commands from the page the person reads, so the page and the behaviour cannot drift apart. Every step
 uses what the step before it left behind. Nothing comes from the network: files that the locked environment and the
@@ -73,6 +73,34 @@ edge = Edge(author, "frames", idea.sha256, record_sha256(frame), None)
 pathlib.Path("proposal.json").write_bytes(record_bytes(frame))
 pathlib.Path("edge.json").write_bytes(record_bytes(edge))
 print(json.dumps({"hypothesis": idea.sha256}))
+"""
+
+#: What the author's own program does: it writes the plan of an experiment and the draft of its records.
+AUTHOR = """
+import json, pathlib
+pathlib.Path("plan.md").write_text("Drive the mode ten times.")
+capsule = {"environment_kind": "wheelhouse", "environment_sha256": "3" * 64,
+           "source_date_epoch": 315532800, "schema_version": "1.0.0"}
+nodes = {
+    "request": ("request", {"frame_sha256": {"$record": "frame"}, "question": "Is it damped?",
+                            "requested_adapter": "sweep", "expected_result_type": "a ratio"}),
+    "frame": ("protocol_frame", {"version": "0.1", "text_sha256": {"$file": "plan.md"},
+                                 "domain_choices_sha256": "2" * 64, "verdict_sha256s": [],
+                                 "replay_capsule": capsule}),
+    "idea": ("hypothesis", {"statement": "The mode is damped.", "scope": "One model.",
+                            "origin": "A review."}),
+}
+joins = [("frames", "idea", "frame"), ("requests", "request", "frame")]
+draft = {
+    "schema_id": "probantia_registry.graph_draft.v1",
+    "artifact_identity": {"producer_distribution": "example-producer", "producer_version": "1.0.0",
+                          "producer_commit_sha": "0" * 40, "author_role_id": "role-a1"},
+    "nodes": {name: {"node_kind": kind, "payload": said} for name, (kind, said) in nodes.items()},
+    "edges": [{"edge_kind": kind, "from": source, "to": target, "anchor_reference": None}
+              for kind, source, target in joins],
+    "originals": ["plan.md"],
+}
+pathlib.Path("draft.json").write_text(json.dumps(draft, indent=2))
 """
 
 
@@ -183,6 +211,38 @@ def test_a_peer_system_checks_the_report_it_is_handed(
     report["planned_owned_schema_ids"].append("one.more/1")
     (receiver / "report.json").write_text(json.dumps(report), encoding="utf-8")
     assert json.loads(_run(peer, receiver, {}, expected=1).stdout) == ["planned_owned_schema_ids"]
+
+
+def test_an_author_writes_an_experiment_as_one_draft(
+    installed: tuple[Path, dict[str, str], str], tmp_path: Path
+) -> None:
+    """Check and add the draft of an experiment by the README, then ask what became of it."""
+    _, variables, _ = installed
+    check, add = _printed_commands("README.md", "A graph in one draft")
+    ask, _ = _printed_commands("README.md", "The questions")
+    python = str(shutil.which("python", path=variables["PATH"]))
+    (tmp_path / "records").mkdir()
+    _run([python, "-I", "-c", AUTHOR], tmp_path, variables)
+
+    def reported(line: str, expected: int) -> dict[str, Any]:
+        ended = _run(["/bin/bash", "-c", line], tmp_path, variables, expected=expected)
+        report: dict[str, Any] = json.loads(ended.stdout)
+        return report
+
+    checked, added = reported(check, 0), reported(add, 0)
+    assert [one.pop("state") for one in checked["entries"]] == ["new"] * 6
+    assert [one.pop("state") for one in added["entries"]] == ["stored"] * 6
+    assert added == {**checked, "status": "added"}
+    digests = {one["where"]: one["sha256"] for one in added["entries"]}
+    lineage = reported(ask.replace("SHA256", digests["nodes.idea"]), 0)["answer"]["lineage"]
+    assert [one["sha256"] for one in lineage["frames"]] == [digests["nodes.frame"]]
+    assert (lineage["counts"]["requests"], lineage["counts"]["unanswered"]) == (1, 1)
+    draft = json.loads((tmp_path / "draft.json").read_text())
+    draft["nodes"]["request"]["payload"]["question"] = "Is it damped at night?"
+    draft["edges"][1]["from"] = "frame"
+    (tmp_path / "draft.json").write_text(json.dumps(draft))
+    assert reported(add, 2)["where"] == "edges.1"
+    assert reported(ask.replace("SHA256", digests["nodes.idea"]), 0)["answer"]["lineage"] == lineage
 
 
 def test_a_keeper_of_records_finds_what_somebody_deleted(

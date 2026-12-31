@@ -10,8 +10,8 @@
 The compatibility workflow installs the built wheel into an environment of its own and runs the package's tests there:
 with the lowest versions the package admits, CPython among them, on ARM64 and on every newer CPython it supports for
 every push to main, and with the newest released versions once a week, also on the next CPython while that is in
-pre-release. The benchmark workflow writes one timing report a week, and the fuzzing workflow gives the strict JSON
-reader documents of the engine's making for twenty minutes a week. All three only read the repository.
+pre-release. The benchmark workflow writes one timing report a week, and the fuzzing workflow gives the
+readers of documents what the engine makes for twenty minutes a week. All three only read the repository.
 """
 
 from __future__ import annotations

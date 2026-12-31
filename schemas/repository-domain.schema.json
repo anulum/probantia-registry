@@ -79,7 +79,8 @@
                 "probantia_registry.disposition_event.v1",
                 "probantia_registry.intake_provenance.v1",
                 "probantia_registry.roster.v1",
-                "probantia_registry.public_projection.v1"
+                "probantia_registry.public_projection.v1",
+                "probantia_registry.graph_draft.v1"
               ]
             },
             "type": "array",
@@ -131,14 +132,17 @@
         "probantia_registry.disposition_event.v1",
         "probantia_registry.intake_provenance.v1",
         "probantia_registry.roster.v1",
-        "probantia_registry.public_projection.v1"
+        "probantia_registry.public_projection.v1",
+        "probantia_registry.graph_draft.v1"
       ]
     },
     "public_remote": {
       "const": "https://github.com/anulum/probantia-registry"
     },
     "qualified_owned_schema_ids": {
-      "const": []
+      "const": [
+        "probantia_registry.graph_draft.v1"
+      ]
     },
     "repository_name": {
       "const": "PROBANTIA-REGISTRY"

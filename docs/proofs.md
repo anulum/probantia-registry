@@ -14,7 +14,7 @@ Some statements that this documentation makes about the package are proved with 
 
 A proof speaks about a function written in Lean, not about the Python text. Two things join them:
 
-- **The same cases.** The proved functions answer 268 cases, which make up small complete families: for example every order of four keys, or a descriptor with each of its fields left out or replaced by other values. The answers are tracked in `tests/proved_cases.json`. A test gives every case to the functions of the package and compares the answers, on every supported CPython.
+- **The same cases.** The proved functions answer 271 cases, which make up small complete families: for example every order of four keys, or a descriptor with each of its fields left out or replaced by other values. The answers are tracked in `tests/proved_cases.json`. A test gives every case to the functions of the package and compares the answers, on every supported CPython.
 - **The same check for both.** The workflow *Proofs* builds the proofs with a pinned release of Lean, lets Lean compute the answers again and refuses a tracked file that differs.
 
 ## The statements

@@ -9,9 +9,9 @@
 
 The package carries the repository descriptor ``repository-domain.json`` as the data file
 ``descriptor.json``. :func:`describe` reads it strictly and checks the fields that bound what the
-package may say: this repository, the prototype maturity, the implemented capabilities, no
-qualified schema and no claim. The description adds the planned record schemas, the public remote
-and the concept DOI, and says what the package does not do.
+package may say: this repository, the prototype maturity, the implemented capabilities, the one
+qualified schema and no claim. The description adds the planned schemas, the public remote and the
+concept DOI, and says what the package does not do.
 """
 
 from __future__ import annotations
@@ -38,18 +38,21 @@ CONCEPT_DOI = "10.5281/zenodo.24906279"
 #: The implemented capabilities; a descriptor that names others is refused.
 CAPABILITIES = (
     "append-only-history",
+    "evidence-graph",
     "record-queries",
     "record-store",
     "registration-order",
     "store-validation",
 )
+#: The schema that these capabilities own: that of a draft. No schema of a record is among them.
+QUALIFIED_SCHEMA_IDS = ("probantia_registry.graph_draft.v1",)
 MATURITY = "computational_prototype"
 MAX_DESCRIPTOR_BYTES = 65_536
 STATEMENT = (
-    "Prototype: this package keeps records in a folder, checks the folder and its git history, "
-    "answers questions about the records, and derives whether a forecast was registered before its "
-    "outcomes were opened. It has no list of what must be there, judges no result and makes no "
-    "claim."
+    "Prototype: this package keeps records in a folder, takes many of them from one draft, checks "
+    "the folder and its git history, answers questions about the records, and derives whether a "
+    "forecast was registered before its outcomes were opened. It has no list of what must be there, "
+    "judges no result and makes no claim."
 )
 _USAGE = (
     "usage: probantia-registry describe\n"
@@ -97,7 +100,7 @@ def describe(data: bytes) -> dict[str, object]:
     -------
     dict[str, object]
         The repository, distribution, version, lifecycle, evidence maturity, the identifiers of
-        the capabilities, the claims, the qualified and the planned record schemas, the public
+        the capabilities, the claims, the qualified and the planned schemas, the public
         remote, the concept DOI and a statement of what the package does.
 
     Raises
@@ -110,7 +113,7 @@ def describe(data: bytes) -> dict[str, object]:
     >>> from importlib import resources
     >>> packaged = resources.files("probantia_registry").joinpath("descriptor.json").read_bytes()
     >>> describe(packaged)["capabilities"]
-    ['append-only-history', 'record-queries', 'record-store', 'registration-order', 'store-validation']
+    ['append-only-history', 'evidence-graph', 'record-queries', 'record-store', 'registration-order', 'store-validation']
     >>> describe(b"[]")
     Traceback (most recent call last):
     ...
@@ -129,7 +132,7 @@ def describe(data: bytes) -> dict[str, object]:
         value.get("repository_name") == REPOSITORY
         and value.get("evidence_maturity") == MATURITY
         and _capability_ids(value.get("capabilities")) == list(CAPABILITIES)
-        and value.get("qualified_owned_schema_ids") == []
+        and value.get("qualified_owned_schema_ids") == list(QUALIFIED_SCHEMA_IDS)
         and value.get("claims") == []
     )
     typed = (
@@ -148,7 +151,7 @@ def describe(data: bytes) -> dict[str, object]:
         "evidence_maturity": MATURITY,
         "capabilities": list(CAPABILITIES),
         "claims": [],
-        "qualified_owned_schema_ids": [],
+        "qualified_owned_schema_ids": list(QUALIFIED_SCHEMA_IDS),
         "planned_owned_schema_ids": planned,
         "public_remote": remote,
         "concept_doi": CONCEPT_DOI,

@@ -24,6 +24,8 @@ Foundation qualification is in progress.
 
 **Files.** Every file of a store is received data. The package opens each folder and file without following a link, reads only regular files with one name and at most 16 MiB, and parses them strictly. A finding names the file and a fixed reason; it repeats digests and names of kinds, never the content of a record. The name of a file that does not belong into a store is repeated in the report, with every byte that is no text escaped.
 
+**Drafts.** A draft and the files that it names are received data, and somebody else can have written them. A path leads only below the folder of the draft, no link on it is followed, and a file is read under the rules of a store. Everything is checked before the first byte is written; then each file is read again and must still have its digest. A draft puts records into a store, so read the report of `graph check` before you add one that is not yours.
+
 **History.** The check of the history starts one program, `/usr/bin/git`, with fixed arguments. The names of commits that a caller gives reach it on its standard input and are never options. The settings of the user and of the machine, replaced commits, grafts and the fetching of missing objects are switched off. The settings of the repository itself stay in force, so check a repository that somebody else prepared in a fresh clone of your own.
 
 **Questions.** An answer is taken from the records of one sound store and shows all of them to whoever may read the store. It is no selection for a public, and it does not say whether a withdrawn record may be used. A record that lies there without a connection is listed, so nobody can hide a result by leaving out an edge. A record that was never written cannot be listed.

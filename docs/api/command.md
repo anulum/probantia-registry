@@ -10,10 +10,12 @@ PROBANTIA-REGISTRY — command reference
 
 # The probantia-registry command
 
-The package installs one command, named after the project. Its three subcommand groups are `describe`, `query` and `store`:
+The package installs one command, named after the project. Its four subcommand groups are `describe`, `graph`, `query` and `store`:
 
 ```text
 probantia-registry describe
+probantia-registry graph check STORE DRAFT
+probantia-registry graph add STORE DRAFT
 probantia-registry query hypothesis STORE SHA256 [COMMIT]
 probantia-registry query experiment STORE SHA256 [COMMIT]
 probantia-registry query model STORE MODEL VERSION [COMMIT]

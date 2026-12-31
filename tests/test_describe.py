@@ -35,18 +35,20 @@ def _descriptor(**change: object) -> bytes:
 
 
 def test_the_description_names_the_capabilities_and_claims_nothing() -> None:
-    """Describe the declared state with its capabilities, no qualified schema and no claim."""
+    """Describe the declared state with its capabilities, the schema of a draft and no claim."""
     report = describe.describe(PACKAGED.read_bytes())
     assert report["repository"] == "PROBANTIA-REGISTRY"
     assert report["evidence_maturity"] == "computational_prototype"
     assert report["capabilities"] == [
         "append-only-history",
+        "evidence-graph",
         "record-queries",
         "record-store",
         "registration-order",
         "store-validation",
     ]
-    assert report["claims"] == [] and report["qualified_owned_schema_ids"] == []
+    assert report["claims"] == []
+    assert report["qualified_owned_schema_ids"] == ["probantia_registry.graph_draft.v1"]
     assert report["planned_owned_schema_ids"] == [
         "probantia_registry.record_node.v1",
         "probantia_registry.freeze_chain.v1",
@@ -55,6 +57,7 @@ def test_the_description_names_the_capabilities_and_claims_nothing() -> None:
         "probantia_registry.intake_provenance.v1",
         "probantia_registry.roster.v1",
         "probantia_registry.public_projection.v1",
+        "probantia_registry.graph_draft.v1",
     ]
     assert report["concept_doi"] == CONCEPT_DOI
     assert "no list of what must be there" in str(report["statement"])

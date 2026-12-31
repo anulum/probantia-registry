@@ -26,6 +26,7 @@ from measure import (
     CPU_INFORMATION,
     HYPOTHESES,
     RECORDS,
+    REQUESTS,
     Operation,
     fill_order,
     fill_store,
@@ -50,10 +51,12 @@ FEW = ["--warm-up", "1", "--samples", "4", "--rounds", "2"]
 def test_both_implementations_do_the_same_work(tmp_path: Path) -> None:
     """Return the same value and the same bytes from both implementations of every document."""
     rows = operations(tmp_path)
-    assert len(rows) == 4 * len(RECORDS) + 4 * len(HYPOTHESES) + 2
-    assert {row.name for row in rows[4 * len(RECORDS) :]} == {"validate", "ask", "order"}
+    drafts = 4 * len(RECORDS) + 2 * len(REQUESTS)
+    assert len(rows) == drafts + 4 * len(HYPOTHESES) + 2
+    assert {row.name for row in rows[4 * len(RECORDS) : drafts]} == {"resolve"}
+    assert {row.name for row in rows[drafts:]} == {"validate", "ask", "order"}
     assert len({(row.name, row.implementation, row.document_bytes) for row in rows}) == len(rows)
-    rows = rows[: 4 * len(RECORDS)]
+    rows = rows[:drafts]
     for package, standard in zip(rows[::2], rows[1::2], strict=True):
         assert (package.name, package.document_bytes) == (standard.name, standard.document_bytes)
         assert (package.implementation, standard.implementation) == ("package", "standard library")
@@ -145,7 +148,7 @@ def test_the_report_names_its_origin(tmp_path: Path) -> None:
     assert machine["processors"] and machine["platform"] and machine["architecture"]
     assert machine["python"].startswith("CPython 3.")
     assert len(machine["load_before"]) == len(machine["load_after"]) == 3
-    assert len(report["rows"]) == 4 * len(RECORDS) + 4 * len(HYPOTHESES) + 2
+    assert len(report["rows"]) == 4 * len(RECORDS) + 2 * len(REQUESTS) + 4 * len(HYPOTHESES) + 2
     for row in report["rows"]:
         order = ["minimum_ns", "p50_ns", "p95_ns", "p99_ns", "maximum_ns"]
         figures = [row[name] for name in order]

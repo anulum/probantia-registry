@@ -62,6 +62,17 @@ probantia-registry store check records HEAD
 
 There is no list of what must be in a store. A record that was deleted and that nothing names can therefore be seen only in the history. The [store reference](docs/api/store.md) lists every reason and what the checks cannot see.
 
+## A graph in one draft
+
+An experiment has many records, and each names others by their digests. A draft holds them all in one JSON file, with a name wherever a record needs a digest:
+
+```text
+probantia-registry graph check records draft.json
+probantia-registry graph add records draft.json
+```
+
+`check` computes every digest, holds the new records together with those of the store and prints where each one would lie. `add` does the same and writes them, all or none: a draft that would leave the store with a fault is refused, and the report has the author's name for the record at fault. The [graph reference](docs/api/graph.md) lists what a draft can say, and the [tutorial](docs/tutorials/write-a-graph.md) goes through one.
+
 ## The questions
 
 A sound store answers what became of a hypothesis, what was tried in an experiment, and on what a version of a model rests:
@@ -124,7 +135,7 @@ Repository controls inspect:
 - native documentation and repository inventory;
 - preflight orchestration.
 
-Metadata declares the maturity of a prototype with five implemented capabilities and an empty claim inventory.
+Metadata declares the maturity of a prototype with six implemented capabilities and an empty claim inventory.
 
 - Use the exact environment in [Contributing](CONTRIBUTING.md).
 - Full CI and preflight belong in CI or in an explicitly admitted pre-push environment.
@@ -138,7 +149,7 @@ None of the planned record schemas is registered or qualified by this foundation
 
 ## Documentation and support
 
-The [documentation](https://anulum.github.io/probantia-registry/) has four tutorials, the command, store, question and chronology references and the validation tooling. Read also [Architecture](ARCHITECTURE.md), [support](SUPPORT.md), [security reporting](SECURITY.md) and [citation metadata](CITATION.cff). Each release is archived on Zenodo. The DOI badge links the concept DOI, which always resolves to the newest archived release.
+The [documentation](https://anulum.github.io/probantia-registry/) has five tutorials, the command, store, graph, question and chronology references and the validation tooling. Read also [Architecture](ARCHITECTURE.md), [support](SUPPORT.md), [security reporting](SECURITY.md) and [citation metadata](CITATION.cff). Each release is archived on Zenodo. The DOI badge links the concept DOI, which always resolves to the newest archived release.
 
 **Not claimed:**
 

@@ -29,6 +29,8 @@ from probantia_registry.command import main
         ["describe"],
         ["describe", "--help"],
         ["describe", "now"],
+        ["graph", "--help"],
+        ["graph", "check", "no-such-store", "no-such-draft.json"],
         ["store", "--help"],
         ["store", "validate", "no-such-store"],
         ["store", "validate"],

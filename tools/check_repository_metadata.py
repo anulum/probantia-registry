@@ -43,7 +43,8 @@ def _as_list(value: object) -> list[object]:
     return value if isinstance(value, list) else []
 
 
-#: The seven record schemas this repository plans to own and byte-host, in contract order.
+#: The schemas this repository plans to own and byte-host: seven of records in contract order, and
+#: that of a draft.
 PLANNED_OWNED_SCHEMA_IDS = (
     "probantia_registry.record_node.v1",
     "probantia_registry.freeze_chain.v1",
@@ -52,6 +53,7 @@ PLANNED_OWNED_SCHEMA_IDS = (
     "probantia_registry.intake_provenance.v1",
     "probantia_registry.roster.v1",
     "probantia_registry.public_projection.v1",
+    "probantia_registry.graph_draft.v1",
 )
 #: The closed maturity order of design D3; nothing above ``computational_prototype`` exists yet.
 MATURITY_ORDER = ("architecture_only", "computational_prototype")
@@ -81,6 +83,28 @@ CAPABILITIES: tuple[dict[str, object], ...] = (
             "state_at",
         ],
         "schema_ids_qualified": [],
+    },
+    {
+        "capability_id": "evidence-graph",
+        "evidence": {
+            "coverage_scope": "src/probantia_registry",
+            "test_modules": [
+                "tests/test_graph_command.py",
+                "tests/test_graph_draft_form.py",
+                "tests/test_graph_properties.py",
+            ],
+            "validation_anchor": "evidence-graph",
+        },
+        "maturity": "computational_prototype",
+        "module": "probantia_registry.graph_draft",
+        "public_entry_points": [
+            "DraftError",
+            "DraftFileError",
+            "GraphDraft",
+            "read_draft",
+            "resolve_draft",
+        ],
+        "schema_ids_qualified": ["probantia_registry.graph_draft.v1"],
     },
     {
         "capability_id": "record-queries",

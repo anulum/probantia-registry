@@ -11,6 +11,7 @@
       "report": {
         "capabilities": [
           "append-only-history",
+          "evidence-graph",
           "record-queries",
           "record-store",
           "registration-order",
@@ -34,6 +35,44 @@
       "report": {
         "code": "invalid_arguments",
         "status": "invalid_invocation"
+      }
+    },
+    {
+      "argv": [
+        "probantia-registry",
+        "graph",
+        "check",
+        "absent",
+        "draft.json"
+      ],
+      "exit": 3,
+      "files": {
+        "draft.json": "{\n \"schema_id\": \"probantia_registry.graph_draft.v1\",\n \"artifact_identity\": {\n  \"producer_distribution\": \"example-producer\",\n  \"producer_version\": \"1.0.0\",\n  \"producer_commit_sha\": \"0000000000000000000000000000000000000000\",\n  \"author_role_id\": \"role-a1\"\n },\n \"nodes\": {\n  \"idea\": {\n   \"node_kind\": \"hypothesis\",\n   \"payload\": {\n    \"statement\": \"The mode is damped.\",\n    \"scope\": \"One model.\",\n    \"origin\": \"A review.\"\n   }\n  },\n  \"later-idea\": {\n   \"node_kind\": \"hypothesis\",\n   \"payload\": {\n    \"statement\": \"The third mode is damped.\",\n    \"scope\": \"One model.\",\n    \"origin\": \"A review.\"\n   }\n  }\n },\n \"edges\": [\n  {\n   \"edge_kind\": \"supersedes\",\n   \"from\": \"later-idea\",\n   \"to\": \"idea\",\n   \"anchor_reference\": null\n  }\n ],\n \"originals\": []\n}\n"
+      },
+      "name": "graph-check-without-store",
+      "report": {
+        "code": "store_unavailable",
+        "status": "unavailable"
+      }
+    },
+    {
+      "argv": [
+        "probantia-registry",
+        "graph",
+        "add",
+        ".",
+        "draft.json"
+      ],
+      "exit": 2,
+      "files": {
+        "draft.json": "{\n \"schema_id\": \"probantia_registry.graph_draft.v1\",\n \"artifact_identity\": {\n  \"producer_distribution\": \"example-producer\",\n  \"producer_version\": \"1.0.0\",\n  \"producer_commit_sha\": \"0000000000000000000000000000000000000000\",\n  \"author_role_id\": \"role-a1\"\n },\n \"nodes\": {\n  \"idea\": {\n   \"node_kind\": \"hypothesis\",\n   \"payload\": {\n    \"statement\": \"The mode is damped.\",\n    \"scope\": \"One model.\",\n    \"origin\": \"A review.\"\n   }\n  },\n  \"later-idea\": {\n   \"node_kind\": \"hypothesis\",\n   \"payload\": {\n    \"statement\": \"The third mode is damped.\",\n    \"scope\": \"One model.\",\n    \"origin\": \"A review.\"\n   }\n  }\n },\n \"edges\": [\n  {\n   \"edge_kind\": \"supersedes\",\n   \"from\": \"later-idea\",\n   \"to\": \"nobody\",\n   \"anchor_reference\": null\n  }\n ],\n \"originals\": []\n}\n"
+      },
+      "name": "graph-add-unknown-name",
+      "report": {
+        "code": "unknown_name",
+        "detail": "an end must be a node of the draft or a digest",
+        "status": "refused",
+        "where": "edges.0"
       }
     },
     {

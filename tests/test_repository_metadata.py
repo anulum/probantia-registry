@@ -38,6 +38,7 @@ from probantia_registry import __version__, describe
 from probantia_registry.describe import CONCEPT_DOI, DISTRIBUTION, REPOSITORY
 from probantia_registry.event_reference import EVENT_KINDS
 from probantia_registry.findings import REASONS, HistoryCode
+from probantia_registry.graph_draft import DraftCode
 from probantia_registry.history import CHANGE_REASONS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,7 +162,11 @@ def test_schema_generation_is_valid_and_has_no_persistent_mutable_selection() ->
             "qualified",
             ["maturity_capability_mismatch", "capability_maturity_exceeds_repository"],
         ),
-        ("capabilities", ["run"], ["maturity_capability_mismatch"]),
+        (
+            "capabilities",
+            ["run"],
+            ["maturity_capability_mismatch", "qualified_schema_ids_not_union"],
+        ),
         ("claims", ["equivalent"], []),
         (
             "qualified_owned_schema_ids",
@@ -185,7 +190,11 @@ def test_schema_generation_is_valid_and_has_no_persistent_mutable_selection() ->
         ("tooling_python.development_lock_sha256", "0" * 64, []),
         ("schema_id", "unselected-evidence-format", []),
         ("claims", None, []),
-        ("capabilities", False, ["maturity_capability_mismatch"]),
+        (
+            "capabilities",
+            False,
+            ["maturity_capability_mismatch", "qualified_schema_ids_not_union"],
+        ),
         (
             "evidence_maturity",
             "architecture_only",
@@ -224,7 +233,8 @@ def test_a_capability_that_is_not_selected_refuses(candidate: Path) -> None:
     """Refuse another capability also when it has the form that the schema asks for."""
     target = candidate / INPUTS[0]
     metadata: dict[str, object] = json.loads(target.read_text())
-    metadata["capabilities"] = [SAMPLE_CAPABILITY]
+    owned = metadata["qualified_owned_schema_ids"]
+    metadata["capabilities"] = [{**SAMPLE_CAPABILITY, "schema_ids_qualified": owned}]
     target.write_text(json.dumps(metadata))
     assert Draft202012Validator(repository_schema()).is_valid(metadata)
     assert _api_report(candidate, 2)["reasons"] == [
@@ -485,6 +495,26 @@ def test_a_capability_within_the_repository_maturity_is_admitted() -> None:
         "qualified_owned_schema_ids": [],
     }
     assert capability_invariant_issues(value) == ()
+
+
+def test_the_graph_reference_names_every_member_reference_and_refusal() -> None:
+    """Keep the tables of the graph reference equal to the schema and to the refusals of a draft."""
+    page = (ROOT / "docs" / "api" / "graph.md").read_text(encoding="utf-8")
+    schema = json.loads(
+        (ROOT / "schemas/probantia_registry.graph_draft.v1.schema.json").read_bytes()
+    )
+    tables = [
+        [[cell.strip() for cell in row.strip("|").split("|")] for row in rows.splitlines()]
+        for rows in re.findall(r"^\|(?: -+ \|)+\n((?:\|.*\n)+)", page, re.MULTILINE)
+    ]
+    members, references, report = tables
+    assert {row[0].strip("`") for row in members} == schema["properties"].keys()
+    [forms] = [form["oneOf"] for form in [schema["$defs"]["reference"]]]
+    assert [next(iter(json.loads(row[0].strip("`")))) for row in references] == [
+        name for form in forms for name in form["properties"]
+    ]
+    refused = [row[1].strip("`") for row in report if row[0] == "`refused`"]
+    assert refused[:-2] == sorted(get_args(DraftCode.__value__))
 
 
 def test_codemeta_must_be_the_selection_from_its_inputs(candidate: Path) -> None:

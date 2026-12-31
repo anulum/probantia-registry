@@ -20,11 +20,11 @@ def repository : String := "PROBANTIA-REGISTRY"
 def maturity : String := "computational_prototype"
 
 /-- The implemented capabilities. -/
-def capabilities : List String := ["append-only-history", "record-queries", "record-store",
-  "registration-order", "store-validation"]
+def capabilities : List String := ["append-only-history", "evidence-graph", "record-queries",
+  "record-store", "registration-order", "store-validation"]
 
 /-- The schemas that these capabilities own. -/
-def qualified : List String := []
+def qualified : List String := ["probantia_registry.graph_draft.v1"]
 
 /-- What the report says about the repository. -/
 structure Report where

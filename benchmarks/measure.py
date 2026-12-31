@@ -4,12 +4,13 @@
 # © Code 2020–2026 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
-# PROBANTIA-REGISTRY — time the strict JSON functions, the check of a store and two questions beside the standard library
-"""Time the strict JSON functions, the check of a store and two questions to it beside the standard library.
+# PROBANTIA-REGISTRY — time the strict JSON functions, a draft, the check of a store and two questions beside the standard library
+"""Time the strict JSON functions, the records of a draft, the check of a store and two questions to it beside the standard library.
 
 Every row is one operation with one implementation on one fixed document. The two implementations are not equivalent:
 the strict reader also refuses duplicate names, fractions, unpaired surrogates and deep nesting, and the canonical writer orders
-names by UTF-16 code unit. The check of a store also parses every record and holds the records against each other, where
+names by UTF-16 code unit. The records of a draft are put in order and held to their form, where the standard library computes
+the same digests in the order that the draft has. The check of a store also parses every record and holds the records against each other, where
 the standard library only reads the same files and computes their digests. A question begins with that check, where the
 standard library only reads the same records and follows the same edges. The order of a registration and an opening also
 begins with it, where the standard library only follows the same proof to its root. The pair shows what those checks
@@ -44,7 +45,7 @@ from probantia_admission.payload import (
     ProtocolFrame,
     ReplayCapsule,
 )
-from probantia_admission.record import ArtifactIdentity, Edge, Node
+from probantia_admission.record import ArtifactIdentity, Edge, Node, record_sha256
 
 from command_runner import ChildUnavailableError, run_child
 from probantia_registry import __version__
@@ -52,6 +53,7 @@ from probantia_registry._strict_json import JsonValue, canonical_bytes, parse_st
 from probantia_registry.chronology import Trust, TrustedHead, chronology
 from probantia_registry.event_reference import EventReference
 from probantia_registry.evidence import LogHead, LogInclusion, evidence_bytes
+from probantia_registry.graph_draft import resolve_draft
 from probantia_registry.questions import Questions
 from probantia_registry.records import read_records
 from probantia_registry.store import Store
@@ -63,6 +65,8 @@ SCHEMA = "json-timing-report.v1"
 RECORDS = (1, 16, 256)
 #: The number of hypotheses in each store.
 HYPOTHESES = (1, 8, 64)
+#: The number of requests under the one frame of each draft.
+REQUESTS = (1, 16, 256)
 #: The digests beside the first entry of a log with 2 to this power entries.
 LEVELS = 20
 #: The edition of the invented events.
@@ -79,11 +83,11 @@ class Operation:
     Parameters
     ----------
     name : str
-        What the call does: ``read``, ``write``, ``validate``, ``ask`` or ``order``.
+        What the call does: ``read``, ``write``, ``resolve``, ``validate``, ``ask`` or ``order``.
     implementation : str
         ``package`` or ``standard library``.
     document_bytes : int
-        The size of the document in its canonical form; for the other three of every file of the store.
+        The size of the document; for the last three calls of every file of the store.
     call : collections.abc.Callable
         The call without arguments; its result is discarded.
     """
@@ -119,6 +123,109 @@ def document(records: int) -> JsonValue:
             for index in range(records)
         ]
     }
+
+
+def draft(requests: int) -> dict[str, JsonValue]:
+    """Return a fixed draft in which every request names the one frame, the same on every machine.
+
+    Parameters
+    ----------
+    requests : int
+        The number of requests.
+
+    Returns
+    -------
+    dict
+        A draft whose frame stands first, so that a reader who goes through it once can resolve every name.
+    """
+    capsule: JsonValue = {
+        "environment_kind": "wheelhouse",
+        "environment_sha256": "3" * 64,
+        "source_date_epoch": 315532800,
+        "schema_version": "1.0.0",
+    }
+    nodes: dict[str, JsonValue] = {
+        "frame": {
+            "node_kind": "protocol_frame",
+            "payload": {
+                "version": "0.1",
+                "text_sha256": "1" * 64,
+                "domain_choices_sha256": "2" * 64,
+                "verdict_sha256s": [],
+                "replay_capsule": capsule,
+            },
+        }
+    }
+    for index in range(requests):
+        nodes[f"request-{index}"] = {
+            "node_kind": "request",
+            "payload": {
+                "frame_sha256": {"$record": "frame"},
+                "question": f"Is mode {index} damped?",
+                "requested_adapter": "sweep",
+                "expected_result_type": "a ratio",
+            },
+        }
+    return {
+        "schema_id": "probantia_registry.graph_draft.v1",
+        "artifact_identity": {
+            "producer_distribution": "json-timing",
+            "producer_version": "1.0.0",
+            "producer_commit_sha": "0" * 40,
+            "author_role_id": "role-au1",
+        },
+        "nodes": nodes,
+        "edges": [],
+        "originals": [],
+    }
+
+
+def package_digests(data: bytes, folder: Path) -> dict[str, str]:
+    """Return the digest of every node of a draft, from the package.
+
+    Parameters
+    ----------
+    data : bytes
+        The draft.
+    folder : pathlib.Path
+        The folder of its files; the fixed drafts name none.
+
+    Returns
+    -------
+    dict
+        The digests by the names of the draft.
+    """
+    made = resolve_draft(data, folder).nodes
+    return {name: record_sha256(node) for name, node in made.items()}
+
+
+def standard_digests(data: bytes) -> dict[str, str]:
+    """Return the same digests with the standard library, for a draft whose nodes stand in order.
+
+    Parameters
+    ----------
+    data : bytes
+        The draft; its text is ASCII, for which the sorted compact output is the one form.
+
+    Returns
+    -------
+    dict
+        The digests by the names of the draft.
+    """
+    said = json.loads(data)
+    author = {**said["artifact_identity"], "schema_id": "probantia_admission.record_identity.v1"}
+    digests: dict[str, str] = {}
+    for name, node in said["nodes"].items():
+        payload = {
+            member: digests[value["$record"]]
+            if isinstance(value, dict) and "$record" in value
+            else value
+            for member, value in node["payload"].items()
+        }
+        record = {**node, "payload": payload, "artifact_identity": author}
+        text = json.dumps(record, sort_keys=True, separators=(",", ":"))
+        digests[name] = hashlib.sha256(text.encode()).hexdigest()
+    return digests
 
 
 def fill_store(root: Path, hypotheses: int) -> None:
@@ -319,6 +426,20 @@ def operations(folder: Path) -> list[Operation]:
             Operation("read", "standard library", len(data), read_standard),
             Operation("write", "package", len(data), write),
             Operation("write", "standard library", len(data), write_standard),
+        ]
+    for requests in REQUESTS:
+        asked = json.dumps(draft(requests)).encode()
+
+        def resolve(asked: bytes = asked) -> object:
+            return package_digests(asked, folder)
+
+        def resolve_standard(asked: bytes = asked) -> object:
+            return standard_digests(asked)
+
+        size = len(asked)
+        rows += [
+            Operation("resolve", "package", size, resolve),
+            Operation("resolve", "standard library", size, resolve_standard),
         ]
     for hypotheses in HYPOTHESES:
         root = folder / str(hypotheses)
