@@ -76,7 +76,7 @@ dev = [
     "typos==1.53.0",
     "uv==0.14.0",
     "validate-pyproject==0.27",
-    "vulture==2.16",
+    "vulture==2.17",
     "yamllint==1.38.0",
     "zizmor==1.34.0",
     "poetry-core==2.5.0",

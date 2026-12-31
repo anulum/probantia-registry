@@ -244,7 +244,7 @@ proofs: .tool-cache/native-downloads/lean-4.37.1-linux.tar.zst
 # hadolint on the recipe of the fuzzing image, in its own container without network; a note fails like an error.
 .PHONY: container-recipe
 container-recipe:
-	docker run --rm --interactive --network none --read-only hadolint/hadolint@sha256:bc75d960fda2b159d4cb351f4c0858bc96b0084ec2620de1dd64a8311f2aa202 hadolint --failure-threshold style - < .clusterfuzzlite/Dockerfile
+	docker run --rm --interactive --network none --read-only hadolint/hadolint@sha256:7e7f666cce0dbb21a0e4b0fea3de46ad2bb721202c45ec6653412292fce94d42 hadolint --failure-threshold style - < .clusterfuzzlite/Dockerfile
 
 # Compile the changelog fragments into CHANGELOG.md under VERSION and remove them; their headers and repeated blank lines go.
 changelog: $(PROJECT_ENVIRONMENT)/bin/towncrier
