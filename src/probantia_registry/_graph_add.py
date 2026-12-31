@@ -24,7 +24,7 @@ from probantia_registry._graph_rules import Graph, graph_findings
 from probantia_registry._reading import MAX_ENTRIES, Reading, read_store
 from probantia_registry._store_files import read_below
 from probantia_registry._strict_json import JsonValue
-from probantia_registry.findings import Finding, StoreError, StoreTooLargeError, in_order
+from probantia_registry.findings import StoreError, StoreTooLargeError, in_order
 from probantia_registry.graph_draft import (
     DraftError,
     DraftFileError,
@@ -85,17 +85,15 @@ def _findings(reading: Reading, entries: list[_Entry]) -> list[JsonValue]:
         else:
             joined.originals.add(one.sha256)
     places = {one.path: one.where for one in entries}
-    names = {one.sha256: one.where for one in entries}
-
-    def told(found: Finding) -> JsonValue:
-        about = None if found.about is None else names.get(found.about, found.about)
-        return {
+    names: dict[str | None, str] = {one.sha256: one.where for one in entries}
+    return [
+        {
             "where": places.get(found.path, found.path),
             "reason": found.reason,
-            "about": about,
+            "about": names.get(found.about, found.about),
         }
-
-    return [told(found) for found in in_order([*reading.found, *graph_findings(joined)])]
+        for found in in_order([*reading.found, *graph_findings(joined)])
+    ]
 
 
 def _write(store: Store, folder: Path, entry: _Entry) -> Stored:

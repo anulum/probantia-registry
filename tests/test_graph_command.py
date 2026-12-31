@@ -13,6 +13,7 @@ import copy
 import io
 import json
 import os
+import subprocess
 import sys
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -131,6 +132,19 @@ def test_what_a_reference_stands_for(tmp_path: Path) -> None:
     assert edge.anchor_reference is not None
     named = digest(record_bytes(made.nodes["frame"]))
     assert edge.anchor_reference.reference_sha256 == named == edge.to_sha256
+
+
+def test_a_file_may_bear_the_name_of_a_node(tmp_path: Path) -> None:
+    """Take a path for a path, also when a node has the same name, or the node itself has it."""
+    draft = small()
+    draft["nodes"]["frame"]["payload"]["text_sha256"] = {"$file": "frame"}
+    draft["nodes"]["frame"]["payload"]["domain_choices_sha256"] = {"$file": "request"}
+    path = written(tmp_path, draft)
+    for name in ("frame", "request"):
+        path.with_name(name).write_text(name)
+    payload: Any = read_draft(path).nodes["frame"].payload
+    assert payload.text_sha256 == digest("frame")
+    assert payload.domain_choices_sha256 == digest("request")
 
 
 def test_an_edge_may_lead_to_a_record_of_the_store(store: Path, tmp_path: Path) -> None:
@@ -614,6 +628,29 @@ def test_the_usage(store: Path) -> None:
         ["take", "-h"],
     ):
         assert run(*wrong) == (4, invalid)
+
+
+def test_the_main_function_takes_the_arguments_and_the_output_of_its_process(
+    store: Path, tmp_path: Path
+) -> None:
+    """Call it in a real process without an argument, as the entry point of a console script does."""
+    called = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import probantia_registry.graph_command as m; raise SystemExit(m.main())",
+            "check",
+            str(store),
+            str(written(tmp_path, small())),
+        ],
+        env={**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, sys.path))},
+        capture_output=True,
+        text=True,
+        timeout=600,
+        check=False,
+    )
+    assert (called.returncode, called.stderr) == (0, "")
+    assert json.loads(called.stdout)["status"] == "sound"
 
 
 def test_the_received_bytes_are_those_of_the_study() -> None:
