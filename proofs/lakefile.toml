@@ -8,6 +8,10 @@
 name = "proofs"
 defaultTargets = ["Proofs", "cases"]
 
+# Every warning is an error, also when somebody builds the proofs by hand.
+[leanOptions]
+warningAsError = true
+
 [[lean_lib]]
 name = "Proofs"
 globs = ["Proofs.+"]

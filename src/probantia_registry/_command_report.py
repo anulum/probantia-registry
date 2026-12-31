@@ -28,7 +28,11 @@ def emit(output: TextIO, text: str, code: int) -> int:
 
 def report(output: TextIO, content: dict[str, JsonValue], code: int) -> int:
     """Write one report as a line of JSON."""
-    return emit(output, json.dumps(content, sort_keys=True, ensure_ascii=False) + "\n", code)
+    return emit(
+        output,
+        json.dumps(content, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n",
+        code,
+    )
 
 
 def invalid_invocation(output: TextIO) -> int:

@@ -201,7 +201,11 @@ def main(
         return _emit(stream, _USAGE, 0)
     if arguments:
         report: dict[str, object] = {"code": "invalid_arguments", "status": "invalid_invocation"}
-        return _emit(stream, json.dumps(report, sort_keys=True, ensure_ascii=False) + "\n", 4)
+        return _emit(
+            stream,
+            json.dumps(report, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n",
+            4,
+        )
     try:
         source = resources.files("probantia_registry") if package is None else package
         report = {"status": "described", **describe(_packaged(source))}
@@ -209,4 +213,6 @@ def main(
     except DescriptorError as error:
         report = {"code": error.code, "status": {2: "refused", 3: "unavailable"}[error.exit_code]}
         code = error.exit_code
-    return _emit(stream, json.dumps(report, sort_keys=True, ensure_ascii=False) + "\n", code)
+    return _emit(
+        stream, json.dumps(report, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n", code
+    )
