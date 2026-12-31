@@ -15,8 +15,7 @@ import json
 import os
 import subprocess
 import sys
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -562,31 +561,42 @@ def test_what_is_not_there_is_unavailable(store: Path, tmp_path: Path) -> None:
     assert held(store) == {}
 
 
-def _as_soon_as_something_lies_there(act: Callable[[], object]) -> Iterator[None]:
-    """Do something real at the moment when the program gives a file of the store its name."""
+class _Moments:
+    """Do something real once, at the moment when the program gives a file of the store its name.
 
-    def watch(_frame: object, event: str, called: object) -> None:
-        if event == "c_call" and called is os.link:
-            act()
+    The interpreter tells it every call of the system. Coverage follows it only with the mark.
+    """
 
-    sys.setprofile(watch)
-    try:
-        yield
-    finally:
-        sys.setprofile(None)
+    __cantrace__ = True
+
+    def __init__(self) -> None:
+        self.waiting: list[Callable[[], object]] = []
+
+    def __call__(self, event: str, _arguments: object) -> None:
+        """Look at one call, before it is made."""
+        if event == "os.link" and self.waiting:
+            self.waiting.pop()()
 
 
-def test_a_file_that_changes_meanwhile_ends_the_command_there(store: Path, tmp_path: Path) -> None:
+@pytest.fixture(scope="module")
+def moments() -> _Moments:
+    """Watch this process. Nothing can take such a watcher away again; without a task it does nothing."""
+    made = _Moments()
+    sys.addaudithook(made)
+    return made
+
+
+def test_a_file_that_changes_meanwhile_ends_the_command_there(
+    store: Path, tmp_path: Path, moments: _Moments
+) -> None:
     """Read a file again when its turn comes, and archive no other bytes than those of the check."""
     folder = tmp_path / "draft"
     folder.mkdir()
     for name in ("first", "second"):
         (folder / name).write_text(name)
     path = written(tmp_path, {**small(), "originals": ["first", "second"]})
-    with contextmanager(_as_soon_as_something_lies_there)(
-        lambda: (folder / "second").write_text("other")
-    ):
-        code, report = run("add", store, path)
+    moments.waiting.append(lambda: (folder / "second").write_text("other"))
+    code, report = run("add", store, path)
     [first] = report.pop("entries")
     refused = {"status": "refused", "code": "name_is_not_digest", "where": "originals.1"}
     assert (code, report) == (2, {**refused, "path": f"original/{digest('second')}"})
@@ -595,7 +605,7 @@ def test_a_file_that_changes_meanwhile_ends_the_command_there(store: Path, tmp_p
 
 
 def test_a_file_that_goes_away_meanwhile_ends_the_command_there(
-    store: Path, tmp_path: Path
+    store: Path, tmp_path: Path, moments: _Moments
 ) -> None:
     """Say what had been written before, and that the rest could not be."""
     folder = tmp_path / "draft"
@@ -603,10 +613,8 @@ def test_a_file_that_goes_away_meanwhile_ends_the_command_there(
     for name in ("first", "second"):
         (folder / name).write_text(name)
     path = written(tmp_path, {**small(), "originals": ["first", "second"]})
-    with contextmanager(_as_soon_as_something_lies_there)(
-        lambda: (folder / "second").unlink(missing_ok=True)
-    ):
-        code, report = run("add", store, path)
+    moments.waiting.append((folder / "second").unlink)
+    code, report = run("add", store, path)
     assert [one["where"] for one in report.pop("entries")] == ["originals.0"]
     stopped = {"status": "unavailable", "code": "not_written", "where": "originals.1"}
     assert (code, report) == (3, stopped)

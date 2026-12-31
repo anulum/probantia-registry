@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis.configuration import set_hypothesis_home_dir
 
 from campaign_records import campaign, dispose
@@ -227,6 +227,7 @@ def _named(kind: str | None, payload: dict[str, Any]) -> Iterable[str]:
 
 @PROFILE
 @given(studies())
+@example(study())
 def test_both_sides_are_what_the_page_says(made: Study) -> None:
     """Compare every answer in drawn stores with repeated steps over the plain files."""
     with tempfile.TemporaryDirectory() as folder:
