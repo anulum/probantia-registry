@@ -232,7 +232,7 @@
       ]
     },
     {
-      "decisions": 4,
+      "decisions": 13,
       "guards": [
         {
           "count": 2,
@@ -242,7 +242,8 @@
       ],
       "path": "src/probantia_registry/_links.py",
       "tests": [
-        "tests/test_questions.py"
+        "tests/test_questions.py",
+        "tests/test_support.py"
       ]
     },
     {
@@ -453,7 +454,7 @@
       ]
     },
     {
-      "decisions": 14,
+      "decisions": 25,
       "guards": [
         {
           "count": 2,
@@ -469,11 +470,17 @@
           "count": 1,
           "function": "Questions.model",
           "kind": "raise"
+        },
+        {
+          "count": 1,
+          "function": "Questions.support",
+          "kind": "raise"
         }
       ],
       "path": "src/probantia_registry/questions.py",
       "tests": [
-        "tests/test_questions.py"
+        "tests/test_questions.py",
+        "tests/test_support.py"
       ]
     },
     {

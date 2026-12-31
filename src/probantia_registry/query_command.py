@@ -5,7 +5,7 @@
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # PROBANTIA-REGISTRY — asking a store from the command line
-"""Ask a store about a hypothesis, an experiment, a model or a forecast, and print a JSON report.
+"""Ask a store about its records and print a JSON report: what became of them, and what they rest on.
 
 Each question can be asked about the folder as it lies or, with a commit, about the store as it
 stood then:
@@ -16,6 +16,7 @@ stood then:
     probantia-registry query experiment STORE SHA256 [COMMIT]
     probantia-registry query model STORE MODEL VERSION [COMMIT]
     probantia-registry query chronology STORE FORECAST TRUST [COMMIT]
+    probantia-registry query support STORE SHA256 [COMMIT]
 
 ``TRUST`` is a file of the reader, outside the store: the published heads of logs and the edition of
 the events that they accept (:func:`probantia_registry.chronology.parse_trust`).
@@ -42,7 +43,12 @@ from probantia_admission.payload import RecordError
 from probantia_registry._command_report import emit, invalid_invocation, report, unavailable
 from probantia_registry._store_files import read_outside
 from probantia_registry._strict_json import JsonValue
-from probantia_registry.answers import ExperimentAnswer, HypothesisAnswer, ModelVersionAnswer
+from probantia_registry.answers import (
+    ExperimentAnswer,
+    HypothesisAnswer,
+    ModelVersionAnswer,
+    SupportAnswer,
+)
 from probantia_registry.chronology import Chronology, chronology, parse_trust
 from probantia_registry.findings import (
     HistoryUnavailableError,
@@ -54,13 +60,14 @@ from probantia_registry.records import Records, UnsoundStoreError, read_records
 
 __all__ = ["main"]
 
-type _Answer = HypothesisAnswer | ExperimentAnswer | ModelVersionAnswer | Chronology
+type _Answer = HypothesisAnswer | ExperimentAnswer | ModelVersionAnswer | Chronology | SupportAnswer
 
 _USAGE = (
     "usage: probantia-registry query hypothesis STORE SHA256 [COMMIT]\n"
     "       probantia-registry query experiment STORE SHA256 [COMMIT]\n"
     "       probantia-registry query model STORE MODEL VERSION [COMMIT]\n"
     "       probantia-registry query chronology STORE FORECAST TRUST [COMMIT]\n"
+    "       probantia-registry query support STORE SHA256 [COMMIT]\n"
     "Exit 0 answered, 2 refused or findings, 3 could not be read, 4 invalid invocation.\n"
 )
 
@@ -85,6 +92,7 @@ _ASKED: dict[str, tuple[int, Callable[[Records, Sequence[str]], _Answer]]] = {
     "experiment": (1, lambda records, about: Questions(records).experiment(about[0])),
     "model": (2, lambda records, about: Questions(records).model(about[0], about[1])),
     "chronology": (2, _chronology),
+    "support": (1, lambda records, about: Questions(records).support(about[0])),
 }
 
 

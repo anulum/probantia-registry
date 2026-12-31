@@ -26,39 +26,81 @@ from probantia_admission.payload import (
     Forecast,
     FrameReview,
     FreezeRecord,
+    ModelUpdateProposal,
     NodePayload,
     OpeningRecord,
     OutcomeRef,
+    ReplicationBundle,
     Request,
+    RightsGrant,
 )
 from probantia_admission.record import Edge, Node
+
+from probantia_registry._graph_rules import parts
 
 #: The edges from a receipt to what it decides on.
 DECIDING = ("admits", "holds", "refuses")
 #: The join of a receipt that says that nothing was submitted; no edge states it.
 UNSUBMITTED = "not_submitted"
+#: The edges whose source rests on their target.
+RESTING = (
+    "admits",
+    "attempts",
+    "bundles",
+    "chains",
+    "decides",
+    "derives",
+    "evaluates",
+    "forecasts",
+    "freezes",
+    "holds",
+    "judges",
+    "opened_in",
+    "opens",
+    "proposes",
+    "references",
+    "refuses",
+    "requests",
+)
+#: The edges whose target rests on their source. Every other kind states something about a record,
+#: or joins two versions of one, and carries nothing.
+CARRYING = ("frames", "produces")
+#: The edge from each record that belongs to one frame.
+_FRAMED: dict[type[NodePayload], str] = {
+    Forecast: "forecasts",
+    FrameReview: "reviews",
+    FreezeRecord: "freezes",
+    Request: "requests",
+}
+
+
+def _behind(outcome: OutcomeRef) -> Iterator[tuple[str, str]]:
+    """Yield the opening of an outcome and the outcomes from which it was derived."""
+    if outcome.opening_record_sha256 is not None:
+        yield "opened_in", outcome.opening_record_sha256
+    for said in outcome.observation_basis:
+        yield from (("derives", cited.outcome_sha256) for cited in said.derived_from)
 
 
 def _stated(payload: NodePayload) -> Iterator[tuple[str, str]]:
     """Yield the records to which a payload says that it belongs, each with the kind of edge."""
     match payload:
-        case FreezeRecord():
-            yield "freezes", payload.frame_sha256
-        case Forecast():
-            yield "forecasts", payload.frame_sha256
-        case FrameReview():
-            yield "reviews", payload.frame_sha256
-        case Request():
-            yield "requests", payload.frame_sha256
+        case Forecast() | FrameReview() | FreezeRecord() | Request():
+            yield _FRAMED[type(payload)], payload.frame_sha256
+            if isinstance(payload, FreezeRecord) and payload.previous_freeze_sha256 is not None:
+                yield "chains", payload.previous_freeze_sha256
         case OpeningRecord():
             yield "opens", payload.forecast_sha256
         case DomainDecision():
             yield "decides", payload.request_sha256
         case Decision():
             yield "decides", payload.proposal_sha256
+        case ModelUpdateProposal():
+            yield from (("proposes", one) for one in payload.admitted_receipt_sha256s)
+        case ReplicationBundle():
+            yield from (("bundles", one) for one in payload.member_sha256s)
         case OutcomeRef():
-            for said in payload.observation_basis:
-                yield from (("derives", cited.outcome_sha256) for cited in said.derived_from)
+            yield from _behind(payload)
         case _:
             return
 
@@ -144,6 +186,35 @@ class Links:
             lambda one: (*self.sources(one, "supersedes"), *self.targets(one, "supersedes")),
         )
 
+    def rests(self, sha256: str) -> tuple[tuple[str, str], ...]:
+        """Return the records on which one record rests directly, each with the kind of the join."""
+        return tuple(
+            (kind, one)
+            for kinds, joined in ((RESTING, self.targets), (CARRYING, self.sources))
+            for kind in kinds
+            for one in joined(sha256, kind)
+        )
+
+    def below(self, given: Iterable[str]) -> tuple[str, ...]:
+        """Return the given records with all on which they rest, however far."""
+        return _reached(given, lambda one: (lower for _, lower in self.rests(one)))
+
+    def above(self, given: Iterable[str]) -> tuple[str, ...]:
+        """Return the given records with all that rest on them, however far."""
+        return _reached(
+            given, lambda one: (*self.sources(one, *RESTING), *self.targets(one, *CARRYING))
+        )
+
     def origins(self, outcomes: Iterable[str]) -> tuple[str, ...]:
         """Return the given outcomes with all from which they were derived, however far."""
         return _reached(outcomes, lambda one: self.targets(one, "derives"))
+
+
+def stating(nodes: Mapping[str, Node], sha256: str) -> tuple[str, ...]:
+    """Return the nodes that state a digest anywhere, but for grants and dispositions about it."""
+    return tuple(
+        name
+        for name, node in sorted(nodes.items())
+        if not isinstance(node.payload, RightsGrant | Disposition)
+        and any(part == sha256 for part in parts(node.payload))
+    )

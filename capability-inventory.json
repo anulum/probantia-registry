@@ -55,7 +55,8 @@
           "tests/test_query_command.py",
           "tests/test_question_properties.py",
           "tests/test_questions.py",
-          "tests/test_records.py"
+          "tests/test_records.py",
+          "tests/test_support.py"
         ],
         "validation_anchor": "record-queries"
       },
@@ -140,6 +141,6 @@
   "repository_name": "PROBANTIA-REGISTRY",
   "source_metadata": {
     "path": "repository-domain.json",
-    "sha256": "7363042fea9100036c2da9acaf939eda6637d38fc7b75faaa56883a47b7742f1"
+    "sha256": "bac45dafc3e6f17ecc7e3b20f3c08cc71dcd21d00bb5608f0a6c98d68bbe65bd"
   }
 }

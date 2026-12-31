@@ -79,13 +79,14 @@ The third implemented capability is the check of a store's git history, `probant
 
 ## Record queries
 
-The fourth implemented capability answers what became of a hypothesis, what was tried in an experiment and on what a version of a model rests: `probantia_registry.questions`, run as `probantia-registry query`.
+The fourth implemented capability answers what became of a hypothesis, what was tried in an experiment, on what a version of a model rests, and what depends on a single record: `probantia_registry.questions`, run as `probantia-registry query`.
 
-**What its tests establish** (`tests/test_questions.py`, `tests/test_question_properties.py`, `tests/test_records.py`, `tests/test_query_command.py`):
+**What its tests establish** (`tests/test_questions.py`, `tests/test_question_properties.py`, `tests/test_support.py`, `tests/test_records.py`, `tests/test_query_command.py`):
 
 - an invented campaign with a supported, a refuted, an undecided, a failed and a never submitted attempt is answered as expectations written by hand say, whichever version of its hypothesis or frame is asked about;
 - in drawn stores every hypothesis, frame, request, attempt, verdict, outcome, evaluation, receipt, cost and disposition stands in an answer or among the records that nothing connects;
 - in drawn stores the counts equal a second count over the plain JSON files that shares no code with the package, and their parts add up;
+- for each record of a study with every kind of node and edge, both sides of it are those that a table written by hand gives; in drawn stores they are those that repeated steps over the plain JSON files find with the table of the reference page;
 - in drawn histories each commit answers like a store that was only ever given the files of that commit;
 - a store with a fault, a deletion before or after the commit, a folder that is not the newest state, an unknown digest, a digest of another kind and an unknown model version each give the refusal made for them, and never a part of an answer.
 

@@ -60,6 +60,7 @@ def test_each_question_prints_the_whole_answer(repository: Repository) -> None:
         (("hypothesis", [idea]), questions.hypothesis(idea)),
         (("experiment", [frame]), questions.experiment(frame)),
         (("model", ["surrogate", "0.3.1"]), questions.model("surrogate", "0.3.1")),
+        (("support", [frame]), questions.support(frame)),
     ):
         question, about = asked
         said = json.loads(json.dumps(asdict(answer)))

@@ -115,6 +115,7 @@ CAPABILITIES: tuple[dict[str, object], ...] = (
                 "tests/test_question_properties.py",
                 "tests/test_questions.py",
                 "tests/test_records.py",
+                "tests/test_support.py",
             ],
             "validation_anchor": "record-queries",
         },

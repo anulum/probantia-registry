@@ -84,6 +84,14 @@ probantia-registry query hypothesis records SHA256 HEAD
 
 `SHA256` is the digest of the hypothesis. The answer has all its versions, every request and attempt with its end, its verdicts in the words of their domain, the refusals and withdrawals, and counts that add up. It also lists what no record connects to an experiment. A store with a fault gives no answer, because the faulty record could be the failure that is missing. With a commit the whole history is checked first, and the answer is that of the store at that commit. The [question reference](docs/api/questions.md) explains every word and every count.
 
+When a result or a file is withdrawn, one question shows what depends on it:
+
+```text
+probantia-registry query support records SHA256
+```
+
+The answer follows the records in both directions, from the hypothesis to the decision about a model, and shows every withdrawal among them. It does not judge whether a decision still holds.
+
 ## The order of a registration and an opening
 
 A forecast counts for more when it was registered before anybody saw the outcomes. The store can say whether its evidence shows that:

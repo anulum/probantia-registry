@@ -193,7 +193,7 @@ PACKAGE_OPTIONS_locked := --constraints requirements-dev.txt
 PACKAGE_OPTIONS_lowest := --resolution lowest-direct --constraints requirements-dev.txt
 # typeguard 4.8.0 imports a name that CPython 3.16 reports as deprecated, which the tests treat as an error.
 PACKAGE_OPTIONS_newest := --resolution highest --refresh 'typeguard!=4.8.0; python_version >= "3.16"'
-PACKAGE_TESTS := campaign_records.py git_repositories.py graph_drafts.py kept_log.py order_records.py study_records.py test_chronology.py test_chronology_properties.py test_command.py test_describe.py test_event_reference.py test_evidence.py test_graph_command.py test_graph_properties.py test_history.py test_history_properties.py test_log_proof.py test_properties.py proved_cases.json test_proved_functions.py test_query_command.py test_question_properties.py test_questions.py test_records.py test_report_snapshots.py test_store.py test_store_add.py test_store_command.py test_store_states.py test_strict_json.py test_validation.py test_validation_properties.py
+PACKAGE_TESTS := campaign_records.py git_repositories.py graph_drafts.py kept_log.py order_records.py study_records.py test_chronology.py test_chronology_properties.py test_command.py test_describe.py test_event_reference.py test_evidence.py test_graph_command.py test_graph_properties.py test_history.py test_history_properties.py test_log_proof.py test_properties.py proved_cases.json test_proved_functions.py test_query_command.py test_question_properties.py test_questions.py test_records.py test_report_snapshots.py test_store.py test_store_add.py test_store_command.py test_store_states.py test_strict_json.py test_support.py test_validation.py test_validation_properties.py
 PACKAGE_ROOT := .tool-cache/package-tests
 
 package-lane:

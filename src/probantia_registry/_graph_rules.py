@@ -85,15 +85,15 @@ def _is_tuple(value: object) -> TypeIs[tuple[object, ...]]:
     return isinstance(value, tuple)
 
 
-def _parts(value: object) -> Iterator[object]:
+def parts(value: object) -> Iterator[object]:
     """Yield a payload and everything inside it."""
     yield value
     if _is_tuple(value):
         for one in value:
-            yield from _parts(one)
+            yield from parts(one)
     elif is_dataclass(value):
         for member in fields(value):
-            yield from _parts(getattr(value, member.name))
+            yield from parts(getattr(value, member.name))
 
 
 def received_forms(graph: Graph) -> set[str]:
@@ -101,7 +101,7 @@ def received_forms(graph: Graph) -> set[str]:
     return {
         part.full_byte_sha256
         for node in graph.nodes.values()
-        for part in _parts(node.payload)
+        for part in parts(node.payload)
         if isinstance(part, DomainRecord)
     }
 
@@ -196,7 +196,7 @@ def _artefacts(graph: Graph) -> Iterator[Finding]:
             others.append(node)
     unknown = set(chain.from_iterable(about.values())) - graph.nodes.keys() - graph.originals
     for node in others:
-        unknown.difference_update(part for part in _parts(node.payload) if isinstance(part, str))
+        unknown.difference_update(part for part in parts(node.payload) if isinstance(part, str))
     for sha256, artefacts in about.items():
         for artefact in unknown.intersection(artefacts):
             yield Finding(_node_path(graph, sha256), "unknown_artefact", artefact)

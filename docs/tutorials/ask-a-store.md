@@ -82,6 +82,21 @@ A question reads the whole store first. The answer has the versions of the hypot
 
 ```
 
+## See what rests on a file
+
+The wheels behind the frame turn out to be the wrong ones. Which records rest on them? The question takes the digest of the file and begins at each record that states it, here the frame.
+
+```pycon
+>>> support = Questions(read_records(root)).support("3" * 64)
+>>> [one.kind for one in support.records], [one.kind for one in support.rests_on]
+(['protocol_frame'], ['hypothesis'])
+>>> sorted(one.kind for one in support.supports)
+['attempt_ref', 'attempt_ref', 'request', 'verdict_ref']
+
+```
+
+Both attempts and the verdict stand on that frame. What follows from it is for the domain to say.
+
 ## See what nothing connects
 
 Somebody keeps a third attempt and forgets to say which request it followed. No rule is broken, so the store is sound. The answer cannot know where the attempt belongs, and it says so.

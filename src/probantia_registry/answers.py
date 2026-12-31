@@ -56,6 +56,7 @@ __all__ = [
     "FrameEntry",
     "HypothesisAnswer",
     "HypothesisEntry",
+    "JoinEntry",
     "Lineage",
     "ModelVersionAnswer",
     "OutcomeEntry",
@@ -65,7 +66,9 @@ __all__ = [
     "RequestEntry",
     "ReviewEntry",
     "ScoreEntry",
+    "StandingEntry",
     "State",
+    "SupportAnswer",
     "Unjoined",
     "VerdictEntry",
     "count",
@@ -381,6 +384,40 @@ class ExperimentAnswer:
     frames: tuple[FrameCounts, ...]
     counts: Counts
     unjoined: Unjoined
+
+
+@dataclass(frozen=True, slots=True)
+class StandingEntry:
+    """A record of any kind, with what was said about its use."""
+
+    sha256: str
+    kind: str
+    dispositions: tuple[DispositionEntry, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class JoinEntry:
+    """One record that rests directly on another, with the kind of edge that says so."""
+
+    record: str
+    kind: str
+    rests_on: str
+
+
+@dataclass(frozen=True, slots=True)
+class SupportAnswer:
+    """What a record rests on and what rests on it, with the withdrawals among them.
+
+    ``records`` holds the node that was asked about or, for the digest of a file, every node that
+    states it. ``rests_on`` and ``supports`` reach as far as the records do and leave these out.
+    """
+
+    asked: str
+    dispositions: tuple[DispositionEntry, ...]
+    records: tuple[StandingEntry, ...]
+    rests_on: tuple[StandingEntry, ...]
+    supports: tuple[StandingEntry, ...]
+    joins: tuple[JoinEntry, ...]
 
 
 @dataclass(frozen=True, slots=True)

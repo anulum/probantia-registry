@@ -53,7 +53,7 @@ from probantia_admission.payload import (
     VerdictRef,
 )
 
-from probantia_registry._links import DECIDING, UNSUBMITTED, Links
+from probantia_registry._links import DECIDING, UNSUBMITTED, Links, stating
 from probantia_registry.answers import (
     AnswerEntry,
     AttemptEntry,
@@ -66,6 +66,7 @@ from probantia_registry.answers import (
     FrameEntry,
     HypothesisAnswer,
     HypothesisEntry,
+    JoinEntry,
     Lineage,
     ModelVersionAnswer,
     OutcomeEntry,
@@ -75,7 +76,9 @@ from probantia_registry.answers import (
     RequestEntry,
     ReviewEntry,
     ScoreEntry,
+    StandingEntry,
     State,
+    SupportAnswer,
     Unjoined,
     VerdictEntry,
     count,
@@ -150,12 +153,15 @@ class Questions:
     def _replaced_by(self, sha256: str) -> tuple[str, ...]:
         return self._links.sources(sha256, "supersedes")
 
-    def _dispositions(self, sha256: str) -> tuple[DispositionEntry, ...]:
+    def _said(self, dispositions: Iterable[str]) -> tuple[DispositionEntry, ...]:
         found = [
             DispositionEntry(one, said.disposition, said.reason_code, said.effective_utc)
-            for one, said in self._all(Disposition, self._links.sources(sha256, "disposes"))
+            for one, said in self._all(Disposition, dispositions)
         ]
         return tuple(sorted(found, key=lambda one: (one.effective_utc, one.sha256)))
+
+    def _dispositions(self, sha256: str) -> tuple[DispositionEntry, ...]:
+        return self._said(self._links.sources(sha256, "disposes"))
 
     def _named(self, kind: type[NodePayload], joined: Iterable[str]) -> tuple[RecordEntry, ...]:
         """Return records of one class by their digests, with what was said about their use."""
@@ -377,6 +383,58 @@ class Questions:
             ),
             count(request for frame in frames for request in frame.requests),
             self.unjoined(),
+        )
+
+    def _standing(self, among: Iterable[str]) -> tuple[StandingEntry, ...]:
+        """Return records of any kind, with what was said about their use."""
+        return tuple(
+            StandingEntry(one, self._nodes[one].payload.kind, self._dispositions(one))
+            for one in among
+        )
+
+    def support(self, sha256: str) -> SupportAnswer:
+        """Say on what a record rests and what rests on it, however far.
+
+        Parameters
+        ----------
+        sha256 : str
+            The digest of a node of any kind, or of anything else that a node states, such as the
+            file of a plan or the received form of a result.
+
+        Returns
+        -------
+        SupportAnswer
+            The records on both sides, each with every withdrawal, restoration and replacement
+            that was recorded for it, and the joins between them.
+
+        Raises
+        ------
+        QuestionError
+            ``unknown_record`` when no node has the digest and none states it.
+        """
+        known = sha256 in self._nodes
+        asked = (sha256,) if known else stating(self._nodes, sha256)
+        if not asked:
+            raise QuestionError("unknown_record")
+        about = (
+            one
+            for one, said in self._all(Disposition, self._nodes)
+            if said.target_artifact_sha256 == sha256
+        )
+        below, above = self._links.below(asked), self._links.above(asked)
+        shown = {*below, *above}
+        return SupportAnswer(
+            sha256,
+            self._dispositions(sha256) if known else self._said(about),
+            self._standing(asked),
+            self._standing(one for one in below if one not in asked),
+            self._standing(one for one in above if one not in asked),
+            tuple(
+                JoinEntry(one, kind, lower)
+                for one in sorted(shown)
+                for kind, lower in self._links.rests(one)
+                if lower in shown
+            ),
         )
 
     def _behind(self, receipt: str) -> tuple[tuple[str, ...], tuple[str, ...]]:

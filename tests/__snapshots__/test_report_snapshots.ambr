@@ -6,7 +6,7 @@
   groups:
     describe  print the declared state of the project
     graph     add many records to a store from one draft, or check them first
-    query     ask a store about a hypothesis, an experiment, a model or a forecast
+    query     ask a store what became of its records and what they rest on
     store     add files to a store of records, check it and its git history
   Run 'probantia-registry GROUP --help' for a group's usage.
   Exit 0 done, answered, added or sound, 2 refused or findings, 3 could not be read, 4 invalid invocation.

@@ -10,19 +10,21 @@ PROBANTIA-REGISTRY — question reference
 
 # Questions to a store
 
-Whoever has a [store](store.md) can ask it what became of a hypothesis, how often an experiment was tried, and on what a version of a model rests. The `query` group of the [`probantia-registry` command](command.md) answers from the records alone:
+Whoever has a [store](store.md) can ask it what became of a hypothesis, how often an experiment was tried, on what a version of a model rests, and what depends on a single record. The `query` group of the [`probantia-registry` command](command.md) answers from the records alone:
 
 ```text
 probantia-registry query hypothesis STORE SHA256 [COMMIT]
 probantia-registry query experiment STORE SHA256 [COMMIT]
 probantia-registry query model STORE MODEL VERSION [COMMIT]
+probantia-registry query support STORE SHA256 [COMMIT]
 ```
 
 - `hypothesis` takes the digest of any version of a hypothesis.
 - `experiment` takes the digest of any version of the frame of a protocol.
 - `model` takes the name of a model and its version, as the proposals for it write them.
+- `support` takes the digest of a record of any kind, or of a file that records state, and is described [below](#what-a-record-rests-on).
 
-The group has a fourth question, about the [order of a registration and an opening](chronology.md). It has a page of its own, because its answer also rests on what the reader brings.
+The group has one more question, about the [order of a registration and an opening](chronology.md). It has a page of its own, because its answer also rests on what the reader brings.
 
 With `COMMIT` the answer is that of the store as it stood at that commit.
 
@@ -66,6 +68,24 @@ A record that stands under two requests counts once. The parts of each count add
 - A refusal that was repaired later still counts as a refusal, beside the admission that followed it.
 - `withdrawn` counts the records that were withdrawn at least once. They stay in every other count, and a restoration does not take them out.
 
+## What a record rests on
+
+A result is withdrawn: which decisions stood on it? A decision is doubted: which plan, attempt and outcome are behind it? `support` follows the records from one of them in both directions, as far as they go.
+
+| Direction | Kinds of edge |
+| --- | --- |
+| The source rests on the target | `admits`, `attempts`, `bundles`, `chains`, `decides`, `derives`, `evaluates`, `forecasts`, `freezes`, `holds`, `judges`, `opened_in`, `opens`, `proposes`, `references`, `refuses`, `requests` |
+| The target rests on the source | `frames`, `produces` |
+| The edge carries nothing | `costs`, `disposes`, `grants`, `repairs`, `reviews`, `supersedes` |
+
+So an outcome rests on its attempt, the attempt on its request, the request on its frame and the frame on its hypothesis; a decision about a model rests on the proposal, on the receipts behind it and on what they admitted. The last row holds what is said about a record without being its ground: a new version does not rest on the old one, and a repaired submission does not rest on its refusal. A join counts also when only the record states it and nobody wrote the edge.
+
+The answer has the `dispositions` of what was asked about; the `records` with which it began; `rests_on` and `supports`, the records on the two sides; and the `joins`, each with a record, the kind of the edge and the record on which it rests. Every record stands with its kind and with each withdrawal, restoration and replacement that was recorded for it.
+
+The digest of a file, such as a plan, a wheel or the received form of a result, is no record. The answer then begins with every record that states it, but for grants and dispositions, which are only about it. A digest that no record states is `unknown_record`.
+
+The answer does not say that anything is wrong. Whether a decision still holds when something below it was withdrawn is for the party that made it.
+
 ## The store at a commit
 
 Records are only ever added, so the store at a commit is a part of the folder on the disk. That holds only when nothing was taken away. The question therefore checks the whole history up to `HEAD` as [`check`](store.md#what-check-asks-of-the-history) does, before the commit and after it, and asks that the folder is the newest state. Then it reads the files of that commit alone and validates them alone.
@@ -86,7 +106,7 @@ The command prints one line of JSON. An answer has the `status` `answered`, the 
 | Status or code | Exit code | Meaning |
 | --- | --- | --- |
 | `answered` | 0 | The store holds what the question is about. |
-| `unknown_record` | 2 | No node of the store has the digest. |
+| `unknown_record` | 2 | No node of the store has the digest and, for `support`, none states it. |
 | `other_node_kind` | 2 | The node is no hypothesis, or no frame. |
 | `unknown_model` | 2 | No proposal names the model and the version. |
 | `findings` | 2 | The store, or its history, has a fault. The report has the numbers of `findings` and `changes`. |

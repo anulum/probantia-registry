@@ -290,6 +290,7 @@ PUBLIC_PATHS = REQUIRED_PATHS | frozenset(
         "tests/test_store_command.py",
         "tests/test_store_states.py",
         "tests/test_strict_json.py",
+        "tests/test_support.py",
         "tests/test_validation.py",
         "tests/test_validation_properties.py",
         "tests/test_wheel_boundary.py",

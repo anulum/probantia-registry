@@ -20,6 +20,7 @@ probantia-registry query hypothesis STORE SHA256 [COMMIT]
 probantia-registry query experiment STORE SHA256 [COMMIT]
 probantia-registry query model STORE MODEL VERSION [COMMIT]
 probantia-registry query chronology STORE FORECAST TRUST [COMMIT]
+probantia-registry query support STORE SHA256 [COMMIT]
 probantia-registry store add STORE record|event_reference|original FILE...
 probantia-registry store validate STORE
 probantia-registry store check STORE HEAD [BASE]
