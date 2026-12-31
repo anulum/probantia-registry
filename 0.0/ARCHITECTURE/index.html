@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="An append-only store of scientific records, its checks, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling">
+        <meta name="description" content="An append-only store of scientific records, its checks, many records from one draft, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling">
       
       
       
@@ -435,6 +435,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../api/graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graph reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api/questions/" class="md-nav__link">
         
   
@@ -597,6 +624,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../tutorials/write-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graph tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../tutorials/ask-a-store/" class="md-nav__link">
         
   
@@ -740,10 +794,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_17" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_19" >
         
           
-          <label class="md-nav__link" for="__nav_17" id="__nav_17_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_19" id="__nav_19_label" tabindex="0">
             
   
   
@@ -761,8 +815,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_17_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_17">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_19_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_19">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1113,7 +1167,7 @@ PROBANTIA-REGISTRY — repository foundation
 
 <h1 id="repository-architecture">Repository architecture</h1>
 <h2 id="current-executable-tooling">Current executable tooling</h2>
-<p><strong>The package</strong> holds five capabilities. <a href="../api/store/">The store</a> writes and reads one record at a time, and its command takes files from outside. The check of a whole store reads every file and holds the records against each other. The check of the history compares every commit with its parents. <a href="../api/questions/">Questions</a> find what became of a hypothesis, an experiment or a model version, today or at an earlier commit. <a href="../api/chronology/">The order</a> of a registration and an opening is derived from archived evidence and from the heads of logs that the reader trusts. The modules depend on each other in one direction only: the command, the order, the questions, the checks, the rules between records, the files, the findings.</p>
+<p><strong>The package</strong> holds six capabilities. <a href="../api/store/">The store</a> writes and reads one record at a time, and its command takes files from outside. The check of a whole store reads every file and holds the records against each other. The check of the history compares every commit with its parents. <a href="../api/graph/">A draft</a> holds many records under names; the package gives each its digest and adds all of them or none. <a href="../api/questions/">Questions</a> find what became of a hypothesis, an experiment or a model version, and what rests on a single record, today or at an earlier commit. <a href="../api/chronology/">The order</a> of a registration and an opening is derived from archived evidence and from the heads of logs that the reader trusts. The modules depend on each other in one direction only: the command, the draft in a store, the order, the questions, the checks, the rules between records, the files, the findings.</p>
 <p><strong>What the tooling contains:</strong> the repository's metadata, source-provenance, workflow, dependency-alignment, documentation, inventory and preflight controls.</p>
 <p><strong>What each control does:</strong> it inspects its fixed, declared local scope.</p>
 <p><strong>What received metadata cannot do:</strong> select another acceptance policy or grant domain authority.</p>

@@ -6,14 +6,14 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="An append-only store of scientific records, its checks, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling">
+        <meta name="description" content="An append-only store of scientific records, its checks, many records from one draft, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling">
       
       
       
         <link rel="canonical" href="https://anulum.github.io/probantia-registry/0.0/api/questions/">
       
       
-        <link rel="prev" href="../store/">
+        <link rel="prev" href="../graph/">
       
       
         <link rel="next" href="../chronology/">
@@ -330,6 +330,33 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graph reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -419,6 +446,17 @@
     <span class="md-ellipsis">
       
         The counts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-a-record-rests-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a record rests on
       
     </span>
   </a>
@@ -519,6 +557,17 @@
     <span class="md-ellipsis">
       
         model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#probantia_registry.questions.Questions.support" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        support
       
     </span>
   </a>
@@ -685,6 +734,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#probantia_registry.answers.JoinEntry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JoinEntry
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#probantia_registry.answers.Lineage" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -777,6 +837,28 @@
     <span class="md-ellipsis">
       
         ScoreEntry
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.answers.StandingEntry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        StandingEntry
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.answers.SupportAnswer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SupportAnswer
       
     </span>
   </a>
@@ -1049,6 +1131,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../tutorials/write-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graph tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../tutorials/ask-a-store/" class="md-nav__link">
         
   
@@ -1192,10 +1301,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_17" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_19" >
         
           
-          <label class="md-nav__link" for="__nav_17" id="__nav_17_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_19" id="__nav_19_label" tabindex="0">
             
   
   
@@ -1213,8 +1322,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_17_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_17">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_19_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_19">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1515,6 +1624,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-a-record-rests-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a record rests on
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-store-at-a-commit" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1608,6 +1728,17 @@
     <span class="md-ellipsis">
       
         model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#probantia_registry.questions.Questions.support" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        support
       
     </span>
   </a>
@@ -1774,6 +1905,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#probantia_registry.answers.JoinEntry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JoinEntry
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#probantia_registry.answers.Lineage" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1866,6 +2008,28 @@
     <span class="md-ellipsis">
       
         ScoreEntry
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.answers.StandingEntry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        StandingEntry
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#probantia_registry.answers.SupportAnswer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SupportAnswer
       
     </span>
   </a>
@@ -2016,17 +2180,19 @@ PROBANTIA-REGISTRY — question reference
 -->
 
 <h1 id="questions-to-a-store">Questions to a store</h1>
-<p>Whoever has a <a href="../store/">store</a> can ask it what became of a hypothesis, how often an experiment was tried, and on what a version of a model rests. The <code>query</code> group of the <a href="../command/"><code>probantia-registry</code> command</a> answers from the records alone:</p>
+<p>Whoever has a <a href="../store/">store</a> can ask it what became of a hypothesis, how often an experiment was tried, on what a version of a model rests, and what depends on a single record. The <code>query</code> group of the <a href="../command/"><code>probantia-registry</code> command</a> answers from the records alone:</p>
 <pre><code class="language-text">probantia-registry query hypothesis STORE SHA256 [COMMIT]
 probantia-registry query experiment STORE SHA256 [COMMIT]
 probantia-registry query model STORE MODEL VERSION [COMMIT]
+probantia-registry query support STORE SHA256 [COMMIT]
 </code></pre>
 <ul>
 <li><code>hypothesis</code> takes the digest of any version of a hypothesis.</li>
 <li><code>experiment</code> takes the digest of any version of the frame of a protocol.</li>
 <li><code>model</code> takes the name of a model and its version, as the proposals for it write them.</li>
+<li><code>support</code> takes the digest of a record of any kind, or of a file that records state, and is described <a href="#what-a-record-rests-on">below</a>.</li>
 </ul>
-<p>The group has a fourth question, about the <a href="../chronology/">order of a registration and an opening</a>. It has a page of its own, because its answer also rests on what the reader brings.</p>
+<p>The group has one more question, about the <a href="../chronology/">order of a registration and an opening</a>. It has a page of its own, because its answer also rests on what the reader brings.</p>
 <p>With <code>COMMIT</code> the answer is that of the store as it stood at that commit.</p>
 <h2 id="what-stands-in-every-answer">What stands in every answer</h2>
 <p>An attempt that failed, a request that was declined, a verdict against the hypothesis, a refusal and a withdrawn record stand in the answer like everything else. Four rules hold that together:</p>
@@ -2100,6 +2266,34 @@ probantia-registry query model STORE MODEL VERSION [COMMIT]
 <li>A refusal that was repaired later still counts as a refusal, beside the admission that followed it.</li>
 <li><code>withdrawn</code> counts the records that were withdrawn at least once. They stay in every other count, and a restoration does not take them out.</li>
 </ul>
+<h2 id="what-a-record-rests-on">What a record rests on</h2>
+<p>A result is withdrawn: which decisions stood on it? A decision is doubted: which plan, attempt and outcome are behind it? <code>support</code> follows the records from one of them in both directions, as far as they go.</p>
+<table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>Kinds of edge</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The source rests on the target</td>
+<td><code>admits</code>, <code>attempts</code>, <code>bundles</code>, <code>chains</code>, <code>decides</code>, <code>derives</code>, <code>evaluates</code>, <code>forecasts</code>, <code>freezes</code>, <code>holds</code>, <code>judges</code>, <code>opened_in</code>, <code>opens</code>, <code>proposes</code>, <code>references</code>, <code>refuses</code>, <code>requests</code></td>
+</tr>
+<tr>
+<td>The target rests on the source</td>
+<td><code>frames</code>, <code>produces</code></td>
+</tr>
+<tr>
+<td>The edge carries nothing</td>
+<td><code>costs</code>, <code>disposes</code>, <code>grants</code>, <code>repairs</code>, <code>reviews</code>, <code>supersedes</code></td>
+</tr>
+</tbody>
+</table>
+<p>So an outcome rests on its attempt, the attempt on its request, the request on its frame and the frame on its hypothesis; a decision about a model rests on the proposal, on the receipts behind it and on what they admitted. The last row holds what is said about a record without being its ground: a new version does not rest on the old one, and a repaired submission does not rest on its refusal. A join counts also when only the record states it and nobody wrote the edge.</p>
+<p>The answer has the <code>dispositions</code> of what was asked about; the <code>records</code> with which it began; <code>rests_on</code> and <code>supports</code>, the records on the two sides; and the <code>joins</code>, each with a record, the kind of the edge and the record on which it rests. Every record stands with its kind and with each withdrawal, restoration and replacement that was recorded for it.</p>
+<p>The digest of a file, such as a plan, a wheel or the received form of a result, is no record. The answer then begins with every record that states it, but for grants and dispositions, which are only about it. A digest that no record states is <code>unknown_record</code>.</p>
+<p>The answer does not say that anything is wrong. Whether a decision still holds when something below it was withdrawn is for the party that made it.</p>
 <h2 id="the-store-at-a-commit">The store at a commit</h2>
 <p>Records are only ever added, so the store at a commit is a part of the folder on the disk. That holds only when nothing was taken away. The question therefore checks the whole history up to <code>HEAD</code> as <a href="../store/#what-check-asks-of-the-history"><code>check</code></a> does, before the commit and after it, and asks that the folder is the newest state. Then it reads the files of that commit alone and validates them alone.</p>
 <p>A question about the folder without a commit cannot see that a record was deleted, unless another record still names it. Whoever needs to know asks with <code>HEAD</code>.</p>
@@ -2129,7 +2323,7 @@ probantia-registry query model STORE MODEL VERSION [COMMIT]
 <tr>
 <td><code>unknown_record</code></td>
 <td>2</td>
-<td>No node of the store has the digest.</td>
+<td>No node of the store has the digest and, for <code>support</code>, none states it.</td>
 </tr>
 <tr>
 <td><code>other_node_kind</code></td>
@@ -2643,6 +2837,108 @@ the records that nothing connects to an experiment.</p>
             <td>
               <div class="doc-md-description">
                 <p>When no proposal names the model and the version.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="probantia_registry.questions.Questions.support" class="doc doc-heading">
+            <code class="highlight language-python"><span class="n">support</span><span class="p">(</span><span class="n">sha256</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SupportAnswer</span></code>
+
+</h3>
+
+
+    <div class="doc doc-contents ">
+
+        <p>Say on what a record rests and what rests on it, however far.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>sha256</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The digest of a node of any kind, or of anything else that a node states, such as the
+file of a plan or the received form of a result.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="SupportAnswer
+
+
+  
+      dataclass
+   (probantia_registry.answers.SupportAnswer)" href="#probantia_registry.answers.SupportAnswer">SupportAnswer</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The records on both sides, each with every withdrawal, restoration and replacement
+that was recorded for it, and the joins between them.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="QuestionError (probantia_registry.questions.QuestionError)" href="#probantia_registry.questions.QuestionError">QuestionError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>unknown_record</code> when no node has the digest and none states it.</p>
               </div>
             </td>
           </tr>
@@ -3626,6 +3922,56 @@ were withdrawn at least once. They stay in every other count, also after a resto
 
 
 
+<h2 id="probantia_registry.answers.JoinEntry" class="doc doc-heading">
+            <code>JoinEntry</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>One record that rests directly on another, with the kind of edge that says so.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
 <h2 id="probantia_registry.answers.Lineage" class="doc doc-heading">
             <code>Lineage</code>
 
@@ -4043,6 +4389,108 @@ were withdrawn at least once. They stay in every other count, also after a resto
 
 
         <p>An evaluation of an outcome, with the decisions on it.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="probantia_registry.answers.StandingEntry" class="doc doc-heading">
+            <code>StandingEntry</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>A record of any kind, with what was said about its use.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="probantia_registry.answers.SupportAnswer" class="doc doc-heading">
+            <code>SupportAnswer</code>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+</h2>
+
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>What a record rests on and what rests on it, with the withdrawals among them.</p>
+<p><code>records</code> holds the node that was asked about or, for the digest of a file, every node that
+states it. <code>rests_on</code> and <code>supports</code> reach as far as the records do and leave these out.</p>
 
 
 
@@ -4815,7 +5263,7 @@ the whole history is then checked, before the commit and after it.</p>
 <a id="probantia_registry.query_command"></a>
     <div class="doc doc-contents first">
 
-        <p>Ask a store about a hypothesis, an experiment, a model or a forecast, and print a JSON report.</p>
+        <p>Ask a store about its records and print a JSON report: what became of them, and what they rest on.</p>
 <p>Each question can be asked about the folder as it lies or, with a commit, about the store as it
 stood then:</p>
 <p>.. code-block:: text</p>
@@ -4823,6 +5271,7 @@ stood then:</p>
 probantia-registry query experiment STORE SHA256 [COMMIT]
 probantia-registry query model STORE MODEL VERSION [COMMIT]
 probantia-registry query chronology STORE FORECAST TRUST [COMMIT]
+probantia-registry query support STORE SHA256 [COMMIT]
 </code></pre>
 <p><code>TRUST</code> is a file of the reader, outside the store: the published heads of logs and the edition of
 the events that they accept (:func:<code>probantia_registry.chronology.parse_trust</code>).</p>

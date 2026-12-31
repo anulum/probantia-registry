@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="An append-only store of scientific records, its checks, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling">
+        <meta name="description" content="An append-only store of scientific records, its checks, many records from one draft, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling">
       
       
       
@@ -413,6 +413,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graph reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../questions/" class="md-nav__link">
         
   
@@ -575,6 +602,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../tutorials/write-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graph tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../tutorials/ask-a-store/" class="md-nav__link">
         
   
@@ -718,10 +772,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_17" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_19" >
         
           
-          <label class="md-nav__link" for="__nav_17" id="__nav_17_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_19" id="__nav_19_label" tabindex="0">
             
   
   
@@ -739,8 +793,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_17_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_17">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_19_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_19">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1068,12 +1122,15 @@ PROBANTIA-REGISTRY — command reference
 -->
 
 <h1 id="the-probantia-registry-command">The probantia-registry command</h1>
-<p>The package installs one command, named after the project. Its three subcommand groups are <code>describe</code>, <code>query</code> and <code>store</code>:</p>
+<p>The package installs one command, named after the project. Its four subcommand groups are <code>describe</code>, <code>graph</code>, <code>query</code> and <code>store</code>:</p>
 <pre><code class="language-text">probantia-registry describe
+probantia-registry graph check STORE DRAFT
+probantia-registry graph add STORE DRAFT
 probantia-registry query hypothesis STORE SHA256 [COMMIT]
 probantia-registry query experiment STORE SHA256 [COMMIT]
 probantia-registry query model STORE MODEL VERSION [COMMIT]
 probantia-registry query chronology STORE FORECAST TRUST [COMMIT]
+probantia-registry query support STORE SHA256 [COMMIT]
 probantia-registry store add STORE record|event_reference|original FILE...
 probantia-registry store validate STORE
 probantia-registry store check STORE HEAD [BASE]
@@ -1090,21 +1147,25 @@ probantia-registry --help
     <div class="doc doc-contents first">
 
         <p>Run the <code>probantia-registry</code> command: one entry point, one subcommand group per part.</p>
-<p>The command carries the project's name. Its groups are <code>describe</code>, <code>query</code> and <code>store</code>:</p>
+<p>The command carries the project's name. Its groups are <code>describe</code>, <code>graph</code>, <code>query</code> and
+<code>store</code>:</p>
 <p>.. code-block:: text</p>
 <pre><code>probantia-registry describe
+probantia-registry graph check STORE DRAFT
+probantia-registry graph add STORE DRAFT
 probantia-registry query hypothesis STORE SHA256 [COMMIT]
 probantia-registry query experiment STORE SHA256 [COMMIT]
 probantia-registry query model STORE MODEL VERSION [COMMIT]
 probantia-registry query chronology STORE FORECAST TRUST [COMMIT]
+probantia-registry query support STORE SHA256 [COMMIT]
 probantia-registry store add STORE record|event_reference|original FILE...
 probantia-registry store validate STORE
 probantia-registry store check STORE HEAD [BASE]
 </code></pre>
 <p>Everything after the group name goes unchanged to the group's own entry point,
-:func:<code>probantia_registry.describe.main</code>, :func:<code>probantia_registry.query_command.main</code> or
-:func:<code>probantia_registry.store_command.main</code>. That entry point writes the report and chooses the
-exit code.</p>
+:func:<code>probantia_registry.describe.main</code>, :func:<code>probantia_registry.graph_command.main</code>,
+:func:<code>probantia_registry.query_command.main</code> or :func:<code>probantia_registry.store_command.main</code>.
+That entry point writes the report and chooses the exit code.</p>
 
 
 

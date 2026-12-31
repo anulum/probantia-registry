@@ -6,14 +6,14 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="An append-only store of scientific records, its checks, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling">
+        <meta name="description" content="An append-only store of scientific records, its checks, many records from one draft, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling">
       
       
       
         <link rel="canonical" href="https://anulum.github.io/probantia-registry/0.0/tutorials/ask-a-store/">
       
       
-        <link rel="prev" href="../keep-a-store/">
+        <link rel="prev" href="../write-a-graph/">
       
       
         <link rel="next" href="../show-the-order/">
@@ -333,6 +333,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graph reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/questions/" class="md-nav__link">
         
   
@@ -492,6 +519,33 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../write-a-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Graph tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -570,6 +624,17 @@
     <span class="md-ellipsis">
       
         Ask about the hypothesis
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#see-what-rests-on-a-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        See what rests on a file
       
     </span>
   </a>
@@ -729,10 +794,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_17" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_19" >
         
           
-          <label class="md-nav__link" for="__nav_17" id="__nav_17_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_19" id="__nav_19_label" tabindex="0">
             
   
   
@@ -750,8 +815,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_17_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_17">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_19_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_19">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1041,6 +1106,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#see-what-rests-on-a-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        See what rests on a file
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#see-what-nothing-connects" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1146,6 +1222,16 @@ PROBANTIA-REGISTRY — question tutorial
 (2, 1, 1, 2)
 
 </code></pre>
+<h2 id="see-what-rests-on-a-file">See what rests on a file</h2>
+<p>The wheels behind the frame turn out to be the wrong ones. Which records rest on them? The question takes the digest of the file and begins at each record that states it, here the frame.</p>
+<pre><code class="language-pycon">&gt;&gt;&gt; support = Questions(read_records(root)).support(&quot;3&quot; * 64)
+&gt;&gt;&gt; [one.kind for one in support.records], [one.kind for one in support.rests_on]
+(['protocol_frame'], ['hypothesis'])
+&gt;&gt;&gt; sorted(one.kind for one in support.supports)
+['attempt_ref', 'attempt_ref', 'request', 'verdict_ref']
+
+</code></pre>
+<p>Both attempts and the verdict stand on that frame. What follows from it is for the domain to say.</p>
 <h2 id="see-what-nothing-connects">See what nothing connects</h2>
 <p>Somebody keeps a third attempt and forgets to say which request it followed. No rule is broken, so the store is sound. The answer cannot know where the attempt belongs, and it says so.</p>
 <pre><code class="language-pycon">&gt;&gt;&gt; third = keep(AttemptRef(of_the_domain(&quot;8&quot;), &quot;sweep-3&quot;, &quot;completed&quot;, (), &quot;6&quot; * 64, None))

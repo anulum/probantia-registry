@@ -1,6 +1,6 @@
 # Probantia Registry
 
-> An append-only store of scientific records, its checks, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling
+> An append-only store of scientific records, its checks, many records from one draft, questions to its records, the order of a registration and an opening, and the design of the generated public projection, with repository validation tooling
 
 ## Documentation
 
@@ -9,12 +9,14 @@
 - [Validation tooling](validation-tooling/)
 - [Command reference](api/command/)
 - [Store reference](api/store/)
+- [Graph reference](api/graph/)
 - [Question reference](api/questions/)
 - [Chronology reference](api/chronology/)
 - [Describe reference](api/describe/)
 - [What is proved](proofs/)
 - [Tutorial](tutorials/first-report/)
 - [Store tutorial](tutorials/keep-a-store/)
+- [Graph tutorial](tutorials/write-a-graph/)
 - [Question tutorial](tutorials/ask-a-store/)
 - [Chronology tutorial](tutorials/show-the-order/)
 - [Package description](package/)
