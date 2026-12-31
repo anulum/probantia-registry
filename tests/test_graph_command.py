@@ -222,6 +222,44 @@ def test_a_fault_of_the_store_itself_is_named_by_its_path(store: Path, tmp_path:
     assert validate_store(store).sound
 
 
+def test_a_damaged_file_in_the_store_keeps_every_draft_out(store: Path, tmp_path: Path) -> None:
+    """Name a file whose sidecar is gone and one that no store has, and write nothing."""
+    whole = written(tmp_path, small())
+    [frame] = [
+        one for one in run("add", store, whole)[1]["entries"] if one["where"] == "nodes.frame"
+    ]
+    (store / f"{frame['path']}.sha256").unlink()
+    (store / "notes.txt").write_text("Look here first.")
+    before = held(store)
+    later = written(tmp_path / "later", {**small(), "nodes": {}, "edges": []})
+    findings = [
+        {"where": "notes.txt", "reason": "unexpected_entry", "about": None},
+        {"where": frame["path"], "reason": "missing_sidecar", "about": None},
+    ]
+    assert run("add", store, later) == (2, {"status": "findings", "findings": findings})
+    assert held(store) == before
+
+
+def test_a_grant_may_be_about_a_file_that_the_same_draft_archives(
+    store: Path, tmp_path: Path
+) -> None:
+    """Count the files of the draft among what the store knows, and nothing that stays outside."""
+    grant = draft_of(study())["nodes"]["grant"]
+    grant["payload"]["artifact_sha256"] = {"$file": "scores.csv"}
+    draft = {**small(), "nodes": {"grant": grant}, "edges": []}
+    path = written(tmp_path, draft)
+    path.with_name("scores.csv").write_text("1,0.5\n")
+    unknown = {"where": "nodes.grant", "reason": "unknown_artefact", "about": digest("1,0.5\n")}
+    assert run("add", store, path) == (2, {"status": "findings", "findings": [unknown]})
+    path.write_text(json.dumps({**draft, "originals": ["scores.csv"]}))
+    code, report = run("add", store, path)
+    assert (code, [one["where"] for one in report["entries"]]) == (
+        0,
+        ["originals.0", "nodes.grant"],
+    )
+    assert validate_store(store).sound
+
+
 def _changed(change: Callable[[dict[str, Any]], object]) -> dict[str, Any]:
     draft = small()
     change(draft)
