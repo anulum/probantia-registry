@@ -1114,8 +1114,8 @@
 <!--
 SPDX-License-Identifier: AGPL-3.0-or-later
 Commercial license available
-© Concepts 1996–2026 Miroslav Šotek. All rights reserved.
-© Code 2020–2026 Miroslav Šotek. All rights reserved.
+© Concepts 1996–2027 Miroslav Šotek. All rights reserved.
+© Code 2020–2027 Miroslav Šotek. All rights reserved.
 ORCID: 0009-0009-3560-0851
 Contact: www.anulum.li | protoscience@anulum.li
 PROBANTIA-REGISTRY — what is proved about the package
@@ -1191,7 +1191,7 @@ PROBANTIA-REGISTRY — what is proved about the package
 <li>no object repeats a key (the first two statements); the strict JSON reader refuses such a document;</li>
 <li>an integer is written as JSON writes it, without a zero in front of another digit (<code>Integers.read_exact</code>); the strict JSON reader refuses any other text.</li>
 </ul>
-<p><code>proofs/Proofs/Audit.lean</code> lists the same names. It refuses to build when one of them is no theorem, or when any declaration of these files rests on more than the three axioms of Lean's own library, <code>propext</code>, <code>Classical.choice</code> and <code>Quot.sound</code>. An unfinished proof and a proof by running compiled code both rest on other ones.</p>
+<p><code>proofs/Proofs/Audit.lean</code> lists the same names. It refuses to build when one of them is no theorem, or when any declaration of these files rests on more than the three axioms of Lean's own library, <code>propext</code>, <code>Classical.choice</code> and <code>Quot.sound</code>. An unfinished proof and a proof by running compiled code both rest on other ones. It follows the declarations themselves and does not ask the compiled module, which could state its axioms wrongly: <code>proofs/FalseTable.lean</code> holds a false theorem that does so, and the check wants the audit to refuse it.</p>
 <h2 id="what-stays-outside">What stays outside</h2>
 <ul>
 <li><strong>The Python text itself.</strong> The cases show agreement on the inputs that they list. For other inputs it is an inference from the likeness of both functions, which a reader can compare.</li>
