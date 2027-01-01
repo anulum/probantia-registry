@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Commercial license available
-# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
-# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# © Concepts 1996–2027 Miroslav Šotek. All rights reserved.
+# © Code 2020–2027 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # PROBANTIA-REGISTRY — development lock, exported from requirements-dev.txt as PEP 751
@@ -930,9 +930,9 @@ wheels = [{ url = "https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135
 
 [[packages]]
 name = "typos"
-version = "1.53.0"
-sdist = { url = "https://files.pythonhosted.org/packages/70/7f/d25756ef830c3b0df8dcebd58aba17cb8469b609a6091abd052d337acb81/typos-1.53.0.tar.gz", upload-time = 2026-12-01T03:38:48Z, size = 1858555, hashes = { sha256 = "0c2a52305fd0720e7ba337a8c7e546de36c508805c948b9998906c4da5eda2b9" } }
-wheels = [{ url = "https://files.pythonhosted.org/packages/a2/09/e7ce75dd072b8a7ac02d26752c0faea19451a8c881e6aa23c23ade950b8f/typos-1.53.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", upload-time = 2026-12-01T03:38:42Z, size = 7942061, hashes = { sha256 = "c4bb011a3f73e7dcea6d5a8e753e5922219ac965df8a92973689c7c5644dcd74" } }]
+version = "1.54.0"
+sdist = { url = "https://files.pythonhosted.org/packages/b6/fe/705df6dd8529b53df8adfdd25c61fe9d0368382a7c8f959e0b163c4e5a9f/typos-1.54.0.tar.gz", upload-time = 2027-01-01T00:51:13Z, size = 1858626, hashes = { sha256 = "dfa025f82d581a43478502974b31c6c985ac399684649ccf68ee39e4f9c5b215" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/e8/c8/4ab7cd3fb3ad60f6160578cd0a5ab2489f2a12bcf42fef92686537c3dbdd/typos-1.54.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", upload-time = 2027-01-01T00:51:07Z, size = 7763396, hashes = { sha256 = "010125c9c891fb37eb1e31722a6b00ceba4beeea04d0c76fae92eb05f2de9fe4" } }]
 
 [[packages]]
 name = "tzdata"
