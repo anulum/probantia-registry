@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Commercial license available
-# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
-# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# © Concepts 1996–2027 Miroslav Šotek. All rights reserved.
+# © Code 2020–2027 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # PROBANTIA-REGISTRY — the proofs, their page and their workflow agree
@@ -79,7 +79,12 @@ def test_the_workflow_builds_the_proofs() -> None:
     text = (ROOT / ".github/workflows/proofs.yml").read_text(encoding="utf-8")
     steps = yaml.safe_load(text)["jobs"]["validation"]["steps"]
     assert [step["run"] for step in steps if "run" in step] == ["make proofs"]
-    commands = ("lake build --wfail", "lake env leanchecker", 'cmp "$WORK/cases.json"')
+    commands = (
+        "lake build --wfail",
+        "lake env leanchecker",
+        "everyListIsEmpty rests on sorryAx",
+        'cmp "$WORK/cases.json"',
+    )
     places = [SCRIPT.index(command) for command in commands]
     assert places == sorted(places)
     assert "set -euo pipefail" in SCRIPT
