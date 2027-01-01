@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Commercial license available
-# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
-# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# © Concepts 1996–2027 Miroslav Šotek. All rights reserved.
+# © Code 2020–2027 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # PROBANTIA-REGISTRY — real source-attribution boundaries
@@ -16,7 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -136,6 +136,11 @@ def test_native_fields_project_and_markdown_comment_are_enforced(
 
 
 HEADERS_IN_THREE_FORMS = ("tools/check_repository_metadata.py", "README.md", ".zenodo.json.license")
+# A changed file carries the year of its change, so the checkout can hold every year up to the present one.
+PRESENT = datetime.now(UTC).year
+LAST_SECOND = f"{PRESENT}-12-31T23:59:59+00:00"
+STILL_LAST_YEAR = f"{PRESENT + 1}-01-01T00:59:59+01:00"
+FIRST_SECOND = f"{PRESENT + 1}-01-01T00:00:00+00:00"
 
 
 def _state_year(path: Path, year: int, *lines: str) -> None:
@@ -149,13 +154,14 @@ def _state_year(path: Path, year: int, *lines: str) -> None:
 @pytest.mark.parametrize(
     ("moment", "year", "accepted"),
     [
-        ("2026-12-31T23:59:59+00:00", 2025, False),
-        ("2026-12-31T23:59:59+00:00", 2026, True),
-        ("2026-12-31T23:59:59+00:00", 2027, False),
-        ("2027-01-01T00:59:59+01:00", 2027, False),
-        ("2027-01-01T00:00:00+00:00", 2026, True),
-        ("2027-01-01T00:00:00+00:00", 2027, True),
-        ("2027-01-01T00:00:00+00:00", 2028, False),
+        (LAST_SECOND, 2025, False),
+        (LAST_SECOND, 2026, True),
+        (LAST_SECOND, PRESENT, True),
+        (LAST_SECOND, PRESENT + 1, False),
+        (STILL_LAST_YEAR, PRESENT + 1, False),
+        (FIRST_SECOND, 2026, True),
+        (FIRST_SECOND, PRESENT + 1, True),
+        (FIRST_SECOND, PRESENT + 2, False),
     ],
 )
 def test_the_end_year_of_a_header_reaches_from_2026_to_the_present_year_in_utc(
@@ -172,7 +178,7 @@ def test_the_end_year_of_a_header_reaches_from_2026_to_the_present_year_in_utc(
 
 def test_the_years_of_one_file_agree(candidate: Path) -> None:
     """Refuse a header with two end years, and sidecar records of another year than their header."""
-    now = datetime.fromisoformat("2027-06-01T12:00:00+00:00")
+    now = datetime(PRESENT + 1, 6, 1, tzinfo=UTC)
     for name in HEADERS_IN_THREE_FORMS:
         _state_year(candidate / name, 2026, "1996", "2020")
     _state_year(candidate / "README.md", 2027, "Concepts 1996")
