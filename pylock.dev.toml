@@ -589,9 +589,9 @@ wheels = [{ url = "https://files.pythonhosted.org/packages/eb/83/ce0a196e4f7b20b
 
 [[packages]]
 name = "probantia-admission"
-version = "0.1.0"
-sdist = { url = "https://files.pythonhosted.org/packages/89/96/906601630fb798c27026cf7eb1f35523dd0e191b035e155edd5694ebb63a/probantia_admission-0.1.0.tar.gz", upload-time = 2026-12-30T19:09:47Z, size = 86285, hashes = { sha256 = "1959a940dbe152b9614dc75d3595a253adbf205a21073c318bd0d89a1c23c805" } }
-wheels = [{ url = "https://files.pythonhosted.org/packages/9d/7e/aff7b9e695f0ee18dc006b1f846a32b907ef9bec38e7acfb7703c53759a0/probantia_admission-0.1.0-py3-none-any.whl", upload-time = 2026-12-30T19:09:46Z, size = 107853, hashes = { sha256 = "50c00f15011a9c8aaaa366044fdd2d74a48be3e59cefe61592ac8254e9de2a13" } }]
+version = "0.1.1"
+sdist = { url = "https://files.pythonhosted.org/packages/e0/e9/94511ff2ca40b9d49f1dfb655891380bce506c6630de71290dce1df85a5c/probantia_admission-0.1.1.tar.gz", upload-time = 2027-01-01T06:36:23Z, size = 95925, hashes = { sha256 = "5dbd978871e3de03e3b9bed9faeeb2943c0988498d91f28f147f584aa09c4ad8" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/32/d6/70b2394605644e26f429fd4fc22b40c82e43ade258e4c7fd4b407d4df448/probantia_admission-0.1.1-py3-none-any.whl", upload-time = 2027-01-01T06:36:22Z, size = 121046, hashes = { sha256 = "add2a61afd96366df79edf773e4fde041cf5f4e775449df49c88146e968b23d6" } }]
 
 [[packages]]
 name = "py-serializable"
@@ -626,9 +626,9 @@ wheels = [{ url = "https://files.pythonhosted.org/packages/13/c2/62015187d0e986d
 
 [[packages]]
 name = "pydoclint"
-version = "0.12.1"
-sdist = { url = "https://files.pythonhosted.org/packages/da/47/b2cf8b87fedd344050d0410bcf6193d3055e77d9a1eb85a3e57272b9f2ee/pydoclint-0.12.1.tar.gz", upload-time = 2026-12-24T08:17:49Z, size = 280303, hashes = { sha256 = "57db9d1cb6adcca5abc861b56bb0acefbf4fe49346ef15b28f9dfff3e641bc9e" } }
-wheels = [{ url = "https://files.pythonhosted.org/packages/20/dc/fd89109eb052b7fcffe9f2bdea4d8158aa612806566fd6864606bd1e1548/pydoclint-0.12.1-py3-none-any.whl", upload-time = 2026-12-24T08:17:48Z, size = 102967, hashes = { sha256 = "b4db1244f981ca5ea4658d7969861dd8090a5ea0fd7a72bcff0bd9c15095fdcf" } }]
+version = "0.13.0"
+sdist = { url = "https://files.pythonhosted.org/packages/b1/e0/f6c1bbc2af6e077baf02c97426ddb10291dd0cb7b1b7ac9c4258bff4f58a/pydoclint-0.13.0.tar.gz", upload-time = 2027-01-01T05:15:30Z, size = 291974, hashes = { sha256 = "de0d8bfbf734e416960f61387e4fcc542c48c564ec180d02a92510f790c4c053" } }
+wheels = [{ url = "https://files.pythonhosted.org/packages/54/45/7a84f089e39951d9576bea9512e39578610c42327d1d8a8666e212e1343b/pydoclint-0.13.0-py3-none-any.whl", upload-time = 2027-01-01T05:15:29Z, size = 105969, hashes = { sha256 = "65357ac2dbde0a3544c1b27669ffb6c2639215d3200b4c30b40492ce07214b7b" } }]
 
 [[packages]]
 name = "pygments"

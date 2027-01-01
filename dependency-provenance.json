@@ -3467,8 +3467,8 @@
     {
       "active_dependencies": [],
       "active_extras": [],
-      "installed_metadata_path": "probantia_admission-0.1.0.dist-info/METADATA",
-      "installed_metadata_sha256": "866d29f87556deb44a2707d408d116cbfa8c9bacd8d819eca94e6dd52ae4a80b",
+      "installed_metadata_path": "probantia_admission-0.1.1.dist-info/METADATA",
+      "installed_metadata_sha256": "a0863acc8e7fc0c8f62f0d60918dc01de2e7a56260bde653c52f098476aaedec",
       "licence_classifiers": [],
       "licence_expression": "AGPL-3.0-or-later",
       "licence_label": null,
@@ -3478,14 +3478,14 @@
       "requires_python": ">=3.13.16,<3.16",
       "role": "direct",
       "source_artifact": {
-        "bytes": 107853,
-        "filename": "probantia_admission-0.1.0-py3-none-any.whl",
+        "bytes": 121046,
+        "filename": "probantia_admission-0.1.1-py3-none-any.whl",
         "kind": "bdist_wheel",
-        "sha256": "50c00f15011a9c8aaaa366044fdd2d74a48be3e59cefe61592ac8254e9de2a13",
-        "url": "https://files.pythonhosted.org/packages/9d/7e/aff7b9e695f0ee18dc006b1f846a32b907ef9bec38e7acfb7703c53759a0/probantia_admission-0.1.0-py3-none-any.whl"
+        "sha256": "add2a61afd96366df79edf773e4fde041cf5f4e775449df49c88146e968b23d6",
+        "url": "https://files.pythonhosted.org/packages/32/d6/70b2394605644e26f429fd4fc22b40c82e43ade258e4c7fd4b407d4df448/probantia_admission-0.1.1-py3-none-any.whl"
       },
-      "source_metadata_observation_sha256": "db222d69564a04fc30f3537f531ac971e2aca5b2ef4da0ccdeafc914e094f5e1",
-      "version": "0.1.0"
+      "source_metadata_observation_sha256": "e1ac0839e31373ee60d8099a88f30f6aaa1359da7a530dcca861ac7340945a54",
+      "version": "0.1.1"
     },
     {
       "active_dependencies": [
@@ -3683,8 +3683,8 @@
         }
       ],
       "active_extras": [],
-      "installed_metadata_path": "pydoclint-0.12.1.dist-info/METADATA",
-      "installed_metadata_sha256": "3f096a580971518f9928912f85a5faa55ef27d1517ac278aaac57c4cf56fb903",
+      "installed_metadata_path": "pydoclint-0.13.0.dist-info/METADATA",
+      "installed_metadata_sha256": "ed39d3de7257622cfd641f3d3b25aae7c0ce2b2c8fbdc0009b4b8fdab10db792",
       "licence_classifiers": [
         "License :: OSI Approved :: MIT License"
       ],
@@ -3701,14 +3701,14 @@
       "requires_python": ">=3.10",
       "role": "direct",
       "source_artifact": {
-        "bytes": 102967,
-        "filename": "pydoclint-0.12.1-py3-none-any.whl",
+        "bytes": 105969,
+        "filename": "pydoclint-0.13.0-py3-none-any.whl",
         "kind": "bdist_wheel",
-        "sha256": "b4db1244f981ca5ea4658d7969861dd8090a5ea0fd7a72bcff0bd9c15095fdcf",
-        "url": "https://files.pythonhosted.org/packages/20/dc/fd89109eb052b7fcffe9f2bdea4d8158aa612806566fd6864606bd1e1548/pydoclint-0.12.1-py3-none-any.whl"
+        "sha256": "65357ac2dbde0a3544c1b27669ffb6c2639215d3200b4c30b40492ce07214b7b",
+        "url": "https://files.pythonhosted.org/packages/54/45/7a84f089e39951d9576bea9512e39578610c42327d1d8a8666e212e1343b/pydoclint-0.13.0-py3-none-any.whl"
       },
-      "source_metadata_observation_sha256": "aed49c9c7916ed2ad70571504511965bea3c26f2d99ac8c75dcd628d92490669",
-      "version": "0.12.1"
+      "source_metadata_observation_sha256": "db7f4c476a4da990d251312c9ee9c5c72d11c407a5fb7b4a4ddb545e219f5292",
+      "version": "0.13.0"
     },
     {
       "active_dependencies": [],
@@ -5872,13 +5872,13 @@
       ".pre-commit-config.yaml": "2524d307d39c249733cd2a38d04c0d2335bad089c1e7f94a6af79e55a1aab42e",
       "Makefile": "4a8b273ed65af01c4117ea229958ca6b5bca4c1713fcf6b2ed3b1069ec9cf5e3",
       "native-tool-provenance.json": "6ee7555bbbe7e857747f40c678e148713c9d752a41d863cd612220ab5e0f17d0",
-      "pyproject.toml": "baf5ad4d23112d4ca30eaad36a7fb66e318ba71bb189ce7bd95142f9bb7d65c6",
-      "requirements-dev.in": "3aa0962368e803a6f1a38cbcd5c3084c2360091645a9c0bdaf180e5613aaa89d",
-      "requirements-dev.txt": "1cd3731003873e49ecf82a92db1771625c83d92d80f46814b94f375bf89dd5de",
+      "pyproject.toml": "034aa1818b58664bfcc4a18fcf1b3c323bee64380084ed82d2f4494e7e3af6b2",
+      "requirements-dev.in": "d8139eeed12284107512f1a8da287315e9f52d6b6d913a5df33c4dab7a74f7f6",
+      "requirements-dev.txt": "2ad1ba6ccfd3ad7fc5a0092092f8369fd98dac7c89703ddf35fbde8aedbeae8d",
       "requirements-diffoscope.in": "d734865982fe099a59acac59a80f71452ce5dcac6a1c042da66d0a90c02e99bd",
       "requirements-diffoscope.txt": "40a3675b08df1722141100fe51c936a1a0a529e996be1ff45527e76e9dab78bc",
-      "requirements-fuzz.in": "b408a6bcb0cf3b0627c357cb9ff6320ef0b2d0e07f35b6f15ff4d54b873978d1",
-      "requirements-fuzz.txt": "fc92a6b7049903e5d6529fc83690dcfb930991fd760bce09ef4bcc0b8fc44139",
+      "requirements-fuzz.in": "4747e55de98ad1988bb70bc3629de13439233f0119538c0e031a4c8f4dce294e",
+      "requirements-fuzz.txt": "a3bc1224254fd92f3d0f69dd876dfff5aec721b43062b3841213b471780b36e0",
       "requirements-rejection.in": "3010b1663b6d94296050db054c4a44b208768981fe891cd7280848e1e4f4637b",
       "requirements-rejection.txt": "2e6982f6486f8422b703697dd7c4f54a7f696f92e7dbeb2a477ac3961ebea047",
       "workflow-provenance.json": "8a4b1cb6dc4e50b510e6fd791f62c7340f938f8e9c4671bd39f8c3c57832d205"
@@ -6026,7 +6026,7 @@
       "pycparser-3.12.dist-info/METADATA": "ad8db5fe2b0e0a3b0e8419fe5041b80be92470a40b06bd9c1462a0a8bb637c92",
       "pydantic-2.14.4.dist-info/METADATA": "8f5e54d1880bfcdd9a002ae23f584484f73347b8e67b9c0697fd2a450dc2baae",
       "pydantic_core-2.50.5.dist-info/METADATA": "e2974df53f117ed0aa9af6b0ca3de6ee75ec50e774cf8a7499c8f80eaca07b75",
-      "pydoclint-0.12.1.dist-info/METADATA": "3f096a580971518f9928912f85a5faa55ef27d1517ac278aaac57c4cf56fb903",
+      "pydoclint-0.13.0.dist-info/METADATA": "ed39d3de7257622cfd641f3d3b25aae7c0ce2b2c8fbdc0009b4b8fdab10db792",
       "pytest_randomly-5.1.0.dist-info/METADATA": "6f0ad52577fce1e7f8b9e42f92c3026cf44cccd63b0e5a34f258d37455c51c41",
       "readme_renderer-46.0.dist-info/METADATA": "608ed2989e73adfc5c2d65c3eacab027c4b13ab13830e42b8f9bcfd69315a689",
       "requests_toolbelt-1.0.0.dist-info/METADATA": "fa52f26237cc8d148d25c5746fdca499a56d0e765e69095cc3564a07cce23967",
@@ -6044,7 +6044,7 @@
       "mike-2.2.0.dist-info/METADATA": "3fbf8775d93c211c603140aff8f79bb229b3683a789e0070be334b244501bd4c",
       "verspec-0.2.1.dist-info/METADATA": "ed56970a6e83547c88214391df682e69a03811075edc22b354276c2058ed5e80",
       "syrupy-8.0.2.dist-info/METADATA": "3bff0df60c38caa5d88c5afd741989f9c36001da67c0325c299799a2ab77d285",
-      "probantia_admission-0.1.0.dist-info/METADATA": "866d29f87556deb44a2707d408d116cbfa8c9bacd8d819eca94e6dd52ae4a80b"
+      "probantia_admission-0.1.1.dist-info/METADATA": "a0863acc8e7fc0c8f62f0d60918dc01de2e7a56260bde653c52f098476aaedec"
     }
   },
   "source_observation": "Official source-artifact identities retained from the selected graph; every artifact hash occurs in the actual development lock."
