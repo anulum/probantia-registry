@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Commercial license available
-# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
-# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# © Concepts 1996–2027 Miroslav Šotek. All rights reserved.
+# © Code 2020–2027 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # PROBANTIA-REGISTRY — native tool bootstrap contract tests
@@ -27,7 +27,7 @@ ARCHIVES = (
     "actionlint_1.7.12_linux_amd64.tar.gz",
     "gitleaks_8.30.1_linux_x64.tar.gz",
     "shellcheck-v0.12.0.linux.x86_64.tar.gz",
-    "vale_3.33.2_Linux_64-bit.tar.gz",
+    "vale_3.34.0_Linux_64-bit.tar.gz",
 )
 DOWNLOADS = ("osv-scanner_2.8.1_linux_amd64", "osv-scanner_2.8.1_LICENSE")
 DIRECT_BINARY = ".tool-cache/native/bin/osv-scanner"
@@ -106,9 +106,9 @@ def test_real_installation_matches_official_bytes_and_runs_native_versions(insta
             "ShellCheck - shell script analysis tool",
         ),
         "vale": (
-            "665a304ef98919f7c56efa8039607e57244e8ec2ee2fba4874a51ea5ce8aa89f",
+            "74888f81a6de640e01619642fac3444130591f2d7ebc2670f21471ceacf0c49a",
             "--version",
-            "vale version 3.33.2",
+            "vale version 3.34.0",
         ),
         "osv-scanner": (
             "57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f",

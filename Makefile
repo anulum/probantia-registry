@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Commercial license available
-# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
-# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# © Concepts 1996–2027 Miroslav Šotek. All rights reserved.
+# © Code 2020–2027 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # PROBANTIA-REGISTRY — repository identity and validation foundation
@@ -55,7 +55,7 @@ source-provenance: $(PROJECT_ENVIRONMENT)/bin/python
 native-tools-check: $(PROJECT_ENVIRONMENT)/bin/python
 	$(PROJECT_ENVIRONMENT)/bin/python tools/bootstrap_native_tools.py --root . --json
 
-native-tools: $(PROJECT_ENVIRONMENT)/bin/python .tool-cache/native-downloads/actionlint_1.7.12_linux_amd64.tar.gz .tool-cache/native-downloads/gitleaks_8.30.1_linux_x64.tar.gz .tool-cache/native-downloads/shellcheck-v0.12.0.linux.x86_64.tar.gz .tool-cache/native-downloads/vale_3.33.2_Linux_64-bit.tar.gz .tool-cache/native-downloads/osv-scanner_2.8.1_linux_amd64 .tool-cache/native-downloads/osv-scanner_2.8.1_LICENSE
+native-tools: $(PROJECT_ENVIRONMENT)/bin/python .tool-cache/native-downloads/actionlint_1.7.12_linux_amd64.tar.gz .tool-cache/native-downloads/gitleaks_8.30.1_linux_x64.tar.gz .tool-cache/native-downloads/shellcheck-v0.12.0.linux.x86_64.tar.gz .tool-cache/native-downloads/vale_3.34.0_Linux_64-bit.tar.gz .tool-cache/native-downloads/osv-scanner_2.8.1_linux_amd64 .tool-cache/native-downloads/osv-scanner_2.8.1_LICENSE
 	$(PROJECT_ENVIRONMENT)/bin/python tools/bootstrap_native_tools.py --root . --install --json
 
 .tool-cache/native-downloads/actionlint_1.7.12_linux_amd64.tar.gz:
@@ -76,10 +76,10 @@ native-tools: $(PROJECT_ENVIRONMENT)/bin/python .tool-cache/native-downloads/act
 	printf '%s  %s\n' '11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
 	mv $@.part $@
 
-.tool-cache/native-downloads/vale_3.33.2_Linux_64-bit.tar.gz:
+.tool-cache/native-downloads/vale_3.34.0_Linux_64-bit.tar.gz:
 	mkdir -p .tool-cache/native-downloads
-	curl --fail --location --retry 5 --retry-max-time 240 --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 13997699 --output $@.part https://github.com/vale-cli/vale/releases/download/v3.33.2/vale_3.33.2_Linux_64-bit.tar.gz || { rm -f -- $@.part; exit 1; }
-	printf '%s  %s\n' 'ef04b950da574cc8eda6bc51293e49efae84026a6a8df7928a7f8ca0333af706' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
+	curl --fail --location --retry 5 --retry-max-time 240 --proto '=https' --tlsv1.2 --max-time 90 --max-filesize 14060236 --output $@.part https://github.com/vale-cli/vale/releases/download/v3.34.0/vale_3.34.0_Linux_64-bit.tar.gz || { rm -f -- $@.part; exit 1; }
+	printf '%s  %s\n' '1d87129c8880debaef220c3df3262a9f587830669a65d5adca6b9d790d6be708' '$@.part' | sha256sum --check --strict || { rm -f -- $@.part; exit 1; }
 	mv $@.part $@
 
 .tool-cache/native-downloads/osv-scanner_2.8.1_linux_amd64:
