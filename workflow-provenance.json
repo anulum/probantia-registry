@@ -275,8 +275,8 @@
     "images": [
       "ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f",
       "gcr.io/oss-fuzz-base/base-builder-python@sha256:305dcef4d002898941a92580ab0014cacecf6a6ea368abc9a9707cbf979e1c9d",
-      "gcr.io/oss-fuzz-base/clusterfuzzlite-build-fuzzers@sha256:dfdecf7b4b5a33a1e38ffe6880a1466dc304ed56fb172c94caf6b98ab17b61de",
-      "gcr.io/oss-fuzz-base/clusterfuzzlite-run-fuzzers@sha256:c2f64c88b4d6410e71e3ea9ecc7cb4ea2a9715bfe8fa9a8a564491096cdcb675"
+      "gcr.io/oss-fuzz-base/clusterfuzzlite-build-fuzzers@sha256:ebf86254730f950c278f414df6728502a8550e0a590c0343dda8d5971f6cdaff",
+      "gcr.io/oss-fuzz-base/clusterfuzzlite-run-fuzzers@sha256:f3e86992a46d5b0de99a9b17a96af5a5dae7d0c6ff28a3f3beda011e3ab6f66a"
     ],
     "resolved": "2026-12-31",
     "platform": "linux/amd64",

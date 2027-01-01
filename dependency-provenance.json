@@ -480,7 +480,7 @@
         {
           "requirement": "pycparser; implementation_name != \"PyPy\"",
           "selected_name": "pycparser",
-          "selected_version": "3.12"
+          "selected_version": "3.13"
         }
       ],
       "active_extras": [],
@@ -3567,8 +3567,8 @@
     {
       "active_dependencies": [],
       "active_extras": [],
-      "installed_metadata_path": "pycparser-3.12.dist-info/METADATA",
-      "installed_metadata_sha256": "ad8db5fe2b0e0a3b0e8419fe5041b80be92470a40b06bd9c1462a0a8bb637c92",
+      "installed_metadata_path": "pycparser-3.13.dist-info/METADATA",
+      "installed_metadata_sha256": "62b07b37a67e169cc5910452c9b64060d0818fedb6cae20a9f2143e8ed8d679e",
       "licence_classifiers": [],
       "licence_expression": "BSD-3-Clause",
       "licence_label": null,
@@ -3578,14 +3578,14 @@
       "requires_python": ">=3.11",
       "role": "transitive",
       "source_artifact": {
-        "bytes": 62600,
-        "filename": "pycparser-3.12-py3-none-any.whl",
+        "bytes": 64215,
+        "filename": "pycparser-3.13-py3-none-any.whl",
         "kind": "bdist_wheel",
-        "sha256": "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e",
-        "url": "https://files.pythonhosted.org/packages/b6/ae/315bbeee126a769cbde43cf4908acb4b40408d8bf8bbf334dd7368d8dadf/pycparser-3.12-py3-none-any.whl"
+        "sha256": "45f3f62c019d9db141bffdf06f487b8c9407ba655e03e2718ef4e7f9b53b71d0",
+        "url": "https://files.pythonhosted.org/packages/cc/88/e9432f1d81b57f103f0e83fe3885d095a3aea1ca4fc361f2411bbf0e3b58/pycparser-3.13-py3-none-any.whl"
       },
-      "source_metadata_observation_sha256": "e919b291615d54a2328a0da6128cd9d95601ad04d27cec48eeb75e0d57c3b6ad",
-      "version": "3.12"
+      "source_metadata_observation_sha256": "c5ec7df657433848a5b9cf94befa17b852c6f454785aa64f62ad860a4f28d3eb",
+      "version": "3.13"
     },
     {
       "active_dependencies": [
@@ -5874,14 +5874,14 @@
       "native-tool-provenance.json": "6ee7555bbbe7e857747f40c678e148713c9d752a41d863cd612220ab5e0f17d0",
       "pyproject.toml": "034aa1818b58664bfcc4a18fcf1b3c323bee64380084ed82d2f4494e7e3af6b2",
       "requirements-dev.in": "d8139eeed12284107512f1a8da287315e9f52d6b6d913a5df33c4dab7a74f7f6",
-      "requirements-dev.txt": "2ad1ba6ccfd3ad7fc5a0092092f8369fd98dac7c89703ddf35fbde8aedbeae8d",
+      "requirements-dev.txt": "5ed4a405cf26d3d4c569ef7f5c21d8ae4a0081b5eeb86216877ff5e1cde751b1",
       "requirements-diffoscope.in": "d734865982fe099a59acac59a80f71452ce5dcac6a1c042da66d0a90c02e99bd",
       "requirements-diffoscope.txt": "40a3675b08df1722141100fe51c936a1a0a529e996be1ff45527e76e9dab78bc",
       "requirements-fuzz.in": "4747e55de98ad1988bb70bc3629de13439233f0119538c0e031a4c8f4dce294e",
       "requirements-fuzz.txt": "a3bc1224254fd92f3d0f69dd876dfff5aec721b43062b3841213b471780b36e0",
       "requirements-rejection.in": "3010b1663b6d94296050db054c4a44b208768981fe891cd7280848e1e4f4637b",
       "requirements-rejection.txt": "2e6982f6486f8422b703697dd7c4f54a7f696f92e7dbeb2a477ac3961ebea047",
-      "workflow-provenance.json": "8a4b1cb6dc4e50b510e6fd791f62c7340f938f8e9c4671bd39f8c3c57832d205"
+      "workflow-provenance.json": "5b593e27f66bf9835e27ce1622519d83c5dc30afd8bbe85b24d6c94ac6f9eacb"
     },
     "installed_metadata_sha256": {
       "mkdocs-1.6.1.dist-info/METADATA": "fc27725a75617c8fa3a63108f1086ec2149071d6f8edf790a30b586f7700b34e",
@@ -6023,7 +6023,7 @@
       "more_itertools-11.2.1.dist-info/METADATA": "8c558bfab61818450e78db4018281f8f7b22115e681cd53ae1d9d4931be54f15",
       "nh3-0.3.8.dist-info/METADATA": "3b1e5277772e882114852fdb8463e83aa6a19abd6099e14ec0674e0ed0ded5c9",
       "nodejs_wheel_binaries-24.19.0.dist-info/METADATA": "eb97ca861b7b1f4908e480a6ee14b26ee79fbfce8fbbed7c505b60f1c2e25484",
-      "pycparser-3.12.dist-info/METADATA": "ad8db5fe2b0e0a3b0e8419fe5041b80be92470a40b06bd9c1462a0a8bb637c92",
+      "pycparser-3.13.dist-info/METADATA": "62b07b37a67e169cc5910452c9b64060d0818fedb6cae20a9f2143e8ed8d679e",
       "pydantic-2.14.4.dist-info/METADATA": "8f5e54d1880bfcdd9a002ae23f584484f73347b8e67b9c0697fd2a450dc2baae",
       "pydantic_core-2.50.5.dist-info/METADATA": "e2974df53f117ed0aa9af6b0ca3de6ee75ec50e774cf8a7499c8f80eaca07b75",
       "pydoclint-0.13.0.dist-info/METADATA": "ed39d3de7257622cfd641f3d3b25aae7c0ce2b2c8fbdc0009b4b8fdab10db792",
