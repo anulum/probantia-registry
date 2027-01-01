@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Commercial license available
-# © Concepts 1996–2026 Miroslav Šotek. All rights reserved.
-# © Code 2020–2026 Miroslav Šotek. All rights reserved.
+# © Concepts 1996–2027 Miroslav Šotek. All rights reserved.
+# © Code 2020–2027 Miroslav Šotek. All rights reserved.
 # ORCID: 0009-0009-3560-0851
 # Contact: www.anulum.li | protoscience@anulum.li
 # PROBANTIA-REGISTRY — tests of the append-only check
@@ -222,8 +222,9 @@ def test_two_new_names_of_one_record_stand_in_the_order_of_the_names(
     repository: Repository,
 ) -> None:
     """Read a merge whose parents each lack another copy of the record that the merge drops."""
-    names = [f"original/copy-{number}" for number in range(4)]
-    branches = [f"without-{number}" for number in range(4)]
+    # So many that an order left to a set is not right by chance.
+    names = [f"original/copy-{number}" for number in range(8)]
+    branches = [f"without-{number}" for number in range(8)]
     for left_out, branch in enumerate(branches):
         git(repository.root, "checkout", "--quiet", "-b", branch, "main")
         for name in names[:left_out] + names[left_out + 1 :]:
