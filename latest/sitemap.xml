@@ -2,106 +2,106 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/ARCHITECTURE/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/THREAT_MODEL/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/package/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/proofs/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/validation-tooling/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/adr/0001-repository-boundary/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/api/chronology/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/api/command/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/api/describe/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/api/graph/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/api/questions/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/api/store/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/tutorials/ask-a-store/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/tutorials/first-report/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/tutorials/keep-a-store/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/tutorials/show-the-order/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/tutorials/write-a-graph/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/CODE_OF_CONDUCT/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/CONTRIBUTING/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/CONTRIBUTORS/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/GOVERNANCE/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/MAINTAINERS/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/SECURITY/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/SUPPORT/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
     <url>
          <loc>https://anulum.github.io/probantia-registry/0.0/VALIDATION/</loc>
-         <lastmod>2026-12-31</lastmod>
+         <lastmod>2027-01-01</lastmod>
     </url>
 </urlset>
